@@ -65,7 +65,7 @@ export function calcMonthly(input) {
     salary: sal,
     gross,
     creditPoints: { total: points, fromProfile: cp.points, extra: points - cp.points },
-    deductions: { pensionEmployee: penEmp, trainingFundEmployee: trEmp, ni, health, tax: { low: taxLo, high: taxHi } },
+    deductions: { pensionEmployee: penEmp, pensionEmployeeRate: c.pension_employee, trainingFundEmployee: trEmp, ni, health, tax: { low: taxLo, high: taxHi } },
     net: { low: gross - fixedDed - taxHi, high: gross - fixedDed - taxLo },
     employer: { pension: penEr, pensionRate: penErRate, trainingFund: trEr, totalCost: gross + penEr + trEr },
     warnings,

@@ -42,8 +42,8 @@
   "weeks_per_month": 4.33,
   "contributions": {
     "verified": false,
-    "note": "שיעורי ההפרשה שהיו קבועים בקוד של calc(). הועברו כמו שהם.",
-    "pension_employee": 0.06,
+    "note": "שיעורי ההפרשה שהיו קבועים בקוד של calc(). הפרשת העובד לפנסיה עודכנה מ-6% ל-7% (2026-12-06, לפי בדיקת המשתמש). שאר השיעורים הועברו כמו שהם.",
+    "pension_employee": 0.07,
     "training_fund_employee": 0.025,
     "training_fund_employer": 0.075,
     "pension_employer_options": [0.2083, 0.175]

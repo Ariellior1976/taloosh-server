@@ -499,53 +499,6 @@ nav.sh{box-shadow:0 4px 40px rgba(0,0,0,.5)}
 .nr-val{font-size:1.4rem;font-weight:900;color:var(--teal)}
 
 /* ════════════════════════
-   ANALYZER
-════════════════════════ */
-.az-inner{max-width:940px;margin:0 auto;padding:2rem 1.2rem 5rem}
-.drop-z{border:2px dashed var(--border);border-radius:18px;
-  padding:3.2rem 1.5rem;text-align:center;cursor:pointer;
-  transition:all .3s;background:rgba(0,200,232,.015);position:relative}
-.drop-z:hover,.drop-z.ov{border-color:var(--teal);background:var(--teal-glow)}
-.drop-z input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
-.dz-ic{font-size:3.2rem;margin-bottom:.8rem}
-.dz-t{font-size:1.1rem;font-weight:800;margin-bottom:.35rem}
-.dz-s{font-size:.8rem;color:var(--muted)}
-.dz-fmts{display:flex;gap:.45rem;justify-content:center;flex-wrap:wrap;margin-top:.9rem}
-.ftag{background:var(--card);border:1px solid var(--border);
-  padding:.22rem .65rem;border-radius:100px;font-size:.68rem;color:var(--muted);font-weight:600}
-.az-area{display:none;margin-top:1.3rem}
-.az-area.show{display:block}
-.az-prog{background:var(--card);border:1px solid var(--border);
-  border-radius:var(--r);padding:1.2rem;margin-bottom:1.2rem}
-.psteps{display:flex;overflow:hidden;border-radius:8px;margin-top:.8rem}
-.ps{flex:1;padding:.45rem .2rem;text-align:center;font-size:.62rem;font-weight:700;
-  color:var(--muted);background:rgba(255,255,255,.025);
-  border-left:1px solid var(--border);transition:all .35s}
-.ps:last-child{border:none}
-.ps.dn{color:var(--green);background:rgba(34,217,122,.07)}
-.ps.ac{color:var(--teal);background:var(--teal-glow)}
-.full-rep{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
-.rep-hd{padding:1.1rem 1.4rem;background:linear-gradient(135deg,rgba(0,200,232,.07),transparent);
-  border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
-.rep-hd h3{font-size:.95rem;font-weight:800;flex:1}
-.rep-score{background:linear-gradient(135deg,var(--teal-glow),var(--gold-glow));
-  border:1px solid var(--border);padding:.38rem .9rem;border-radius:9px;text-align:center}
-.rs-val{font-size:1.2rem;font-weight:900;color:var(--teal)}
-.rs-lbl{font-size:.6rem;color:var(--muted)}
-.rep-bd{padding:1.2rem 1.4rem}
-.rep-sec{margin-bottom:1.7rem}
-.rsec-t{font-size:.68rem;font-weight:700;text-transform:uppercase;
-  letter-spacing:.1em;color:var(--muted);margin-bottom:.7rem;
-  display:flex;align-items:center;gap:.35rem}
-.iss{background:var(--panel);border-radius:11px;padding:.9rem 1.1rem;
-  margin-bottom:.6rem;border-right:3px solid}
-.iss.ok{border-color:var(--green)}.iss.warn{border-color:var(--orange)}.iss.err{border-color:var(--red)}
-.iss-hd{display:flex;align-items:center;gap:.5rem;margin-bottom:.25rem}
-.iss-hd h4{font-size:.82rem;font-weight:700;flex:1}
-.iss-desc{font-size:.77rem;color:var(--muted);line-height:1.55}
-.iss-act{margin-top:.42rem;font-size:.72rem;color:var(--teal);font-weight:600}
-
-/* ════════════════════════
    RIGHTS
 ════════════════════════ */
 .rts-inner{max-width:1100px;margin:0 auto;padding:2rem 1.2rem 5rem}
@@ -697,6 +650,9 @@ nav.sh{box-shadow:0 4px 40px rgba(0,0,0,.5)}
 .toast.tok{border-color:rgba(34,217,122,.3);color:var(--green)}
 .toast.twarn{border-color:rgba(255,138,61,.3);color:var(--orange)}
 .toast.terr{border-color:rgba(255,77,106,.3);color:var(--red)}
+/* בדפים בעיצוב החדש (בית, בדיקת תלוש) ההודעה בהירה, באותם צבעים */
+body.home-mode .toast{background:#FFFFFF;border:1px solid #E0DBD0;color:#1D2330;font-family:Heebo,system-ui,sans-serif;box-shadow:0 20px 40px -24px rgba(29,35,48,.45)}
+body.home-mode .toast.tok{color:#1F6F66}body.home-mode .toast.twarn{color:#8A4B0C}body.home-mode .toast.terr{color:#9A3412}
 
 /* ════════════════════════
    MOBILE
@@ -714,82 +670,285 @@ nav.sh{box-shadow:0 4px 40px rgba(0,0,0,.5)}
 }
 
 
-/* ── PAYSLIP UPLOAD IN CHAT ── */
-.upload-modal{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:700;
-  display:none;align-items:center;justify-content:center;padding:1.2rem}
-.upload-modal.open{display:flex}
-.upload-box{background:var(--deep);border:1px solid var(--border);border-radius:20px;
-  max-width:560px;width:100%;padding:0;overflow:hidden}
-.upload-box-head{padding:1.2rem 1.4rem;border-bottom:1px solid var(--border);
-  display:flex;align-items:center;gap:.7rem}
-.upload-box-head h3{font-size:.95rem;font-weight:800;flex:1}
-.upload-drop{border:2px dashed var(--border);border-radius:14px;
-  padding:2.5rem 1.5rem;text-align:center;cursor:pointer;
-  transition:.3s;margin:1.2rem 1.4rem;background:rgba(0,200,232,.02);
-  position:relative}
-.upload-drop:hover,.upload-drop.ov{border-color:var(--teal);background:var(--teal-glow)}
-.upload-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
-.upload-drop-ic{font-size:2.8rem;margin-bottom:.6rem}
-.upload-drop-t{font-size:.95rem;font-weight:700;margin-bottom:.3rem}
-.upload-drop-s{font-size:.78rem;color:var(--muted)}
-.upload-preview-area{padding:0 1.4rem 1.2rem;display:none}
-.upload-preview-area.show{display:block}
-.upload-file-info{background:var(--card);border:1px solid var(--border);
-  border-radius:10px;padding:.75rem 1rem;display:flex;align-items:center;gap:.7rem;
-  font-size:.82rem;margin-bottom:.8rem}
-.upload-file-icon{font-size:1.4rem}
-.upload-file-name{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.upload-file-size{color:var(--muted);font-size:.72rem}
-.upload-analyze-btn{width:100%;background:linear-gradient(135deg,var(--teal),var(--teal2));
-  color:var(--bg);border:none;padding:.8rem;border-radius:10px;
-  font-weight:900;font-size:.9rem;cursor:pointer;font-family:var(--font);transition:.2s}
-.upload-analyze-btn:hover{box-shadow:0 0 20px rgba(0,200,232,.4)}
-.upload-footer{padding:.9rem 1.4rem;border-top:1px solid var(--border);
-  display:flex;gap:.6rem}
-.upload-cancel{flex:1;background:transparent;border:1px solid var(--border);
-  color:var(--muted);padding:.65rem;border-radius:9px;
-  font-family:var(--font);font-size:.8rem;font-weight:700;cursor:pointer}
-
-/* ══ AUTH MODAL ══ */
-.auth-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9998;
-  display:flex;align-items:center;justify-content:center;padding:1.2rem;
-  backdrop-filter:blur(12px)}
-.auth-box{background:var(--deep);border:1px solid var(--border);border-radius:22px;
-  max-width:440px;width:100%;overflow:hidden}
-.auth-head{padding:1.8rem 1.8rem 0;text-align:center}
-.auth-logo{width:56px;height:56px;border-radius:16px;
-  background:linear-gradient(135deg,var(--teal),var(--teal2));
-  display:flex;align-items:center;justify-content:center;
-  font-size:1.5rem;font-weight:900;color:var(--bg);margin:0 auto 1rem;
-  box-shadow:0 0 24px rgba(0,200,232,.4)}
-.auth-head h2{font-size:1.3rem;font-weight:800;margin-bottom:.3rem}
-.auth-head p{font-size:.82rem;color:var(--muted);margin-bottom:1.4rem}
-.auth-tabs{display:flex;border-bottom:1px solid var(--border)}
-.auth-tab{flex:1;padding:.8rem;background:none;border:none;color:var(--muted);
-  cursor:pointer;font-family:var(--font);font-size:.85rem;font-weight:600;
-  transition:.2s;border-bottom:2px solid transparent}
-.auth-tab.on{color:var(--teal);border-bottom-color:var(--teal)}
-.auth-body{padding:1.4rem 1.8rem 1.8rem}
-.auth-field{margin-bottom:1rem}
-.auth-field label{display:block;font-size:.72rem;font-weight:700;color:var(--muted);
-  margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.06em}
-.auth-inp{width:100%;background:rgba(0,200,232,.05);border:1px solid var(--border);
-  color:var(--white);padding:.7rem 1rem;border-radius:10px;
-  font-family:var(--font);font-size:.88rem;outline:none;direction:ltr;
-  transition:border-color .2s}
-.auth-inp:focus{border-color:var(--teal)}
-.auth-inp::placeholder{color:var(--muted);direction:rtl}
-.auth-btn{width:100%;background:linear-gradient(135deg,var(--teal),var(--teal2));
-  color:var(--bg);border:none;padding:.85rem;border-radius:11px;
-  font-weight:900;font-size:.95rem;cursor:pointer;font-family:var(--font);
-  margin-top:.4rem;transition:.2s;box-shadow:0 4px 20px rgba(0,200,232,.3)}
-.auth-btn:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(0,200,232,.5)}
-.auth-btn:disabled{opacity:.5;cursor:default;transform:none}
-.auth-err{background:rgba(255,77,106,.1);border:1px solid rgba(255,77,106,.25);
-  color:var(--red);padding:.6rem .9rem;border-radius:8px;
-  font-size:.78rem;margin-bottom:.8rem;display:none}
+/* ══ AUTH MODAL — עיצוב חדש (taloosh-knowledge/design/Login.dc.html) ══ */
+.auth-overlay{position:fixed;inset:0;z-index:9998;display:none;align-items:flex-start;justify-content:center;
+  padding:32px 20px;background:rgba(29,35,48,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  overflow-y:auto;font-family:Heebo,system-ui,sans-serif;color:#1D2330}
+.auth-overlay *{box-sizing:border-box}
+.auth-box{position:relative;display:flex;flex-wrap:wrap;width:100%;max-width:1000px;margin:auto;background:#F5F2EC;
+  border-radius:28px;overflow:hidden;box-shadow:0 50px 100px -40px rgba(0,0,0,.6);animation:auup .6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes auup{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.auth-main{flex:1 1 460px;min-width:0;display:flex;flex-direction:column;padding:28px 40px 44px}
+.auth-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.auth-brand{display:flex;align-items:center;gap:10px;color:#1D2330}
+.auth-brand-ic{width:34px;height:34px;border-radius:10px;background:#1F6F66;display:flex;align-items:center;justify-content:center}
+.auth-brand-t{font-family:Rubik,sans-serif;font-weight:600;font-size:19px}
+.auth-top-l{display:flex;align-items:center;gap:8px}
+.auth-top-l label{font-size:14px;color:#6B7280}
+.auth-lang{font-family:inherit;font-size:15px;padding:10px 14px;min-height:44px;border-radius:12px;border:1px solid #E0DBD0;background:#FFFFFF;color:#1D2330}
+.auth-x{width:44px;height:44px;border-radius:12px;border:1px solid #E0DBD0;background:#FFFFFF;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background-color .25s,border-color .25s}
+.auth-x:hover{background:#ECE8E0;border-color:#D3CCBF}
+.auth-x:focus-visible,.auth-tab:focus-visible,.auth-btn:focus-visible{outline:3px solid rgba(31,111,102,.4);outline-offset:2px}
+.auth-inner{margin:auto;width:100%;max-width:420px;padding-top:40px}
+.auth-h{margin:0;font-family:Rubik,sans-serif;font-weight:600;font-size:38px;letter-spacing:-.02em;line-height:1.2}
+.auth-sub{margin:12px 0 0;font-size:17px;line-height:1.7;color:#4A5160}
+.auth-reason{margin-top:20px;background:rgba(31,111,102,.08);border-radius:16px;padding:14px 18px;font-size:15px;line-height:1.6;color:#24413E}
+.auth-reason[hidden]{display:none}
+.auth-tabs{margin-top:28px;display:flex;background:#ECE8E0;border-radius:14px;padding:4px;gap:4px}
+.auth-tab{font-family:inherit;flex:1;font-size:16px;padding:12px;min-height:44px;border:0;border-radius:11px;cursor:pointer;background:transparent;color:#4A5160;
+  transition:background-color .25s,color .25s,box-shadow .25s}
+.auth-tab.on{background:#FFFFFF;color:#1D2330;font-weight:500;box-shadow:0 2px 8px -2px rgba(29,35,48,.18)}
+.auth-form{margin-top:26px;display:flex;flex-direction:column;gap:18px}
+.auth-form[hidden]{display:none}
+.auth-field{display:flex;flex-direction:column;gap:8px}
+.auth-field label{font-size:15px;font-weight:500}
+.auth-inp{font-family:inherit;font-size:17px;padding:14px 16px;min-height:48px;border-radius:14px;border:1px solid #E0DBD0;background:#FFFFFF;color:#1D2330;width:100%;
+  transition:border-color .25s,box-shadow .25s}
+.auth-inp[type=email]{direction:ltr;text-align:right}
+.auth-inp:focus{outline:none;border-color:#1F6F66;box-shadow:0 0 0 4px rgba(31,111,102,.14)}
+.auth-btn{margin-top:8px;display:flex;align-items:center;justify-content:center;background:#1F6F66;color:#FFFFFF;border:0;font-family:inherit;font-size:18px;font-weight:500;
+  padding:16px 24px;border-radius:16px;min-height:48px;cursor:pointer;transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s,background-color .25s}
+.auth-btn:hover{background:#164F49;transform:translateY(-2px);box-shadow:0 14px 28px -14px rgba(31,111,102,.7)}
+.auth-btn:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none}
+.auth-err{background:#FBEDE6;color:#9A3412;border-radius:14px;padding:12px 16px;font-size:15px;line-height:1.5;margin-top:20px;display:none}
 .auth-err.show{display:block}
-.auth-note{font-size:.72rem;color:var(--muted);text-align:center;margin-top:.8rem;line-height:1.5}
+.auth-note{margin:24px 0 0;font-size:14px;line-height:1.6;color:#6B7280}
+.auth-aside{flex:1 1 400px;min-width:0;min-height:600px;background:#1D2330;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:56px 32px}
+.auth-glow1{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(31,111,102,.45),rgba(31,111,102,0) 70%);top:-120px;left:-120px}
+.auth-glow2{position:absolute;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(224,160,74,.22),rgba(224,160,74,0) 70%);bottom:-100px;right:-60px}
+.auth-stage{position:relative;perspective:1400px;width:340px;height:400px}
+.auth-tilt{position:absolute;inset:0;transform:rotateY(14deg) rotateX(10deg);transform-style:preserve-3d}
+.auth-back{position:absolute;top:40px;right:30px;width:280px;height:320px;border-radius:22px;background:#2A3241;transform:translateZ(-60px)}
+.auth-card{position:absolute;top:0;right:0;width:300px;height:340px;border-radius:24px;background:#FFFFFF;box-shadow:0 50px 80px -40px rgba(0,0,0,.6);padding:26px;display:flex;flex-direction:column;gap:14px}
+.auth-card-h{font-family:Rubik,sans-serif;font-weight:600;font-size:17px;color:#1D2330}
+.auth-card-line{height:1px;background:#EEEAE2}
+.auth-card-row{display:flex;align-items:center;gap:10px;font-size:14px;color:#4A5160}
+.auth-card-row i{width:10px;height:10px;border-radius:50%;flex:none}
+.auth-card-sum{margin-top:auto;background:#F5F2EC;border-radius:16px;padding:16px 18px}
+.auth-card-sum span{display:block;font-size:13px;color:#6B7280}
+.auth-card-sum b{display:block;margin-top:4px;font-family:Rubik,sans-serif;font-weight:600;font-size:22px;color:#1D2330}
+.auth-chip{position:absolute;bottom:30px;left:-30px;transform:translateZ(60px);background:#E0A04A;color:#1D2330;border-radius:16px;padding:14px 18px;font-size:15px;font-weight:500;box-shadow:0 24px 40px -20px rgba(0,0,0,.6)}
+.auth-fl{animation:aufl 10s ease-in-out infinite}.auth-fl2{animation:aufl 12s ease-in-out -4s infinite}
+@keyframes aufl{0%,100%{translate:0 0}50%{translate:0 -12px}}
+@media (max-width:860px){.auth-aside{display:none}.auth-main{padding:22px 22px 32px}.auth-h{font-size:32px}.auth-overlay{padding:12px}}
+@media (prefers-reduced-motion:reduce){.auth-overlay *{animation:none!important;transition:none!important}}
+
+/* ════ בדיקת תלוש — עיצוב חדש (Upload / Check / Findings / Letter .dc.html) ════ */
+body.home-mode #pg-az{padding-top:0}
+#pg-az{background:#F5F2EC;font-family:Heebo,system-ui,sans-serif;color:#1D2330}
+#pg-az *{box-sizing:border-box}
+#pg-az [hidden]{display:none!important}
+#pg-az a{color:#1F6F66}#pg-az a:hover{color:#164F49}
+#pg-az button{font-family:inherit}
+#pg-az :focus-visible{outline:3px solid rgba(31,111,102,.4);outline-offset:2px}
+#pg-az .ck-wrap{max-width:1120px;margin:0 auto;padding-left:32px;padding-right:32px}
+#pg-az .ck-hd{background:#FFFFFF;border-bottom:1px solid #ECE8E0}
+#pg-az .ck-hdrow{padding-top:20px;padding-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+#pg-az .ck-logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#1D2330}
+#pg-az .ck-logo-ic{width:34px;height:34px;border-radius:10px;background:#1F6F66;display:flex;align-items:center;justify-content:center}
+#pg-az .ck-logo-t{font-family:Rubik,sans-serif;font-weight:600;font-size:19px}
+#pg-az .ck-steps{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px}
+#pg-az .ck-st{display:flex;align-items:center;gap:8px;color:#6B7280}
+#pg-az .ck-st button{all:unset;display:flex;align-items:center;gap:8px;cursor:pointer;border-radius:8px}
+#pg-az .ck-st-n{width:26px;height:26px;border-radius:50%;border:1px solid #D9D4CA;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+#pg-az .ck-st.cur{color:#1D2330;font-weight:500}
+#pg-az .ck-st.cur .ck-st-n{background:#1F6F66;border-color:#1F6F66;color:#FFFFFF}
+#pg-az .ck-st.done{color:#1F6F66}
+#pg-az .ck-st.done .ck-st-n{border:0;background:rgba(31,111,102,.12)}
+#pg-az .ck-st-ln{width:32px;height:1px;background:#D9D4CA}
+#pg-az .ck-st-ln.done{background:#1F6F66}
+#pg-az .ck-back{display:inline-flex;align-items:center;gap:8px;font-size:16px;text-decoration:none;padding:10px 4px}
+#pg-az .ck-main{padding-top:64px;padding-bottom:96px}
+#pg-az .ck-h1{margin:0;font-family:Rubik,sans-serif;font-weight:600;font-size:42px;line-height:1.15;letter-spacing:-.02em}
+#pg-az .ck-lead{margin:16px 0 0;font-size:19px;line-height:1.7;color:#4A5160;max-width:640px}
+#pg-az .ck-cols{margin-top:44px;display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+#pg-az .ck-col-main{flex:2 1 560px;min-width:0;display:flex;flex-direction:column;gap:22px}
+#pg-az .ck-col-side{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:14px}
+#pg-az .ck-h2{margin:0;font-family:Rubik,sans-serif;font-weight:600;font-size:20px}
+#pg-az .ck-up{animation:ckup .8s cubic-bezier(.2,.7,.2,1) both}
+#pg-az .ck-d1{animation-delay:.1s}#pg-az .ck-d2{animation-delay:.2s}#pg-az .ck-d3{animation-delay:.3s}#pg-az .ck-d4{animation-delay:.4s}#pg-az .ck-d5{animation-delay:.5s}
+@keyframes ckup{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+#pg-az .ck-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#1F6F66;color:#FFFFFF;border:0;text-decoration:none;font-size:18px;font-weight:500;
+  padding:18px 24px;border-radius:16px;min-height:48px;cursor:pointer;transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s,background-color .25s}
+#pg-az .ck-btn:hover{background:#164F49;color:#FFFFFF;transform:translateY(-2px);box-shadow:0 14px 28px -14px rgba(31,111,102,.7)}
+#pg-az .ck-btn:disabled{background:#A9C2BE;cursor:not-allowed;transform:none;box-shadow:none}
+#pg-az .ck-btn-sm{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:500;padding:12px 20px;border-radius:12px;border:0;background:#1F6F66;color:#FFFFFF;min-height:44px;cursor:pointer;
+  transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+#pg-az .ck-btn-sm:hover{transform:translateY(-2px);box-shadow:0 14px 28px -14px rgba(31,111,102,.7)}
+#pg-az .ck-btn-dark{background:#1D2330}
+#pg-az .ck-msg{background:#FBEDE6;color:#9A3412;border-radius:16px;padding:14px 18px;font-size:15px;line-height:1.6}
+#pg-az .ck-info{background:rgba(31,111,102,.07);border-radius:20px;padding:22px 24px;font-size:15px;line-height:1.7;color:#24413E}
+#pg-az .ck-warn{background:#FBF1E1;border-radius:20px;padding:20px 22px;font-size:15px;line-height:1.65;color:#6A3A08;display:flex;gap:12px;align-items:flex-start}
+#pg-az .ck-warn-ic{width:28px;height:28px;border-radius:50%;background:#E0A04A;display:flex;align-items:center;justify-content:center;flex:none;animation:ckpl 2.6s ease-in-out infinite}
+@keyframes ckpl{0%,100%{box-shadow:0 0 0 0 rgba(224,160,74,.45)}50%{box-shadow:0 0 0 8px rgba(224,160,74,0)}}
+#pg-az .ck-note{margin:4px 0 0;display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.6;color:#6B7280}
+#pg-az .ck-card{background:#FFFFFF;border-radius:24px;padding:36px;box-shadow:0 1px 0 rgba(29,35,48,.04),0 24px 48px -36px rgba(29,35,48,.25)}
+
+/* שלב 1: מסמכים */
+#pg-az .ck-drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;padding:56px 32px;border:2px dashed #D3CCBF;border-radius:28px;background:#FFFFFF;cursor:pointer;text-align:center;perspective:600px;
+  transition:border-color .3s,background-color .3s,transform .4s cubic-bezier(.2,.7,.2,1)}
+#pg-az .ck-drop:hover,#pg-az .ck-drop.ov{border-color:#1F6F66;background:#FBFAF7;transform:translateY(-2px)}
+#pg-az .ck-drop:focus-within{border-color:#1F6F66}
+#pg-az .ck-drop input{position:absolute;width:1px;height:1px;opacity:0}
+#pg-az .ck-drop-ic{width:84px;height:84px;border-radius:24px;background:linear-gradient(155deg,#2A8A7F,#1F6F66 60%,#174F49);box-shadow:0 24px 36px -20px rgba(31,111,102,.85),inset 0 1px 0 rgba(255,255,255,.25);
+  display:flex;align-items:center;justify-content:center;animation:ckfl 8s ease-in-out infinite}
+@keyframes ckfl{0%,100%{transform:translateY(0) rotateX(18deg)}50%{transform:translateY(-10px) rotateX(18deg)}}
+#pg-az .ck-drop-t{font-family:Rubik,sans-serif;font-weight:600;font-size:24px}
+#pg-az .ck-drop-s{font-size:16px;color:#6B7280}
+#pg-az .ck-files{display:flex;flex-direction:column;gap:12px}
+#pg-az .ck-file{display:flex;align-items:center;gap:16px;background:#FFFFFF;border-radius:18px;padding:18px 22px}
+#pg-az .ck-file-ic{width:40px;height:40px;border-radius:12px;background:#F5F2EC;display:flex;align-items:center;justify-content:center;flex:none}
+#pg-az .ck-file-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#pg-az .ck-file-n{font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pg-az .ck-file-s{font-size:14px;color:#1F6F66}
+#pg-az .ck-file-bar{height:6px;border-radius:999px;background:#EEEAE2;overflow:hidden}
+#pg-az .ck-file-bar span{display:block;height:100%;width:30%;border-radius:999px;background:#1F6F66;animation:ckbar 1.2s ease-in-out infinite alternate}
+@keyframes ckbar{from{width:20%}to{width:85%}}
+#pg-az .ck-x{width:44px;height:44px;border:0;background:transparent;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+#pg-az .ck-x:hover{background:#F5F2EC}
+#pg-az .ck-slot{background:#FFFFFF;border-radius:18px;padding:20px 22px;display:flex;gap:14px;align-items:flex-start;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
+#pg-az .ck-slot:hover{transform:translateY(-3px);box-shadow:0 22px 40px -30px rgba(29,35,48,.4)}
+#pg-az .ck-slot-m{width:24px;height:24px;border-radius:50%;border:2px solid #D3CCBF;flex:none;margin-top:2px}
+#pg-az .ck-slot-m.req{border-color:#1F6F66}
+#pg-az .ck-slot b{display:block;font-size:16px;font-weight:700}
+#pg-az .ck-slot small{display:block;margin-top:4px;font-size:14px;line-height:1.6;color:#6B7280}
+
+/* שלב 2: אישור פרטים */
+#pg-az .ck-sec-hd{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+#pg-az .ck-sec-hd h2{margin:0;font-family:Rubik,sans-serif;font-weight:600;font-size:24px}
+#pg-az .ck-sec-hd span{font-size:14px;color:#6B7280}
+#pg-az .ck-rows{margin-top:24px;display:flex;flex-direction:column}
+#pg-az .ck-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 12px;border-top:1px solid #F0ECE5;border-radius:12px;transition:background-color .25s;flex-wrap:wrap}
+#pg-az .ck-row:hover{background:#FAF8F4}
+#pg-az .ck-row label{font-size:17px}
+#pg-az .ck-row small{display:block;font-size:14px;color:#6B7280;margin-top:2px}
+#pg-az .ck-in{font-family:inherit;font-size:17px;padding:10px 14px;border-radius:12px;border:1px solid #E0DBD0;background:#FFFFFF;color:#1D2330;min-height:44px;width:220px;max-width:100%;
+  transition:border-color .25s,box-shadow .25s}
+#pg-az .ck-in:focus{outline:none;border-color:#1F6F66;box-shadow:0 0 0 4px rgba(31,111,102,.14)}
+#pg-az .ck-in.missing{border-color:#E3C79B;background:#FFFCF6}
+#pg-az .ck-doclist{margin:20px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+#pg-az .ck-doclist li{display:flex;align-items:center;gap:12px;font-size:16px;border:1px solid #ECE8E0;border-radius:14px;padding:14px 18px}
+#pg-az .ck-doclist li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pg-az .ck-doclist li small{font-size:14px;color:#6B7280;flex:none}
+
+/* שלב 3: ממצאים */
+#pg-az .ck-hero{display:flex;flex-wrap:wrap;gap:48px;align-items:center}
+#pg-az .ck-hero-tx{flex:1 1 460px;min-width:0}
+#pg-az .ck-hero-tx .ck-h1{font-size:44px}
+#pg-az .ck-sum-wrap{flex:0 1 380px;min-width:0;perspective:1200px}
+#pg-az .ck-sum{background:linear-gradient(160deg,#24303F,#1D2330 55%,#161B25);color:#F5F2EC;border-radius:28px;padding:34px 36px;box-shadow:0 40px 70px -36px rgba(29,35,48,.75),inset 0 1px 0 rgba(255,255,255,.08);
+  transform-style:preserve-3d;animation:cksum 10s ease-in-out infinite}
+@keyframes cksum{0%,100%{transform:rotateX(14deg) rotateY(-10deg) translateY(0)}50%{transform:rotateX(14deg) rotateY(-10deg) translateY(-10px)}}
+#pg-az .ck-sum-l{font-size:15px;color:#C9CDD5}
+#pg-az .ck-sum-v{margin-top:10px;font-family:Rubik,sans-serif;font-weight:600;font-size:44px;letter-spacing:-.02em;line-height:1.1}
+#pg-az .ck-sum-ln{margin-top:18px;height:1px;background:rgba(255,255,255,.12)}
+#pg-az .ck-sum-r{margin-top:16px;display:flex;align-items:center;gap:10px;font-size:15px;color:#E9C58F}
+#pg-az .ck-sum-r i{width:8px;height:8px;border-radius:50%;background:#E0A04A;flex:none}
+#pg-az .ck-fnd{margin-top:64px;display:flex;flex-direction:column;gap:18px}
+#pg-az .ck-f{background:#FFFFFF;border-radius:22px;padding:30px 32px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;box-shadow:0 1px 0 rgba(29,35,48,.04);
+  transition:transform .4s cubic-bezier(.2,.7,.2,1),box-shadow .4s}
+#pg-az .ck-f:hover{transform:translateY(-3px);box-shadow:0 26px 48px -30px rgba(29,35,48,.38)}
+#pg-az .ck-f-dot{width:12px;height:12px;border-radius:50%;flex:none}
+#pg-az .ck-f-dot.high{background:#C2410C}#pg-az .ck-f-dot.mid{background:#D99A3E}
+#pg-az .ck-f-tx{flex:1 1 420px;min-width:0}
+#pg-az .ck-f-tx h2{margin:0;font-size:20px;font-weight:700;line-height:1.45}
+#pg-az .ck-f-tx p{margin:8px 0 0;font-size:16px;line-height:1.65;color:#4A5160}
+#pg-az .ck-f-amt{flex:0 0 auto;text-align:left;min-width:150px}
+#pg-az .ck-f-amt b{display:block;font-family:Rubik,sans-serif;font-weight:600;font-size:22px}
+#pg-az .ck-f-amt small{display:block;font-size:14px;color:#6B7280}
+#pg-az .ck-go{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:500;text-decoration:none;padding:12px 4px;background:none;border:0;color:#1F6F66;cursor:pointer;
+  transition:gap .25s cubic-bezier(.2,.7,.2,1)}
+#pg-az .ck-go:hover{gap:14px;color:#164F49}
+#pg-az .ck-ok{margin-top:56px;background:#FFFFFF;border-radius:22px;padding:30px 32px}
+#pg-az .ck-ok ul{margin:20px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 28px;font-size:16px;color:#4A5160}
+#pg-az .ck-ok li{display:flex;align-items:flex-start;gap:10px;line-height:1.5}
+#pg-az .ck-ok li svg{flex:none;margin-top:4px}
+#pg-az .ck-full{margin-top:18px;background:#FFFFFF;border-radius:22px;padding:6px 32px}
+#pg-az .ck-full summary{cursor:pointer;padding:22px 0;font-family:Rubik,sans-serif;font-weight:600;font-size:18px;list-style-position:inside}
+#pg-az .ck-full-b{padding:0 0 26px;font-size:16px;line-height:1.75;color:#2A303C;overflow-x:auto}
+#pg-az .ck-full-b h1,#pg-az .ck-full-b h2,#pg-az .ck-full-b h3,#pg-az .ck-full-b h4{font-family:Rubik,sans-serif;font-weight:600;color:#1D2330;margin:18px 0 8px;font-size:18px}
+#pg-az .ck-full-b table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+#pg-az .ck-full-b th,#pg-az .ck-full-b td{border:1px solid #ECE8E0;padding:8px 10px;text-align:right}
+#pg-az .ck-full-b th{background:#F5F2EC}
+#pg-az .ck-full-b strong{color:#1D2330}
+#pg-az .ck-src{display:inline-block;font-size:12px !important;padding:2px 9px;border-radius:999px;background:rgba(31,111,102,.1);color:#1F6F66 !important;margin-top:6px !important}
+#pg-az .ck-hint{margin:14px 0 0;font-size:15px;line-height:1.65;color:#4A5160}
+#pg-az .ck-kids{margin-top:18px;display:flex;flex-wrap:wrap;gap:12px}
+#pg-az .ck-kid{display:flex;align-items:center;gap:4px}
+#pg-az .ck-kid .ck-in{width:130px}
+#pg-az .ck-add{margin-top:16px;background:none;border:1px dashed #C9C2B4;border-radius:12px;padding:10px 16px;font:inherit;font-size:15px;color:#1F6F66;cursor:pointer;min-height:44px;transition:background-color .2s}
+#pg-az .ck-add:hover{background:#FAF8F4}
+#pg-az .ck-check{margin-top:22px;display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:1.55;cursor:pointer}
+#pg-az .ck-check input{width:20px;height:20px;margin-top:3px;accent-color:#1F6F66;flex:none}
+#pg-az .ck-emp-n{font-size:17px;font-weight:500}
+#pg-az .ck-emp-d{display:flex;gap:12px;flex-wrap:wrap}
+#pg-az .ck-emp-d label{display:flex;align-items:center;gap:6px;font-size:15px;color:#4A5160}
+#pg-az .ck-in-m{width:170px}
+#pg-az .ck-btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+#pg-az .ck-doc-sum{color:#1F6F66}
+#pg-az .ck-f-dot.info{background:#8A93A0}
+#pg-az .ck-f-tx p{white-space:pre-line}
+#pg-az .ck-tag{display:inline-block;font-size:13px;font-weight:500;padding:3px 10px;border-radius:999px;background:#FBF1E1;color:#6A3A08;margin-inline-start:10px;vertical-align:middle}
+#pg-az .ck-unv{margin:10px 0 0 !important;font-size:14px !important;color:#7A4A12 !important}
+#pg-az .ck-need{margin-top:40px}
+#pg-az .ck-need ul{margin:8px 0 10px;padding-inline-start:20px}
+#pg-az .ck-infob{margin-top:56px}
+#pg-az .ck-disc{margin:32px 0 0;font-size:14px;line-height:1.7;color:#6B7280}
+#pg-az .ck-next{margin-top:40px;max-width:360px}
+#pg-az .ck-wait{margin-top:48px;background:#FFFFFF;border-radius:28px;padding:56px 32px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px}
+#pg-az .ck-wait-t{font-family:Rubik,sans-serif;font-weight:600;font-size:24px}
+#pg-az .ck-wait-s{font-size:16px;color:#6B7280}
+#pg-az .ck-dots{display:flex;gap:8px}
+#pg-az .ck-dots i{width:10px;height:10px;border-radius:50%;background:#1F6F66;animation:ckdot 1.2s ease-in-out infinite}
+#pg-az .ck-dots i:nth-child(2){animation-delay:.15s}#pg-az .ck-dots i:nth-child(3){animation-delay:.3s}
+@keyframes ckdot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-6px)}}
+
+/* שלב 4: מכתבים */
+#pg-az .ck-tabs{display:flex;flex-direction:column;gap:10px}
+#pg-az .ck-rcp{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:18px 20px;border-radius:18px;cursor:pointer;min-height:44px;text-align:right;
+  border:1px solid #E6E1D7;background:#FFFFFF;color:#1D2330;transition:background-color .25s,color .25s,box-shadow .25s,transform .25s cubic-bezier(.2,.7,.2,1)}
+#pg-az .ck-rcp:hover{transform:translateY(-1px)}
+#pg-az .ck-rcp[aria-selected=true]{border-color:#1D2330;background:#1D2330;color:#F5F2EC;box-shadow:0 20px 36px -24px rgba(29,35,48,.8)}
+#pg-az .ck-rcp-tx{display:flex;flex-direction:column;gap:4px}
+#pg-az .ck-rcp-tx b{font-size:17px;font-weight:700}
+#pg-az .ck-rcp-tx small{font-size:14px;opacity:.78}
+#pg-az .ck-badge{font-size:13px;padding:4px 10px;border-radius:999px;background:#F2EFE8;flex:none}
+#pg-az .ck-rcp[aria-selected=true] .ck-badge{background:rgba(255,255,255,.14)}
+#pg-az .ck-var{background:#FFFFFF;border-radius:20px;padding:24px}
+#pg-az .ck-var-t{font-size:16px;font-weight:700}
+#pg-az .ck-seg{margin-top:14px;display:flex;background:#F2EFE8;border-radius:14px;padding:4px;gap:4px}
+#pg-az .ck-seg button{flex:1;font-size:15px;padding:10px 12px;border-radius:10px;border:0;cursor:pointer;min-height:44px;background:transparent;color:#4A5160}
+#pg-az .ck-seg button[aria-pressed=true]{background:#FFFFFF;color:#1D2330;font-weight:500;box-shadow:0 2px 8px -2px rgba(29,35,48,.18)}
+#pg-az .ck-var p{margin:14px 0 0;font-size:14px;line-height:1.65;color:#4A5160}
+#pg-az .ck-paper-wrap{flex:2 1 560px;min-width:0;perspective:1800px}
+#pg-az .ck-paper{background:#FFFFFF;border-radius:20px;padding:48px 52px;box-shadow:0 2px 0 rgba(29,35,48,.04),0 50px 80px -50px rgba(29,35,48,.45),0 0 0 1px #EEEAE2;
+  transform:rotateX(4deg) rotateY(-3deg);transform-origin:center top;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+#pg-az .ck-paper:hover{transform:none}
+#pg-az .ck-paper-hd{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+#pg-az .ck-paper-hd > span{font-size:14px;color:#6B7280}
+#pg-az .ck-paper-ln{margin-top:28px;height:1px;background:#F0ECE5}
+#pg-az .ck-subj{margin:28px 0 0;font-size:19px;font-weight:700;line-height:1.5}
+#pg-az .ck-body{margin-top:20px;font-size:17px;line-height:1.85;color:#2A303C;white-space:pre-line}
+
+@media (max-width:640px){
+  #pg-az .ck-wrap{padding-left:20px;padding-right:20px}
+  #pg-az .ck-main{padding-top:40px;padding-bottom:64px}
+  #pg-az .ck-h1,#pg-az .ck-hero-tx .ck-h1{font-size:32px}
+  #pg-az .ck-lead{font-size:17px}
+  #pg-az .ck-card{padding:24px 20px}
+  #pg-az .ck-steps{font-size:13px;gap:6px}
+  #pg-az .ck-st-ln{width:14px}
+  #pg-az .ck-st-lb{display:none}
+  #pg-az .ck-st.cur .ck-st-lb{display:inline}
+  #pg-az .ck-drop{padding:40px 20px}
+  #pg-az .ck-f{padding:24px 22px;gap:14px}
+  #pg-az .ck-f-amt{text-align:right}
+  #pg-az .ck-paper{padding:28px 22px;transform:none}
+  #pg-az .ck-sum{animation:none;transform:none}
+  #pg-az .ck-in{width:100%}
+}
+@media (prefers-reduced-motion:reduce){#pg-az *{animation:none!important;transition:none!important}}
 
 /* ══ USER MENU ══ */
 .user-menu-wrap{position:relative}
@@ -1426,36 +1585,221 @@ body.home-mode #nav,body.home-mode #ptcl,body.home-mode .sbar{display:none}
   </div>
 </div>
 
-<!-- ════════ PAGE: ANALYZER ════════ -->
+<!-- ════════ PAGE: בדיקת תלוש (Upload / Check / Findings / Letter .dc.html) ════════ -->
 <div class="pg" id="pg-az">
-  <div class="az-inner">
-    <div class="ph"><div class="sbadge">📄 ניתוח</div><h2>ניתוח <em>תלוש מלא</em></h2><p>העלה תלוש וקבל דוח מקיף תוך שניות</p></div>
-    <div class="drop-z" id="dz" ondragover="dzOver(event)" ondrop="azDropRedirect(event)">
-      <input type="file" id="azfi" accept=".pdf,.jpg,.jpeg,.png" onchange="azRedirect(event)">
-      <div class="dz-ic">📤</div>
-      <div class="dz-t">גרור תלוש לכאן, או לחץ לבחירה</div>
-      <div class="dz-s">PDF, JPG, PNG — עד 20MB — מוצפן לחלוטין</div>
-      <div class="dz-fmts">
-        <span class="ftag">PDF</span><span class="ftag">JPG</span>
-        <span class="ftag">PNG</span><span class="ftag">🔒 מוצפן</span>
-        <span class="ftag">⚡ מיידי</span>
-      </div>
+  <header class="ck-hd">
+    <div class="ck-wrap ck-hdrow">
+      <a href="#" class="ck-logo" onclick="go('home');return false">
+        <span class="ck-logo-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5F2EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span>
+        <span class="ck-logo-t">תלוש חכם</span>
+      </a>
+      <ol class="ck-steps" id="ckSteps" aria-label="שלבי הבדיקה"></ol>
+      <a href="#" class="ck-back" id="ckBack" hidden onclick="ckGo('findings');return false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        חזרה לממצאים
+      </a>
     </div>
-    <div class="az-area" id="azArea">
-      <div class="az-prog">
-        <div style="display:flex;align-items:center;gap:.5rem;font-size:.85rem;font-weight:700"><span>🔍</span>מנתח...</div>
-        <div class="psteps" id="psteps">
-          <div class="ps ac" id="pa1">קריאה</div>
-          <div class="ps" id="pa2">זיהוי</div>
-          <div class="ps" id="pa3">השוואה</div>
-          <div class="ps" id="pa4">הפרשות</div>
-          <div class="ps" id="pa5">מס</div>
-          <div class="ps" id="pa6">דוח</div>
+  </header>
+
+  <main class="ck-wrap ck-main">
+
+    <!-- שלב 1: מסמכים -->
+    <section id="ck-upload">
+      <h1 class="ck-h1 ck-up">מעלים את המסמכים</h1>
+      <p class="ck-lead ck-up">מספיק תלוש אחד כדי להתחיל. כל מסמך נוסף מאפשר בדיקה מדויקת יותר.</p>
+      <div class="ck-cols ck-up ck-d1">
+        <div class="ck-col-main">
+          <label class="ck-drop" id="ckDrop" for="ckFile" ondragover="ckDragOver(event)" ondragleave="ckDragLeave(event)" ondrop="ckDropFiles(event)">
+            <span class="ck-drop-ic"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+            <span class="ck-drop-t">גוררים לכאן או בוחרים קובץ</span>
+            <span class="ck-drop-s">PDF או צילום מהטלפון. עד 10 קבצים.</span>
+            <input id="ckFile" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,image/*,application/pdf" onchange="ckPickFiles(event)">
+          </label>
+          <div class="ck-msg" id="ckUpMsg" role="alert" hidden></div>
+          <div class="ck-files" id="ckFiles" aria-live="polite"></div>
+        </div>
+        <aside class="ck-col-side">
+          <h2 class="ck-h2" style="margin-bottom:4px">מה כדאי להעלות</h2>
+          <div class="ck-slot"><span class="ck-slot-m req"></span><span><b>תלוש אחרון</b><small>חובה. מכל מעסיק, אם יש יותר מאחד.</small></span></div>
+          <div class="ck-slot"><span class="ck-slot-m"></span><span><b>פירוט נתוני העסקה</b><small>מפורטל עובדי הוראה. בודק ותק וגמולי השתלמות.</small></span></div>
+          <div class="ck-slot"><span class="ck-slot-m"></span><span><b>טפסי 106</b><small>לבדיקת החזרי מס, עד שש שנים אחורה.</small></span></div>
+          <div class="ck-slot"><span class="ck-slot-m"></span><span><b>אישור תיאום מס</b><small>אם יש. בודק שהשיעור מתאים להכנסה.</small></span></div>
+          <button type="button" class="ck-btn" id="ckToConfirm" style="margin-top:10px" onclick="ckToConfirm()" disabled>
+            להמשיך לאישור נתונים
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+          <p class="ck-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:3px"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            הקבצים נשלחים בחיבור מאובטח, ונשמרים בחשבון שלכם יחד עם הבדיקה.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- שלב 2: אישור נתונים -->
+    <section id="ck-confirm" hidden>
+      <h1 class="ck-h1 ck-up">בדקו שהפרטים נכונים</h1>
+      <p class="ck-lead ck-up ck-d1">מילאנו מראש מה שכתוב במסמכים. הבדיקה תתבסס על הפרטים האלה, אז כדאי לעבור עליהם דקה.</p>
+      <div id="ckExWait" class="ck-wait ck-up" hidden>
+        <div class="ck-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="ck-wait-t">קוראים את המסמכים</div>
+        <div class="ck-wait-s" id="ckExWaitS" aria-live="off">0 שניות</div>
+      </div>
+      <div id="ckExFail" hidden>
+        <p class="ck-msg" id="ckExFailTx" role="alert"></p>
+        <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap">
+          <button type="button" class="ck-btn-sm" onclick="ckExtract(true)">לנסות שוב</button>
+          <button type="button" class="ck-btn-sm ck-btn-dark" onclick="ckGo('upload')">חזרה למסמכים</button>
         </div>
       </div>
-      <div class="full-rep" id="frep" style="display:none"></div>
-    </div>
-  </div>
+      <div class="ck-cols ck-up ck-d2" id="ckConfForm" hidden>
+        <div class="ck-col-main" style="gap:28px">
+          <section class="ck-card">
+            <div class="ck-sec-hd"><h2>הפרטים שלכם</h2><span>קובעים את השכר ואת נקודות הזיכוי</span></div>
+            <div class="ck-rows">
+              <div class="ck-row"><label for="ckContract">רפורמה<small class="ck-src" id="ckContractSrc" hidden></small></label>
+                <select id="ckContract" class="ck-in"><option value="">לא נבחר</option><option value="ofek">אופק חדש</option><option value="oz">עוז לתמורה</option><option value="old">חוזה ישן</option></select></div>
+              <div class="ck-row"><label for="ckSen">ותק לשכר<small>בשנים</small><small class="ck-src" id="ckSenSrc" hidden></small></label>
+                <input id="ckSen" class="ck-in" type="number" min="0" max="45" inputmode="numeric"></div>
+              <div class="ck-row"><label for="ckDegree">תואר</label>
+                <select id="ckDegree" class="ck-in"><option value="">לא נבחר</option><option value="diploma">תעודת הוראה</option><option value="b">תואר ראשון</option><option value="m">תואר שני</option><option value="d">דוקטורט</option></select></div>
+              <div class="ck-row" id="ckDegYearRow" hidden><label for="ckDegYear">שנת סיום התואר<small>בשנה שאחרי הסיום יש חצי נקודת זיכוי</small></label>
+                <input id="ckDegYear" class="ck-in" type="number" min="1970" max="2100" inputmode="numeric"></div>
+              <div class="ck-row"><label for="ckHours">שעות שבועיות</label>
+                <input id="ckHours" class="ck-in" type="number" min="1" max="40" step="0.01" inputmode="decimal"></div>
+              <div class="ck-row"><label for="ckGender">מין<small>לחישוב נקודות זיכוי</small></label>
+                <select id="ckGender" class="ck-in"><option value="">לא נבחר</option><option value="f">נקבה</option><option value="m">זכר</option></select></div>
+            </div>
+          </section>
+          <section class="ck-card">
+            <div class="ck-sec-hd"><h2>ילדים ושנות לידה</h2><span>קובעים את נקודות הזיכוי</span></div>
+            <p class="ck-hint">שנת הלידה של כל ילד, לא הגיל. כדאי לבדוק מול תעודת הזהות: אצל מעסיקים נמצאו לא פעם תאריכים שגויים.</p>
+            <div class="ck-kids" id="ckKids"></div>
+            <button type="button" class="ck-add" onclick="ckAddKid()">+ להוסיף ילד</button>
+            <div class="ck-warn" id="ckEmpKids" style="margin-top:18px" hidden><span id="ckEmpKidsTx"></span></div>
+            <label class="ck-check"><input type="checkbox" id="ckKidsOk" onchange="ckCheckMissing()"><span>בדקתי ששנות הלידה נכונות. אם אין ילדים, משאירים ריק ומסמנים.</span></label>
+          </section>
+          <section class="ck-card" id="ckEmpCard" hidden>
+            <div class="ck-sec-hd"><h2>מעסיקים השנה</h2><span>לבדיקת תיאום מס וביטוח לאומי</span></div>
+            <p class="ck-hint">לפי התלושים. אם מעסיק הפסיק לשלם (למשל בחל"ת), חודש הסיום הוא החודש האחרון שבו קיבלת ממנו שכר.</p>
+            <div class="ck-rows" id="ckEmps"></div>
+            <div class="ck-row"><label for="ckForecast">הכנסה חייבת צפויה בחודש, עד סוף השנה<small>אצל המעסיק המתואם. לשנות רק אם צפוי שינוי בהיקף המשרה.</small></label>
+              <input id="ckForecast" class="ck-in" type="number" min="0" step="1" inputmode="decimal"></div>
+          </section>
+          <section class="ck-card">
+            <div class="ck-sec-hd"><h2>המסמכים שנבדוק</h2><a href="#" onclick="ckGo('upload');return false" style="font-size:15px">לשנות</a></div>
+            <ul class="ck-doclist" id="ckDocList"></ul>
+          </section>
+        </div>
+        <aside class="ck-col-side" style="gap:20px">
+          <div class="ck-warn" id="ckMissing" hidden>
+            <span class="ck-warn-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1D2330" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6M12 17h.01"/></svg></span>
+            <span id="ckMissingTx"></span>
+          </div>
+          <div class="ck-info">החישובים רצים אצלנו בקוד, לפי טבלאות המס. מה שתעדכנו כאן יישמר בפרופיל שלכם.</div>
+          <div class="ck-msg" id="ckConfMsg" role="alert" hidden></div>
+          <button type="button" class="ck-btn" id="ckRunBtn" onclick="ckConfirmAndRun()">
+            הכול נכון, להמשיך
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- שלב 3: ממצאים -->
+    <section id="ck-findings" hidden>
+      <div id="ckWait" class="ck-wait ck-up" hidden>
+        <div class="ck-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="ck-wait-t">מריצים את הבדיקות</div>
+        <div class="ck-wait-s" id="ckWaitS" aria-live="off">0 שניות</div>
+      </div>
+      <div id="ckFail" hidden>
+        <h1 class="ck-h1">הבדיקה לא הושלמה</h1>
+        <p class="ck-lead" id="ckFailTx"></p>
+        <div style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap">
+          <button type="button" class="ck-btn-sm" onclick="ckRunAnalysis()">לנסות שוב</button>
+          <button type="button" class="ck-btn-sm ck-btn-dark" onclick="ckGo('upload')">חזרה למסמכים</button>
+        </div>
+      </div>
+      <div id="ckResult" hidden>
+        <section class="ck-hero ck-up">
+          <div class="ck-hero-tx">
+            <h1 class="ck-h1" id="ckFTitle"></h1>
+            <p class="ck-lead" id="ckFLead" style="max-width:560px"></p>
+          </div>
+          <div class="ck-sum-wrap">
+            <div class="ck-sum">
+              <div class="ck-sum-l">נושאים לטיפול</div>
+              <div class="ck-sum-v" id="ckSumV"></div>
+              <div class="ck-sum-ln"></div>
+              <div class="ck-sum-r"><i></i><span id="ckSumR"></span></div>
+            </div>
+          </div>
+        </section>
+        <section class="ck-fnd" id="ckFList" aria-label="ממצאים"></section>
+        <section class="ck-need ck-warn" id="ckNeedBox" hidden>
+          <span class="ck-warn-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1D2330" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6M12 17h.01"/></svg></span>
+          <div><b>בדיקות שלא רצו, כי חסר מידע</b><ul id="ckNeedList"></ul>
+            <button type="button" class="ck-go" style="padding:0" onclick="ckGo('confirm')">חזרה לאישור נתונים</button></div>
+        </section>
+        <section class="ck-infob" id="ckInfoBox" hidden>
+          <h2 class="ck-h2">לידיעה</h2>
+          <div class="ck-fnd" id="ckInfoList" style="margin-top:20px"></div>
+        </section>
+        <section class="ck-ok" id="ckOkBox" hidden>
+          <h2 class="ck-h2">נבדק ותקין</h2>
+          <ul id="ckOkList"></ul>
+        </section>
+        <p class="ck-disc">הנתונים נקראו מהמסמכים באופן אוטומטי, וכל החישובים רצו בקוד לפי טבלאות המס. סכום שמסומן "לא אומת" תלוי בנתון שעדיין לא נבדק מול מקור רשמי. את הסכום הסופי קובעים המעסיק ורשות המסים.</p>
+        <div class="ck-next" id="ckNext">
+          <button type="button" class="ck-btn" onclick="ckOpenLetters()">
+            להמשיך למכתבים
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- שלב 4: מכתבים -->
+    <section id="ck-letters" hidden>
+      <h1 class="ck-h1 ck-up">המכתבים שלכם</h1>
+      <p class="ck-lead ck-up">מכתב נפרד לכל גוף. בחרו למי לשלוח, העתיקו והדביקו.</p>
+      <div class="ck-cols ck-up ck-d1" style="gap:36px">
+        <aside class="ck-col-side" style="gap:28px">
+          <div class="ck-tabs" role="tablist" aria-label="נמען" id="ckRcpList"></div>
+          <div class="ck-var" id="ckVar" hidden>
+            <div class="ck-var-t">איפה תשלחו?</div>
+            <div class="ck-seg">
+              <button type="button" id="ckVarClean" aria-pressed="true" onclick="ckSetVariant('clean')">באתר רשות המסים</button>
+              <button type="button" id="ckVarEmail" aria-pressed="false" onclick="ckSetVariant('email')">במייל</button>
+            </div>
+            <p id="ckVarNote"></p>
+          </div>
+          <div class="ck-info" id="ckChannel"></div>
+        </aside>
+        <section class="ck-paper-wrap">
+          <div class="ck-paper">
+            <div class="ck-paper-hd">
+              <span id="ckMeta"></span>
+              <button type="button" class="ck-btn-sm" id="ckCopy" onclick="ckCopyLetter()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>
+                <span id="ckCopyL">להעתיק</span>
+              </button>
+            </div>
+            <div class="ck-paper-ln"></div>
+            <div id="ckLetWait" class="ck-wait" style="margin-top:0;padding:48px 0" hidden>
+              <div class="ck-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="ck-wait-s">כותבים את המכתב…</div>
+            </div>
+            <div class="ck-msg" id="ckLetErr" role="alert" style="margin-top:24px" hidden></div>
+            <h2 class="ck-subj" id="ckSubj"></h2>
+            <div class="ck-body" id="ckBody"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+  </main>
 </div>
 
 <!-- ════════ PAGE: RIGHTS ════════ -->
@@ -1499,8 +1843,8 @@ const RIGHTS=[
    short:'שכר שעתי לפי חוזה: אופק חדש ₪72.5, עוז לתמורה ₪85.0 לשעה.',
    full:`<h4>שכר שעתי למילוי מקום</h4><ul><li>אופק חדש: <strong>₪72.5/שעה</strong></li><li>עוז לתמורה: <strong>₪85.0/שעה</strong></li><li>חוזה ישן: <strong>₪58.0/שעה</strong></li></ul><h4>שגיאות נפוצות</h4><ul><li>חישוב לפי שכר שעתי שגוי</li><li>אי-הכללת תוספות ותק בחישוב</li><li>תמחור לפי חוזה אחר</li></ul><div class="law-ref">📜 סעיף 18 — הסכם אופק חדש | סעיף 22 — עוז לתמורה</div>`},
   {id:4,cat:'pension',badge:'cp',label:'📈 פנסיה',title:'קרן פנסיה — שיעורי הפרשה',
-   short:'מעסיק 14.83% + עובד 6% = 20.83% לחודש. זכות חוקית מלאה.',
-   full:`<h4>שיעורי הפרשה חובה</h4><ul><li>מעסיק: <strong>14.83%</strong></li><li>עובד: <strong>6%</strong></li><li>סה"כ: <strong>20.83%</strong></li></ul><h4>מה זה שכר קובע לפנסיה?</h4><p>שכר בסיס + תוספות ותק + תוספות תואר. <strong>לא</strong> כולל שעות מילוי מקום.</p><h4>שגיאות נפוצות</h4><ul><li>הפרשה על שכר בסיס בלבד</li><li>שיעור מעסיק מתחת ל-14.83%</li></ul><div class="law-ref">📜 חוק פנסיה חובה 2008 | צו הרחבה</div>`},
+   short:'עובד 7% מהשכר הקובע, ומעסיק לפי הסדר הפנסיה. זכות חוקית מלאה.',
+   full:`<h4>שיעורי הפרשה חובה</h4><ul><li>עובד: <strong>7%</strong> מהשכר הקובע</li><li>מעסיק: לפי הסדר הפנסיה (השיעור עדיין לא אומת מול מקור רשמי)</li></ul><h4>מה זה שכר קובע לפנסיה?</h4><p>שכר בסיס + תוספות ותק + תוספות תואר. <strong>לא</strong> כולל שעות מילוי מקום.</p><h4>שגיאות נפוצות</h4><ul><li>הפרשה על שכר בסיס בלבד</li><li>שיעור מעסיק מתחת ל-14.83%</li></ul><div class="law-ref">📜 חוק פנסיה חובה 2008 | צו הרחבה</div>`},
   {id:5,cat:'pension',badge:'cp',label:'📈 פנסיה',title:'קרן השתלמות',
    short:'מעסיק 7.5% + עובד 2.5%. פטורה ממס לאחר 6 שנים עד תקרה.',
    full:`<h4>שיעורי הפרשה</h4><ul><li>מעסיק: <strong>7.5%</strong></li><li>עובד: <strong>2.5%</strong></li></ul><h4>תקרת פטור ממס (2025)</h4><p>₪19,080 לשנה — על רווחים מעל זה משלמים מס רווחי הון.</p><h4>מתי ניתן למשוך?</h4><p>לאחר 6 שנות חברות (או לאחר פרישה בכל עת).</p><h4>שגיאה נפוצה</h4><p>מעסיקים מפרישים 5% במקום 7.5% — הפרש של כ-₪200–300 לחודש.</p><div class="law-ref">📜 הסכם קיבוצי — קרן השתלמות לעובדי הוראה</div>`},
@@ -1576,9 +1920,10 @@ function go(id){
     document.getElementById('nt-'+p)?.classList.remove('on');
   });
   document.getElementById('pg-'+id)?.classList.add('on');
-  document.body.classList.toggle('home-mode', id==='home');
+  document.body.classList.toggle('home-mode', id==='home'||id==='az');
   document.getElementById('nt-'+id)?.classList.add('on');
   window.scrollTo({top:0,behavior:'smooth'});
+  if(id==='az')ckGo(ck.busy?'findings':ck.step);
   if(id==='rights')renderRts();
   if(id==='upd'){renderUpd();setTimeout(showUpdatesNotif,300);}
   if(id==='chat'&&!document.getElementById('scrollDownBtn'))setTimeout(initScrollBtn,400);
@@ -1844,47 +2189,16 @@ ${ctxStr}
 → "כנסי לפורטל → זכויות עובד → בדקי ימי מחלה צבורים, חופשות, ימי הכשרה"
 
 ═══════════════════════════════════
-💰 טבלאות שכר עדכניות 2024-2025
+💰 שכר, הפרשות ומס: מה מותר לומר
 ═══════════════════════════════════
-**אופק חדש:**
-0-2 שנות ותק: ₪7,800 | 3-5: ₪8,400 | 6-8: ₪9,100 | 9-11: ₪9,700
-12-14: ₪10,400 | 15-17: ₪11,200 | 18-20: ₪12,100 | 21-25: ₪13,200
-26-30: ₪14,500 | 31+: ₪16,200
-תוספות תואר: ראשון +₪800 | שני +₪1,600 | דוקטורט +₪2,800
-שעת מילוי מקום: ₪72.5
-
-**עוז לתמורה:**
-0-2: ₪8,200 | 3-5: ₪8,900 | 6-8: ₪9,600 | 9-11: ₪10,300
-12-14: ₪11,100 | 15-17: ₪12,000 | 18-20: ₪13,100 | 21-25: ₪14,400
-26-30: ₪15,800 | 31+: ₪17,500
-תוספות תואר: ראשון +₪900 | שני +₪1,800 | דוקטורט +₪3,200
-שעת מילוי מקום: ₪85.0
-
-**תוספות תפקיד (שני חוזים):**
-כיתת אם: אופק ₪820 / עוז ₪900
-מנטור: אופק ₪650 / עוז ₪750
-רכז מקצועי: אופק ₪1,200 / עוז ₪1,400
-חינוך מיוחד: אופק ₪900 / עוז ₪1,100
-
-**הפרשות חובה:**
-פנסיה: מעסיק 14.83% + עובד 6% = 20.83%
-קרן השתלמות: מעסיק 7.5% + עובד 2.5% = 10%
-פיצויים: 6% (חלק מהפנסיה)
-
-**מס הכנסה:**
-נקודת זיכוי: ₪242/חודש (2024–2026)
-אשה: 2.75 נקודות בסיס | גבר: 2.25 נקודות
-ילד עד 5: +2 נקודות | ילד 6-17: +1 נקודה
+- אין לך טבלאות שכר מאומתות. אל תציין שכר בסיס, תוספות או סכומים לפי ותק מהזיכרון. אם שואלים, הפנה למחשבון באתר וציין שטבלאות השכר בו עדיין לא אומתו מול משרד החינוך.
+- הפרשת העובד לפנסיה: 7% מהשכר הקובע. שיעורי הפרשה אחרים: אל תציין מספרים.
+- אל תחשב מס, נקודות זיכוי, הפרשים או "פוטנציאל גבייה". החישובים האלה רצים רק בבדיקת התלוש באתר, בקוד ומול טבלאות המס.
 
 ═══════════════════════════════════
-📝 איך לנתח תלוש שמועלה
+📝 תלוש שמועלה
 ═══════════════════════════════════
-כשמועלית תמונה/PDF של תלוש:
-1. קרא כל שורה ורכיב
-2. השווה לטבלאות לפי הוותק והחוזה שזוהה
-3. סמן ✅ / ⚠️ / ❌ לכל רכיב
-4. חשב פוטנציאל גבייה = הפרש × 12 חודשים
-5. תן צעדים ספציפיים לתיקון
+אל תנתח תלוש בצ'אט. הפנה לדף "בדיקת תלוש": שם הנתונים נקראים מהמסמכים, המשתמש מאשר את הפרטים (כולל שנות הלידה של הילדים), והבדיקות רצות בקוד.
 
 ═══════════════════════════════════
 ✉️ כתיבת מכתבים
@@ -2020,11 +2334,11 @@ async function calc(){
       <div class="bi"><div class="bilbl">נקודות זיכוי</div><div class="bival inf">${cp.total.toLocaleString()}</div><div class="bisub">בסיס וילדים ${cp.fromProfile.toLocaleString()}${cp.extra?` + נוספות ${cp.extra.toLocaleString()}`:''}</div></div>
     </div>
     <div style="margin-bottom:1.2rem">
-      ${[['ניכויים סה"כ',rng(dedLo,dedHi),mid(dedLo,dedHi),'var(--red)'],['פנסיה עובד 6%',fmt(d.pensionEmployee),d.pensionEmployee,'var(--orange)'],['מס הכנסה',rng(taxLo,taxHi),mid(taxLo,taxHi),'var(--red)'],['בטל + בריאות',fmt(d.ni+d.health),d.ni+d.health,'rgba(255,138,61,.7)']].map(([l,txt,v,c])=>`
+      ${[['ניכויים סה"כ',rng(dedLo,dedHi),mid(dedLo,dedHi),'var(--red)'],['פנסיה עובד '+Math.round((d.pensionEmployeeRate||0)*100)+'%',fmt(d.pensionEmployee),d.pensionEmployee,'var(--orange)'],['מס הכנסה',rng(taxLo,taxHi),mid(taxLo,taxHi),'var(--red)'],['בטל + בריאות',fmt(d.ni+d.health),d.ni+d.health,'rgba(255,138,61,.7)']].map(([l,txt,v,c])=>`
       <div class="cbar-item"><div class="cb-head"><span>${l}</span><span style="color:var(--red)">${txt}</span></div>
       <div class="cb-track"><div class="cb-fill" style="background:${c};width:0%" data-w="${bw(v,r.gross)}"></div></div></div>`).join('')}
     </div>
-    <div class="ded-r"><span class="ded-n">ניכוי פנסיה (6%)</span><span class="ded-v minus">−${fmt(d.pensionEmployee)}</span></div>
+    <div class="ded-r"><span class="ded-n">ניכוי פנסיה (${Math.round((d.pensionEmployeeRate||0)*100)}%)</span><span class="ded-v minus">−${fmt(d.pensionEmployee)}</span></div>
     <div class="ded-r"><span class="ded-n">ניכוי קרן השתלמות (2.5%)</span><span class="ded-v minus">−${fmt(d.trainingFundEmployee)}</span></div>
     <div class="ded-r"><span class="ded-n">מס הכנסה <span class="rng-note">(טווח לפי זיכוי הפנסיה)</span></span><span class="ded-v minus">−${rng(taxLo,taxHi)}</span></div>
     <div class="ded-r"><span class="ded-n">ביטוח לאומי${body.soleEmployer?'':' <span class="rng-note">(מעסיק משני)</span>'}</span><span class="ded-v minus">−${fmt(d.ni)}</span></div>
@@ -2044,87 +2358,6 @@ async function calc(){
     </div>`;
   rp.scrollIntoView({behavior:'smooth',block:'start'});
   setTimeout(()=>rp.querySelectorAll('.cb-fill').forEach(el=>el.style.width=el.dataset.w),120);
-}
-
-/* ═══════════════════════════════════════
-   ANALYZER
-═══════════════════════════════════════ */
-function dzOver(e){e.preventDefault();document.getElementById('dz').classList.add('ov');}
-function dzDrop(e){e.preventDefault();document.getElementById('dz').classList.remove('ov');const f=e.dataTransfer.files[0];if(f)runAz(f);}
-function startAz(e){const f=e.target.files[0];if(f)runAz(f);}
-
-async function runAz(file){
-  document.getElementById('azArea').classList.add('show');
-  document.getElementById('frep').style.display='none';
-  const steps=['pa1','pa2','pa3','pa4','pa5','pa6'];
-  for(let i=0;i<steps.length;i++){
-    await new Promise(r=>setTimeout(r,450+Math.random()*350));
-    if(i>0)document.getElementById(steps[i-1]).className='ps dn';
-    document.getElementById(steps[i]).className='ps ac';
-  }
-  await new Promise(r=>setTimeout(r,350));
-  steps.forEach(s=>document.getElementById(s).className='ps dn');
-  try{
-    const r=await fetch('/api/analyze',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({payslipText:`קובץ: ${file.name}`,teacherProfile:profile})
-    });
-    const data=await r.json();
-    renderReport(data,file.name);
-  }catch{renderReport(getMock(),file.name);}
-}
-
-function getMock(){
-  return{teacherInfo:{contract:'אופק חדש',seniority:'10 שנים',grossSalary:11500,netSalary:8800,institution:'ממלכתי'},
-    score:76,scoreLabel:'יש הערות חשובות',
-    issues:[
-      {status:'ok',title:'שכר בסיס',desc:'₪9,700 — נכון לפי ותק 10 שנים + ₪800 תואר ראשון',action:''},
-      {status:'warn',title:'שעות מילוי מקום',desc:'₪74.7/שעה במקום ₪72.5 — בדוק שאין חישוב עודף',action:'אשר עם אחראי שכר את מספר השעות המדויק'},
-      {status:'err',title:'קרן השתלמות',desc:'מעסיק מפריש 5% בלבד — צריך 7.5% לפי הסכם קיבוצי (הפרש: כ-₪245/חודש)',action:'פנה מיד לחשבות עם ציון סעיף 14 להסכם הקיבוצי'},
-      {status:'ok',title:'פנסיה',desc:'הפרשה מלאה 20.83% — תקין',action:''},
-      {status:'warn',title:'נקודות זיכוי מס',desc:'2.25 נקודות — ייתכן זכאות ל-½ נקודה נוספת (= ₪121/חודש)',action:'הגש טופס 116 לפקיד מס הכנסה'},
-      {status:'ok',title:'ביטוח לאומי ובריאות',desc:'ניכויים תקינים',action:''}
-    ],
-    potentialRecovery:366,annualRecovery:4392,urgentAction:'פנה לחשבות — קרן השתלמות חסרה ₪245/חודש'};
-}
-
-function renderReport(r,fname){
-  const ic={ok:'✅',warn:'⚠️',err:'❌'};
-  const el=document.getElementById('frep');
-  el.innerHTML=`
-    <div class="rep-hd">
-      <span style="font-size:1.2rem">📋</span>
-      <h3>דוח ניתוח: ${fname}</h3>
-      <div class="rep-score"><div class="rs-val">${r.score||'—'}/100</div><div class="rs-lbl">${r.scoreLabel||''}</div></div>
-    </div>
-    <div class="rep-bd">
-      <div class="rep-sec">
-        <div class="rsec-t">👤 נתוני מורה מהתלוש</div>
-        <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-bottom:1rem">
-          ${[['חוזה',r.teacherInfo?.contract||'—'],['ותק',r.teacherInfo?.seniority||'—'],['ברוטו','₪'+(r.teacherInfo?.grossSalary||0).toLocaleString()],['נטו','₪'+(r.teacherInfo?.netSalary||0).toLocaleString()]].map(([l,v])=>`<div class="bi" style="flex:1;min-width:110px"><div class="bilbl">${l}</div><div class="bival" style="font-size:1rem">${v}</div></div>`).join('')}
-        </div>
-      </div>
-      <div class="rep-sec">
-        <div class="rsec-t">🔍 בדיקת רכיבים</div>
-        ${(r.issues||[]).map(i=>`<div class="iss ${i.status}">
-          <div class="iss-hd"><span>${ic[i.status]||'•'}</span><h4>${i.title}</h4><span class="rbadge ${i.status==='ok'?'bOk':i.status==='warn'?'bWarn':'bErr'}">${i.status==='ok'?'תקין':i.status==='warn'?'לבדיקה':'שגוי'}</span></div>
-          <div class="iss-desc">${i.desc}</div>
-          ${i.action?`<div class="iss-act">→ ${i.action}</div>`:''}
-        </div>`).join('')}
-      </div>
-      ${r.potentialRecovery?`
-      <div class="alrt aw"><div class="alrt-ic">💰</div><div class="alrt-b">
-        <h5>פוטנציאל גבייה: ₪${r.potentialRecovery.toLocaleString()}/חודש (₪${(r.annualRecovery||r.potentialRecovery*12).toLocaleString()}/שנה)</h5>
-        <p>על בסיס השגיאות שנמצאו — מגיע לך יותר. ניתן לדרוש הפרשי שנים אחורה.</p>
-      </div></div>`:''}
-      ${r.urgentAction?`<div class="alrt ae" style="margin-top:.7rem"><div class="alrt-ic">🚨</div><div class="alrt-b"><h5>פעולה דחופה</h5><p>${r.urgentAction}</p></div></div>`:''}
-      <div style="margin-top:1.2rem;display:flex;gap:.6rem;flex-wrap:wrap">
-        <button onclick="openLetMod()" style="flex:1;min-width:160px;background:var(--teal);color:var(--bg);border:none;padding:.7rem;border-radius:9px;font-weight:800;cursor:pointer;font-family:var(--font);font-size:.82rem">✉️ צור מכתב תלונה</button>
-        <button onclick="go('chat');setTimeout(()=>{document.getElementById('ci').value='ניתחתי את התלוש שלי ויש שגיאות — מה עושים?';send()},400)" style="flex:1;min-width:160px;background:transparent;border:1px solid var(--border);color:var(--muted);padding:.7rem;border-radius:9px;font-weight:700;cursor:pointer;font-family:var(--font);font-size:.82rem">🤖 שאל את הבוט</button>
-      </div>
-    </div>`;
-  el.style.display='block';
-  el.scrollIntoView({behavior:'smooth'});
 }
 
 /* ═══════════════════════════════════════
@@ -2417,21 +2650,60 @@ let currentConvId = null;
 /* ════════════════════════════════════════
    AUTH SYSTEM
 ════════════════════════════════════════ */
-function showAuth(){
-  document.getElementById('authOverlay').style.display = 'flex';
+let authPending = null;     // פעולה שמחכה להתחברות (למשל: המשך בדיקת תלוש)
+let authReturnFocus = null;
+function showAuth(reason){
+  const ov = document.getElementById('authOverlay');
+  const r = document.getElementById('authReason');
+  r.textContent = reason || '';
+  r.hidden = !reason;
+  const lang = document.getElementById('authLang');
+  if(lang && LANGS[currentLang]) lang.value = currentLang;
+  document.getElementById('authErr').classList.remove('show');
+  if(ov.style.display !== 'flex') authReturnFocus = document.activeElement;
+  ov.style.display = 'flex';
   document.body.style.overflow = 'hidden';
+  setTimeout(() => {
+    const f = document.querySelector('#authOverlay form:not([hidden]) .auth-inp');
+    if(f) f.focus();
+  }, 60);
 }
 function hideAuth(){
   document.getElementById('authOverlay').style.display = 'none';
   document.body.style.overflow = '';
+  if(authReturnFocus && document.contains(authReturnFocus)) authReturnFocus.focus();
+  authReturnFocus = null;
 }
+// סגירה בידי המשתמש (✕, לחיצה על הרקע, Escape): הפעולה שחיכתה מתבטלת
+function closeAuth(){
+  authPending = null;
+  hideAuth();
+}
+// מריץ את fn אם יש חשבון מחובר; אחרת פותח את חלון הכניסה ומריץ אותו אחרי התחברות
+function requireAuth(reason, fn){
+  if(authToken){ fn(); return true; }
+  authPending = fn;
+  showAuth(reason);
+  return false;
+}
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && document.getElementById('authOverlay')?.style.display === 'flex') closeAuth();
+});
 
 function switchAuthTab(tab){
-  document.getElementById('loginTab').classList.toggle('on', tab==='login');
-  document.getElementById('registerTab').classList.toggle('on', tab==='register');
-  document.getElementById('loginForm').style.display = tab==='login'?'block':'none';
-  document.getElementById('registerForm').style.display = tab==='register'?'block':'none';
+  const login = tab === 'login';
+  const lt = document.getElementById('loginTab'), rt = document.getElementById('registerTab');
+  lt.classList.toggle('on', login); rt.classList.toggle('on', !login);
+  lt.setAttribute('aria-selected', String(login)); rt.setAttribute('aria-selected', String(!login));
+  document.getElementById('loginForm').hidden = !login;
+  document.getElementById('registerForm').hidden = login;
+  document.getElementById('authTitle').textContent = login ? 'שמחים שחזרתם' : 'פותחים חשבון';
+  document.getElementById('authSub').textContent = login
+    ? 'הבדיקות והמכתבים שלכם מחכים באזור האישי.'
+    : 'החשבון שומר את הבדיקות והמכתבים, ומזכיר לכם מתי לבדוק שוב.';
   document.getElementById('authErr').classList.remove('show');
+  const f = document.querySelector('#authOverlay form:not([hidden]) .auth-inp');
+  if(f) f.focus();
 }
 
 function showAuthErr(msg){
@@ -2446,7 +2718,7 @@ async function doLogin(){
   if(!email||!pass){ showAuthErr('נא למלא אימייל וסיסמה'); return; }
   
   const btn = document.getElementById('loginBtn');
-  btn.disabled = true; btn.textContent = 'מתחבר...';
+  btn.disabled = true; btn.textContent = 'נכנסים…';
   
   try{
     const r = await fetch(SERVER+'/api/auth/login', {
@@ -2457,7 +2729,7 @@ async function doLogin(){
     if(!r.ok){ showAuthErr(d.error||'שגיאה'); return; }
     onLoginSuccess(d);
   }catch(e){ showAuthErr('שגיאת חיבור לשרת'); }
-  finally{ btn.disabled=false; btn.textContent='⚡ התחבר/י'; }
+  finally{ btn.disabled=false; btn.textContent='כניסה'; }
 }
 
 async function doRegister(){
@@ -2467,7 +2739,7 @@ async function doRegister(){
   if(!email||!pass){ showAuthErr('נא למלא אימייל וסיסמה'); return; }
 
   const btn = document.getElementById('registerBtn');
-  btn.disabled = true; btn.textContent = 'יוצר חשבון...';
+  btn.disabled = true; btn.textContent = 'יוצרים חשבון…';
 
   try{
     const r = await fetch(SERVER+'/api/auth/register', {
@@ -2478,19 +2750,23 @@ async function doRegister(){
     if(!r.ok){ showAuthErr(d.error||'שגיאה'); return; }
     onLoginSuccess(d);
   }catch(e){ showAuthErr('שגיאת חיבור לשרת'); }
-  finally{ btn.disabled=false; btn.textContent='✨ צור/י חשבון חינמי'; }
+  finally{ btn.disabled=false; btn.textContent='יצירת חשבון'; }
 }
 
 function onLoginSuccess(data){
   authToken = data.token;
   currentUser = data.user;
   localStorage.setItem('tc_token', authToken);
+  const pending = authPending;
+  authPending = null;
   hideAuth();
   updateUserUI();
-  loadUserProfile();
+  const profileReady = loadUserProfile();
   loadConversations();
   toast('ברוך/ה הבא/ה, ' + (currentUser.name||currentUser.email) + '! 👋', 'tok');
   if(document.getElementById('msgs').children.length === 0) initChat();
+  // הפעולה שחיכתה רצה אחרי שהפרופיל מהשרת נטען (שלב אישור הנתונים מציג אותו)
+  if(pending) profileReady.finally(pending);
 }
 
 function doLogout(){
@@ -2502,7 +2778,10 @@ function doLogout(){
   document.getElementById('msgs').innerHTML = '';
   const hist = document.getElementById('chatHistory');
   if(hist) hist.innerHTML = '';
-  showAuth();
+  // בדיקה שהייתה פתוחה לא נשארת על המסך אחרי התנתקות
+  Object.assign(ck, { step:'upload', files:[], extraction:null, extractedKey:'', prefill:null, conf:null, result:null, findings:[], letters:{} });
+  ckRenderFiles();
+  if(document.getElementById('pg-az').classList.contains('on')) go('home');
   closeUserMenu();
   toast('התנתקת בהצלחה', 'tok');
 }
@@ -2563,8 +2842,11 @@ async function loadUserProfile(){
   if(!authToken) return;
   try{
     const p = await apiGet('/api/profile');
+    if(p && typeof p.children_birth_years === 'string'){
+      try{ p.children_birth_years = JSON.parse(p.children_birth_years); }catch{ p.children_birth_years = []; }
+    }
     if(p && p.contract){
-      profile = p;
+      profile = Object.assign({}, profile, p);
       // Update context tags
       const cName = {ofek:'אופק חדש',oz:'עוז לתמורה',old:'חוזה ישן'}[p.contract]||p.contract;
       document.getElementById('ctxC').textContent = 'חוזה: '+cName;
@@ -2596,8 +2878,8 @@ function saveProfile(){
   localStorage.setItem('tcp', JSON.stringify(profile));
   loadProfile();
   closeProDirect();
-  saveProfileToServer();
-  toast('פרופיל נשמר ✓','tok');
+  if(authToken){ saveProfileToServer(); toast('פרופיל נשמר ✓','tok'); }
+  else requireAuth('הפרופיל נשמר במכשיר הזה. כדי לשמור אותו בחשבון, צריך להתחבר.', saveProfileToServer);
 }
 
 /* ════════════════════════════════════════
@@ -2742,8 +3024,7 @@ async function doSend(txt){
 }
 
 /* ════════════════════════════════════════
-   PAYSLIP ANALYSIS — רק דרך השרת (/api/analyze). מפתח ה-API קיים רק בשרת.
-   כל נקודות ההעלאה (📎 בצ'אט, חלון ההעלאה, דף הניתוח) מגיעות לכאן.
+   העלאת תלוש: כל נקודות ההעלאה מובילות לדף בדיקת התלוש (קריאה → אישור → בדיקות בקוד).
 ════════════════════════════════════════ */
 function payslipMediaType(name, type){
   if(type) return type;
@@ -2751,145 +3032,15 @@ function payslipMediaType(name, type){
   return {pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'}[ext]||'image/jpeg';
 }
 
-// fileData: {name, type, data} כאשר data הוא data URL מ-FileReader
-async function sendPayslipToServer(fileData){
-  if(!authToken){
-    showAuth();
-    toast('יש להתחבר קודם כדי להעלות תלוש','twarn');
-    return;
-  }
-  const fileType = payslipMediaType(fileData.name, fileData.type);
-  let base64 = fileData.data.split(',')[1];
-
-  go('chat');
-  await new Promise(r=>setTimeout(r,300));
-  if(!document.getElementById('msgs').children.length){ initChat(); await new Promise(r=>setTimeout(r,1200)); }
-  if(!currentConvId){
-    try{ const c = await apiPost('/api/conversations',{title:'ניתוח תלוש - '+fileData.name}); currentConvId=c.id; }
-    catch(e){ console.error(e); }
-  }
-
-  addUM('📎 '+fileData.name);
-
-  // Show typing indicator IMMEDIATELY
-  const typingId = 'typ_' + Date.now();
-  const typDiv = document.createElement('div');
-  typDiv.className = 'typwrap';
-  typDiv.id = typingId;
-
-  const av = document.createElement('div');
-  av.className = 'mav';
-  av.style.cssText = 'width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--teal),var(--teal2));display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--bg);font-size:.85rem';
-  av.textContent = 'ת';
-
-  const wrap = document.createElement('div');
-  wrap.style.cssText = 'display:flex;flex-direction:column;gap:.4rem';
-
-  const bub = document.createElement('div');
-  bub.className = 'typbub';
-  bub.innerHTML = '<div class="td"></div><div class="td"></div><div class="td"></div>';
-
-  const timerEl = document.createElement('div');
-  timerEl.id = typingId + '_timer';
-  timerEl.style.cssText = 'font-size:.68rem;color:var(--muted);padding-right:.3rem';
-  timerEl.textContent = '🔍 מנתח תלוש... 0 שניות';
-
-  wrap.appendChild(bub);
-  wrap.appendChild(timerEl);
-  typDiv.appendChild(av);
-  typDiv.appendChild(wrap);
-  document.getElementById('msgs').appendChild(typDiv);
-  scroll_();
-
-  // Start timer - update toast every second
-  let secs = 0;
-  const toastEl = document.getElementById('toast');
-  const timerInterval = setInterval(() => {
-    secs++;
-    if(toastEl){
-      toastEl.textContent = '🔍 מנתח תלוש... ' + secs + ' שניות';
-      toastEl.className = 'toast tok show';
-    }
-  }, 1000);
-  if(toastEl){
-    toastEl.textContent = '🔍 מנתח תלוש... 0 שניות';
-    toastEl.className = 'toast tok show';
-  }
-
-  let msgContent;
-  if(fileType==='application/pdf'){
-    msgContent = [{type:'document',source:{type:'base64',media_type:'application/pdf',data:base64}},{type:'text',text:'נתח את תלוש המשכורת שלי לעומק.'}];
-  } else {
-    // תמונות מוקטנות לפני השליחה (תמונת טלפון יכולה לעבור את מגבלת הגודל של ה-API)
-    const small = await compressImage(base64, fileType);
-    let imgType = fileType;
-    if(small){ base64 = small; imgType = fileType==='image/png'?'image/png':'image/jpeg'; }
-    msgContent = [{type:'image',source:{type:'base64',media_type:imgType,data:base64}},{type:'text',text:'נתח את תלוש המשכורת שלי לעומק.'}];
-  }
-
-  msgs_hist.push({role:'user', content:msgContent});
-
-  try{
-    const langInst2 = LANGS[currentLang]?.bot_lang_instruction || 'ענה בעברית בלבד.';
-    const data = await apiPost('/api/analyze', {
-      messages: (h => h.slice(Math.max(0, h.findIndex(m => m.role==='user'))))(msgs_hist.slice(-4)),
-      conversation_id: currentConvId,
-      lang_instruction: langInst2
-    });
-
-    clearInterval(timerInterval);
-    document.getElementById(typingId)?.remove();
-    const t=document.getElementById('toast');
-    if(t) t.classList.remove('show');
-
-    if(data.error) throw new Error(data.error);
-    const reply = data.content?.[0]?.text||'לא הצלחתי לנתח.';
-    msgs_hist.push({role:'assistant', content:reply});
-    updCtx(reply);
-    await addBot(md2html(reply),['כתוב לי מכתב','מה לעשות קודם?','חשב הפרשים שנתיים']);
-    // Add PDF download button after analysis
-    setTimeout(()=>{
-      const lastMsg = document.querySelector('#msgs .msg.b:last-child .mwrap');
-      if(lastMsg && !lastMsg.querySelector('.pdf-btn')){
-        const pdfBtn = document.createElement('button');
-        pdfBtn.className = 'pdf-btn';
-        pdfBtn.innerHTML = '📄 הורד דוח PDF';
-        pdfBtn.onclick = downloadPDF;
-        pdfBtn.style.marginTop = '.6rem';
-        lastMsg.appendChild(pdfBtn);
-      }
-    }, 500);
-    toast('ניתוח הושלם ✓ ('+secs+' שניות)','tok');
-    loadConversations();
-  }catch(err){
-    clearInterval(timerInterval);
-    document.getElementById(typingId)?.remove();
-    const t2=document.getElementById('toast');
-    if(t2) t2.classList.remove('show');
-    console.error(err);
-    msgs_hist.pop();
-    await addBot('שגיאה: '+err.message+'. נסה שוב.');
-  }
-}
-
 // כפתור 📎 בצ'אט
 function directUploadAndAnalyze(e){
-  if(!authToken){
-    showAuth();
-    toast('יש להתחבר קודם כדי להעלות תלוש','twarn');
-    return;
-  }
-  const file = e.target.files[0];
-  if(!file){ toast('לא נבחר קובץ','twarn'); return; }
-
-  toast('טוען קובץ...','tok');
-  const reader = new FileReader();
-  reader.onload = function(ev){
-    e.target.value = '';
-    sendPayslipToServer({name:file.name, type:file.type, data:ev.target.result});
-  };
-  reader.onerror = function(){ toast('שגיאה בקריאת הקובץ','terr'); };
-  reader.readAsDataURL(file);
+  const files = [...(e.target.files || [])];
+  e.target.value = '';
+  if(!files.length) return;
+  go('az');
+  if(ck.step !== 'upload' && !ck.busy) ckGo('upload');
+  ckAddFiles(files);
+  toast('הקובץ נוסף לבדיקת התלוש','tok');
 }
 
 /* ════════════════════════════════════════
@@ -2906,116 +3057,19 @@ async function initApp(){
       updateUserUI();
       await loadUserProfile();
       await loadConversations();
-      // Don't show auth overlay
-      document.getElementById('authOverlay').style.display = 'none';
     }catch(e){
-      // Token expired
+      // הטוקן פג: ממשיכים כמבקר. חלון הכניסה יופיע בפעולה הבאה שדורשת חשבון.
       authToken = '';
       localStorage.removeItem('tc_token');
-      showAuth();
+      updateUserUI();
     }
-  } else {
-    showAuth();
   }
+  ckRenderSteps();
 }
 
 
-/* ── PAYSLIP UPLOAD ── */
-let payslipFileData=null;
-
-function openUploadModal(){
-  document.getElementById('uploadModal').classList.add('open');
-  document.body.style.overflow='hidden';
-}
-function closeUploadModal(){
-  document.getElementById('uploadModal').classList.remove('open');
-  document.body.style.overflow='';
-  payslipFileData=null;
-  document.getElementById('uploadPreviewArea').classList.remove('show');
-  document.getElementById('payslipFile').value='';
-  const dz=document.getElementById('uploadDrop');
-  if(dz)dz.style.opacity='1';
-}
-function uploadDragOver(e){
-  e.preventDefault();
-  document.getElementById('uploadDrop').classList.add('ov');
-}
-function uploadDropFile(e){
-  e.preventDefault();
-  document.getElementById('uploadDrop').classList.remove('ov');
-  const f=e.dataTransfer.files[0];
-  if(f) processPayslipFile(f);
-}
-function handlePayslipFile(e){
-  console.log('handlePayslipFile called', e.target.files);
-  const f=e.target.files[0];
-  if(f){
-    console.log('File selected:', f.name, f.type, f.size);
-    processPayslipFile(f);
-  } else {
-    console.log('No file selected');
-  }
-}
-function processPayslipFile(file){
-  if(!file){toast('לא נבחר קובץ','twarn');return;}
-  
-  const maxSize=20*1024*1024;
-  if(file.size>maxSize){toast('קובץ גדול מדי — מקסימום 20MB','terr');return;}
-
-  // Accept PDF and images - fix mime type if needed
-  let fileType=file.type;
-  if(!fileType||fileType===''){
-    // Guess from extension
-    const ext=file.name.split('.').pop().toLowerCase();
-    const typeMap={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
-    fileType=typeMap[ext]||'image/jpeg';
-  }
-  
-  const allowed=['application/pdf','image/jpeg','image/jpg','image/png','image/webp'];
-  const validExt=file.name.match(/\.(pdf|jpg|jpeg|png|webp)$/i);
-  if(!allowed.includes(fileType)&&!validExt){
-    toast('פורמט לא נתמך — השתמש ב-PDF, JPG, PNG','terr');return;
-  }
-
-  toast('טוען קובץ...','tok');
-  
-  const reader=new FileReader();
-  reader.onload=function(e){
-    payslipFileData={
-      name:file.name,
-      size:file.size,
-      type:fileType,
-      data:e.target.result
-    };
-    console.log('payslipFileData set:', payslipFileData.name, payslipFileData.type, 'data length:', payslipFileData.data.length);
-    const sizeStr=file.size>1024*1024
-      ?(file.size/1024/1024).toFixed(1)+' MB'
-      :(file.size/1024).toFixed(0)+' KB';
-    const icon=fileType==='application/pdf'?'📋':'🖼️';
-    document.getElementById('uploadFileInfo').innerHTML=
-      `<span class="upload-file-icon">${icon}</span>
-       <span class="upload-file-name">${file.name}</span>
-       <span class="upload-file-size">${sizeStr}</span>`;
-    document.getElementById('uploadPreviewArea').classList.add('show');
-    document.getElementById('uploadDrop').style.opacity='0.5';
-    toast('קובץ נטען ✓ לחץ לניתוח','tok');
-  };
-  reader.onerror=function(){
-    toast('שגיאה בטעינת הקובץ — נסה שוב','terr');
-  };
-  reader.readAsDataURL(file);
-}
-
-async function analyzePayslip(){
-  if(!payslipFileData || !payslipFileData.data){
-    toast('אנא בחר קובץ תחילה','twarn');
-    return;
-  }
-  const fileData = payslipFileData;   // closeUploadModal מאפס את payslipFileData
-  closeUploadModal();
-  await sendPayslipToServer(fileData);
-}
-
+/* ── PAYSLIP UPLOAD: כל הכניסות להעלאת תלוש (כולל "העלה תלוש" בצ'אט) מובילות לדף בדיקת התלוש ── */
+function openUploadModal(){ go('az'); }
 
 /* ── IMAGE COMPRESSION ── */
 async function compressImage(base64, mimeType, maxWidth=1200){
@@ -3035,130 +3089,557 @@ async function compressImage(base64, mimeType, maxWidth=1200){
   });
 }
 
-function azDropRedirect(e){
-  e.preventDefault();
-  document.getElementById('dz').classList.remove('ov');
-  const file=e.dataTransfer.files[0];
-  if(!file)return;
-  const reader=new FileReader();
-  reader.onload=function(ev){
-    payslipFileData={name:file.name,size:file.size,type:file.type,data:ev.target.result};
-    analyzePayslip();
-  };
-  reader.readAsDataURL(file);
+/* ════════════════════════════════════════
+   בדיקת תלוש — ארבעה שלבים: מסמכים → אישור נתונים → ממצאים → מכתבים
+   (עיצוב: taloosh-knowledge/design/Upload, Check, Findings, Letter .dc.html)
+   קריאת המסמכים: /api/extract. הבדיקות R01–R11 רצות בשרת בקוד: /api/check. המפתח קיים רק בשרת.
+════════════════════════════════════════ */
+const CK_MAX_FILES = 10;
+const CK_MAX_FILE = 20 * 1024 * 1024;   // לכל קובץ
+const CK_MAX_TOTAL = 24 * 1024 * 1024;  // לכל הבקשה, לפני base64
+const CK_STEPS = [['upload','מסמכים'],['confirm','אישור נתונים'],['findings','ממצאים'],['letters','מכתבים']];
+const CK_RCP = {
+  tax: { name:'רשות המסים', sub:'פקיד השומה באזור שלכם', link:'מכתב לרשות המסים',
+         channel:'עדכון ההכנסה הצפויה במערכת תיאום המס המקוונת הוא הדרך הקצרה. אם אי אפשר, שלחו את המכתב בפנייה מקוונת לפקיד השומה.' },
+  pay: { name:'מחלקת השכר', sub:'אצל המעסיק, דרך מזכירות בית הספר', link:'מכתב למחלקת השכר',
+         channel:'שלחו במייל למחלקת השכר או דרך מזכירות בית הספר, וצרפו את התלוש ואת פירוט נתוני ההעסקה.' },
+  moe: { name:'משרד החינוך', sub:'חשב השכר', link:'פנייה למשרד החינוך',
+         channel:'פנייה מקוונת בפורטל עובדי הוראה. צרפו את התלוש שעליו אתם שואלים.' }
+};
+const ck = { step:'upload', files:[], extraction:null, extractedKey:'', prefill:null, conf:null, result:null, findings:[], letters:{}, who:'tax', variant:'clean', busy:false, timer:null };
+
+function ckEsc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function ckSize(n){ return n > 1024*1024 ? (n/1024/1024).toFixed(1)+' MB' : Math.max(1, Math.round(n/1024))+' KB'; }
+function ckShow(id, on){ const el = document.getElementById(id); if(el) el.hidden = !on; }
+
+/* ── מעבר בין שלבים ── */
+function ckGo(step){
+  ck.step = step;
+  CK_STEPS.forEach(([s]) => ckShow('ck-'+s, s === step));
+  ckShow('ckSteps', step !== 'letters');
+  ckShow('ckBack', step === 'letters');
+  ckRenderSteps();
+  if(step === 'confirm' && !ck.busy) ckExtract(false);
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function ckRenderSteps(){
+  const cur = CK_STEPS.findIndex(([s]) => s === ck.step);
+  const done = i => i < cur && !(i === 2 && !ck.result);
+  const check = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1F6F66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+  document.getElementById('ckSteps').innerHTML = CK_STEPS.map(([s, label], i) => {
+    const st = i === cur ? 'cur' : done(i) ? 'done' : '';
+    const inner = `<span class="ck-st-n">${st === 'done' ? check : i+1}</span><span class="ck-st-lb">${label}</span>`;
+    const body = st === 'done' && !ck.busy ? `<button type="button" onclick="ckGo('${s}')">${inner}</button>` : inner;
+    const line = i < CK_STEPS.length-1 ? `<li aria-hidden="true" class="ck-st-ln${done(i) && (done(i+1) || i+1 === cur) ? ' done' : ''}"></li>` : '';
+    return `<li class="ck-st ${st}"${st === 'cur' ? ' aria-current="step"' : ''}>${body}</li>${line}`;
+  }).join('');
 }
 
-function azRedirect(e){
-  const file=e.target.files[0];
-  if(!file)return;
-  // Read the file and open the upload modal in chat context
-  const reader=new FileReader();
-  reader.onload=function(ev){
-    payslipFileData={name:file.name,size:file.size,type:file.type,data:ev.target.result};
-    // Redirect to chat and analyze
-    analyzePayslip();
-  };
-  reader.readAsDataURL(file);
+/* ── שלב 1: מסמכים ── */
+function ckDragOver(e){ e.preventDefault(); document.getElementById('ckDrop').classList.add('ov'); }
+function ckDragLeave(){ document.getElementById('ckDrop').classList.remove('ov'); }
+function ckDropFiles(e){ e.preventDefault(); ckDragLeave(); ckAddFiles([...(e.dataTransfer?.files || [])]); }
+function ckPickFiles(e){ ckAddFiles([...e.target.files]); e.target.value = ''; }
+function ckUpMsg(msg){ const el = document.getElementById('ckUpMsg'); el.textContent = msg || ''; el.hidden = !msg; }
+
+function ckAddFiles(list){
+  ckUpMsg('');
+  const errs = [];
+  for(const file of list){
+    if(ck.files.length >= CK_MAX_FILES){ errs.push('אפשר להעלות עד '+CK_MAX_FILES+' קבצים.'); break; }
+    const type = payslipMediaType(file.name, file.type);
+    if(!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(type)){ errs.push(file.name+': אפשר להעלות רק PDF או תמונה (JPG, PNG, WEBP).'); continue; }
+    if(file.size > CK_MAX_FILE){ errs.push(file.name+': הקובץ גדול מ־20MB.'); continue; }
+    const total = ck.files.reduce((s, f) => s + f.size, 0) + file.size;
+    if(total > CK_MAX_TOTAL){ errs.push(file.name+': כל הקבצים יחד גדולים מדי. אפשר להסיר קובץ או לצלם בגודל קטן יותר.'); continue; }
+    const item = { id: Date.now()+'_'+Math.random().toString(36).slice(2,7), name:file.name, size:file.size, type, data:null };
+    ck.files.push(item);
+    const reader = new FileReader();
+    reader.onload = ev => { item.data = ev.target.result; ckRenderFiles(); };
+    reader.onerror = () => { ck.files = ck.files.filter(f => f !== item); ckUpMsg(file.name+': לא הצלחנו לקרוא את הקובץ. אפשר לנסות שוב.'); ckRenderFiles(); };
+    reader.readAsDataURL(file);
+  }
+  if(errs.length) ckUpMsg(errs.join(' '));
+  ckRenderFiles();
+}
+function ckRemoveFile(id){ ck.files = ck.files.filter(f => f.id !== id); ckRenderFiles(); }
+function ckRenderFiles(){
+  const doc = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A5160" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/></svg>';
+  const x = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  document.getElementById('ckFiles').innerHTML = ck.files.map(f => `
+    <div class="ck-file">
+      <span class="ck-file-ic">${doc}</span>
+      <span class="ck-file-tx">
+        <span class="ck-file-n">${ckEsc(f.name)}</span>
+        ${f.data ? `<span class="ck-file-s">${f.type === 'application/pdf' ? 'PDF' : 'תמונה'} · ${ckSize(f.size)}</span>`
+                 : '<span class="ck-file-bar"><span></span></span>'}
+      </span>
+      ${f.data ? `<button type="button" class="ck-x" aria-label="הסרת הקובץ ${ckEsc(f.name)}" onclick="ckRemoveFile('${f.id}')">${x}</button>`
+               : '<span style="font-size:14px;color:#6B7280;flex:none">קורא…</span>'}
+    </div>`).join('');
+  document.getElementById('ckToConfirm').disabled = !ck.files.length || ck.files.some(f => !f.data);
+}
+function ckToConfirm(){
+  if(!ck.files.length || ck.files.some(f => !f.data)) return;
+  requireAuth('כדי לבדוק תלוש צריך חשבון. הבדיקה והמכתבים יישמרו בו.', () => ckGo('confirm'));
 }
 
-function initChatPromise(){
-  return new Promise(res=>{
-    initChat();setTimeout(res,800);
+/* ── שלב 2: קריאת המסמכים ואישור נתונים ──
+   המודל רק קורא את המסמכים (/api/extract). מה שכתוב בתלוש ממלא מראש את הטופס, כדי לא לשאול שוב. */
+const CK_FIELDS = [['ckContract','contract'],['ckSen','seniority'],['ckDegree','degree'],['ckDegYear','degree_completed_year'],['ckHours','hours'],['ckGender','gender']];
+function ckFilesKey(){ return ck.files.map(f => f.id).join('|'); }
+
+// מונה שניות שמחושב מהשעון, כך שהוא ממשיך להתקדם גם כשהלשונית ברקע
+function ckStartTimer(elId){
+  ckStopTimer();
+  const el = document.getElementById(elId), t0 = Date.now();
+  const tick = () => { const s = Math.floor((Date.now() - t0) / 1000); el.textContent = s === 1 ? 'שנייה אחת' : s + ' שניות'; };
+  tick();
+  ck.timer = setInterval(tick, 500);
+}
+function ckStopTimer(){ clearInterval(ck.timer); ck.timer = null; }
+
+async function ckFileBlocks(){
+  const out = [];
+  for(const f of ck.files){
+    let b64 = f.data.split(',')[1], t = f.type;
+    if(t !== 'application/pdf'){
+      const small = await compressImage(b64, t);
+      if(small){ b64 = small; t = t === 'image/png' ? 'image/png' : 'image/jpeg'; }
+    }
+    out.push({ name:f.name, media_type:t, data:b64 });
+  }
+  return out;
+}
+
+async function ckExtract(force){
+  if(ck.busy) return;
+  if(!force && ck.extraction && ck.extractedKey === ckFilesKey()){ ckFillConfirm(); return; }
+  ck.busy = true; ck.extraction = null; ck.prefill = null; ck.result = null; ck.letters = {};
+  ckShow('ckConfForm', false); ckShow('ckExFail', false); ckShow('ckExWait', true);
+  ckRenderSteps();
+  ckStartTimer('ckExWaitS');
+  try{
+    const d = await apiPost('/api/extract', { files: await ckFileBlocks() });
+    if(d.error) throw new Error(d.error);
+    ck.extraction = d.extraction; ck.prefill = d.prefill; ck.extractedKey = ckFilesKey();
+    if(!d.prefill?.counts?.payslips) throw new Error('לא מצאנו תלוש שכר בקבצים. כדאי לבדוק שהעלית תלוש קריא');
+    ckFillConfirm();
+  }catch(err){
+    console.error(err);
+    ck.extraction = null;
+    document.getElementById('ckExFailTx').textContent = 'לא הצלחנו לקרוא את המסמכים: ' + (err.message || err) + '. הקבצים עדיין כאן, אפשר לנסות שוב.';
+    ckShow('ckExFail', true);
+  }finally{
+    ckStopTimer();
+    ck.busy = false;
+    ckShow('ckExWait', false);
+    ckRenderSteps();
+  }
+}
+
+function ckSrcTag(id, src){
+  const el = document.getElementById(id);
+  const txt = { payslip:'נקרא מהתלוש', employment_details:'נקרא מפירוט נתוני ההעסקה' }[src] || '';
+  el.textContent = txt; el.hidden = !txt;
+}
+
+function ckFillConfirm(){
+  const P = ck.prefill || {};
+  CK_FIELDS.forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    const v = profile[key];
+    el.value = (v === undefined || v === null || Number.isNaN(v)) ? '' : v;
+    el.oninput = el.onchange = ckCheckMissing;
   });
+  // מה שכתוב במסמכים גובר על הפרופיל השמור (סעיף 5: לא שואלים שוב מה שמופיע בתלוש)
+  if(P.contract) document.getElementById('ckContract').value = P.contract;
+  if(P.seniority !== null && P.seniority !== undefined) document.getElementById('ckSen').value = P.seniority;
+  if(P.hours) document.getElementById('ckHours').value = P.hours;
+  ckSrcTag('ckContractSrc', P.contract ? P.contract_source : null);
+  ckSrcTag('ckSenSrc', P.seniority !== null && P.seniority !== undefined ? P.seniority_source : null);
+
+  // ילדים: מהפרופיל השמור. לא ממלאים מרשומת המעסיק.
+  const saved = Array.isArray(profile.children_birth_years) ? profile.children_birth_years : [];
+  const kids = saved.length ? saved : Array(Math.max(0, parseInt(profile.kids, 10) || 0)).fill('');
+  document.getElementById('ckKids').innerHTML = '';
+  kids.forEach(y => ckAddKid(y, true));
+  document.getElementById('ckKidsOk').checked = false;
+  const emp = P.employer_children_birth_years || [];
+  document.getElementById('ckEmpKidsTx').textContent = emp.length
+    ? 'אצל המעסיק רשומות שנות הלידה ' + emp.join(', ') + '. אל תעתיקו מכאן: אם זה לא תואם למה שכתבתם, הבדיקה תציג את זה כממצא.' : '';
+  ckShow('ckEmpKids', emp.length > 0);
+
+  // מעסיקים השנה
+  const emps = P.employers || [];
+  document.getElementById('ckEmps').innerHTML = emps.map((e, i) => `
+    <div class="ck-row ck-emp" data-name="${ckEsc(e.name)}">
+      <span class="ck-emp-n">${ckEsc(e.name)}</span>
+      <span class="ck-emp-d">
+        <label>מ־<input class="ck-in ck-in-m" type="month" id="ckEmpFrom${i}" value="${ckEsc(e.from || '')}" aria-label="${ckEsc(e.name)}: חודש התחלה"></label>
+        <label>עד <input class="ck-in ck-in-m" type="month" id="ckEmpTo${i}" value="${ckEsc(e.to || '')}" aria-label="${ckEsc(e.name)}: חודש סיום (ריק אם עדיין עובדים שם)"></label>
+      </span>
+    </div>`).join('');
+  document.getElementById('ckForecast').value = P.forecast_monthly_taxable ?? '';
+  ckShow('ckEmpCard', emps.length > 0);
+
+  const c = P.counts || {};
+  const parts = [[c.payslips,'תלושים','תלוש אחד'],[c.employment_details,'פירוטי נתוני העסקה','פירוט נתוני העסקה'],[c.coordination_letters,'אישורי תיאום מס','אישור תיאום מס'],[c.forms_106,'טפסי 106','טופס 106']]
+    .filter(([n]) => n).map(([n, many, one]) => n === 1 ? one : n + ' ' + many);
+  document.getElementById('ckDocList').innerHTML = ck.files.map(f =>
+    `<li><span>${ckEsc(f.name)}</span><small>${f.type === 'application/pdf' ? 'PDF' : 'תמונה'} · ${ckSize(f.size)}</small></li>`).join('') +
+    (parts.length ? `<li class="ck-doc-sum"><span>מצאנו: ${parts.join(', ')}${P.latest_month ? '. תלוש אחרון: ' + P.latest_month : ''}</span></li>` : '');
+  ckShow('ckConfMsg', false);
+  ckShow('ckConfForm', true);
+  ckCheckMissing();
+}
+
+function ckAddKid(year, silent){
+  const box = document.getElementById('ckKids');
+  const row = document.createElement('span');
+  row.className = 'ck-kid';
+  const n = box.children.length + 1;
+  row.innerHTML = `<input class="ck-in" type="number" min="1950" max="${new Date().getFullYear()}" inputmode="numeric" placeholder="שנת לידה" aria-label="שנת הלידה של ילד ${n}" value="${ckEsc(year ?? '')}">
+    <button type="button" class="ck-x" aria-label="הסרת ילד ${n}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  row.querySelector('input').oninput = () => { document.getElementById('ckKidsOk').checked = false; ckCheckMissing(); };
+  row.querySelector('button').onclick = () => { row.remove(); document.getElementById('ckKidsOk').checked = false; ckCheckMissing(); };
+  box.appendChild(row);
+  if(!silent){ document.getElementById('ckKidsOk').checked = false; row.querySelector('input').focus(); ckCheckMissing(); }
+}
+function ckKidYears(){
+  return [...document.querySelectorAll('#ckKids input')].map(i => i.value.trim()).filter(Boolean).map(Number);
+}
+
+function ckCheckMissing(){
+  const now = new Date().getFullYear();
+  document.getElementById('ckDegYearRow').hidden = !['m','d'].includes(document.getElementById('ckDegree').value);
+  const badKid = [...document.querySelectorAll('#ckKids input')].some(i => {
+    const v = i.value.trim(); const bad = v !== '' && !(Number.isInteger(+v) && +v >= 1950 && +v <= now);
+    i.classList.toggle('missing', bad); return bad;
+  });
+  const miss = [];
+  if(!document.getElementById('ckGender').value) miss.push('מין (לחישוב נקודות הזיכוי)');
+  if(badKid) miss.push('שנת לידה תקינה לכל ילד');
+  if(!document.getElementById('ckKidsOk').checked) miss.push('אישור ששנות הלידה של הילדים נכונות');
+  document.getElementById('ckGender').classList.toggle('missing', !document.getElementById('ckGender').value);
+  const soft = [];
+  [['ckContract','רפורמה'],['ckSen','ותק']].forEach(([id, label]) => {
+    const el = document.getElementById(id); const empty = el.value === '';
+    el.classList.toggle('missing', empty); if(empty) soft.push(label);
+  });
+  const lines = [];
+  if(miss.length) lines.push('לפני שממשיכים: ' + miss.join(', ') + '.');
+  if(soft.length) lines.push('לא מצאנו במסמכים ' + soft.join(' ו') + '. בלי זה בדיקת הוותק תסתמך רק על התלוש.');
+  document.getElementById('ckMissingTx').textContent = lines.join(' ');
+  ckShow('ckMissing', lines.length > 0);
+  document.getElementById('ckRunBtn').disabled = miss.length > 0;
+}
+
+function ckConfirmations(){
+  const val = id => document.getElementById(id).value;
+  const int = id => { const v = val(id); return v === '' ? null : parseInt(v, 10); };
+  const employers = [...document.querySelectorAll('#ckEmps .ck-emp')].map((row, i) => ({
+    name: row.dataset.name, from: val('ckEmpFrom'+i) || null, to: val('ckEmpTo'+i) || null
+  }));
+  const fc = val('ckForecast');
+  return {
+    person: {
+      gender: val('ckGender') || null,
+      children_birth_years: ckKidYears(),
+      children_confirmed: document.getElementById('ckKidsOk').checked,
+      degree: val('ckDegree') || null,
+      degree_completed_year: int('ckDegYear'),
+      contract: val('ckContract') || null,
+      seniority: int('ckSen')
+    },
+    employers,
+    forecast_monthly_taxable: fc === '' ? null : Number(fc)
+  };
+}
+
+async function ckConfirmAndRun(){
+  ckCheckMissing();
+  if(document.getElementById('ckRunBtn').disabled) return;
+  const conf = ckConfirmations();
+  profile = Object.assign({}, profile, {
+    contract: conf.person.contract, seniority: conf.person.seniority, degree: conf.person.degree,
+    degree_completed_year: conf.person.degree_completed_year,
+    hours: (v => v === '' ? null : parseInt(v, 10))(document.getElementById('ckHours').value),
+    gender: conf.person.gender, kids: conf.person.children_birth_years.length,
+    children_birth_years: conf.person.children_birth_years
+  });
+  localStorage.setItem('tcp', JSON.stringify(profile));
+  loadProfile();
+  requireAuth('כדי לבדוק תלוש צריך חשבון.', async () => {
+    try{ await apiPost('/api/profile', profile); }
+    catch(e){ console.error('Profile save error:', e); }   // הבדיקה ממשיכה גם בלי שמירה
+    ck.conf = conf;
+    ckRunAnalysis();
+  });
+}
+
+/* ── שלב 3: כללי הבדיקה (בשרת, בקוד) והממצאים ── */
+async function ckRunAnalysis(){
+  if(ck.busy) return;
+  if(!authToken){ requireAuth('כדי לבדוק תלוש צריך חשבון.', ckRunAnalysis); return; }
+  if(!ck.extraction || !ck.conf){ ckGo(ck.files.length ? 'confirm' : 'upload'); return; }
+  ck.busy = true; ck.result = null; ck.letters = {};
+  ckGo('findings');
+  ckShow('ckResult', false); ckShow('ckFail', false); ckShow('ckWait', true);
+  ckStartTimer('ckWaitS');
+  try{
+    const d = await apiPost('/api/check', {
+      extraction: ck.extraction,
+      confirmations: ck.conf,
+      lang_instruction: LANGS[currentLang]?.bot_lang_instruction || ''
+    });
+    if(d.error) throw new Error(d.error);
+    ck.result = d;
+    ckRenderFindings();
+  }catch(err){
+    console.error(err);
+    document.getElementById('ckFailTx').textContent = 'משהו השתבש בדרך: ' + (err.message || err) + '. הקבצים והפרטים עדיין כאן, אפשר לנסות שוב.';
+    ckShow('ckFail', true);
+  }finally{
+    ckStopTimer();
+    ck.busy = false;
+    ckShow('ckWait', false);
+    ckRenderSteps();
+  }
+}
+
+function ckRcpOf(f){
+  if(f.recipient === 'tax') return 'tax';
+  if(f.recipient === 'payroll') return /משרד החינוך/.test(f.employer || '') ? 'moe' : 'pay';
+  return null;
+}
+function ckAmt(a){
+  if(!a) return null;
+  const f = n => Math.round(n).toLocaleString('he-IL');
+  const v = Math.round(a.low) === Math.round(a.high) ? f(a.low) + ' ₪' : f(a.low) + '–' + f(a.high) + ' ₪';
+  const per = { month:'בחודש', year:'בשנה' }[a.period];
+  return { v, label: a.label + (per ? ' ' + per : '') };
+}
+function ckHebCount(n){
+  const w = ['','נושא אחד','שני נושאים','שלושה נושאים','ארבעה נושאים','חמישה נושאים','שישה נושאים','שבעה נושאים','שמונה נושאים','תשעה נושאים','עשרה נושאים'];
+  return w[n] || (n + ' נושאים');
+}
+function ckFindingHtml(f, i){
+  const arrow = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  const sev = f.severity === 'high' ? 'high' : f.severity === 'medium' ? 'mid' : 'info';
+  const sevLabel = { high:'חשוב', mid:'בינוני', info:'לידיעה' }[sev];
+  const amt = ckAmt(f.amount);
+  const rcp = ckRcpOf(f);
+  const tag = f.to_clarify ? '<span class="ck-tag">לבירור</span>' : '';
+  const unv = !f.verified && f.unverified_reasons?.length
+    ? `<p class="ck-unv">הנתון הזה עדיין לא אומת. ${ckEsc(f.unverified_reasons.join(' '))}</p>` : '';
+  return `
+    <article class="ck-f ck-up ck-d${Math.min(i+1, 5)}">
+      <span class="ck-f-dot ${sev}" role="img" aria-label="${sevLabel}"></span>
+      <div class="ck-f-tx"><h2>${ckEsc(f.title)}${tag}</h2><p>${ckEsc(f.detail)}</p>${unv}</div>
+      ${amt ? `<div class="ck-f-amt"><b>${ckEsc(amt.v)}</b><small>${ckEsc(amt.label)}${f.verified ? '' : ' · לא אומת'}</small></div>` : ''}
+      ${rcp && sev !== 'info' ? `<button type="button" class="ck-go" onclick="ckOpenLetters('${rcp}')">${CK_RCP[rcp].link}${arrow}</button>` : ''}
+    </article>`;
+}
+function ckRenderFindings(){
+  const R = ck.result;
+  const F = R.findings.filter(f => f.severity !== 'info'), info = R.findings.filter(f => f.severity === 'info');
+  const high = F.filter(f => f.severity === 'high').length;
+  ck.findings = F;
+  document.getElementById('ckFTitle').textContent = F.length
+    ? (F.length === 1 ? 'מצאנו נושא אחד שכדאי לטפל בו' : 'מצאנו ' + ckHebCount(F.length) + ' שכדאי לטפל בהם')
+    : (R.needs_input.length ? 'חלק מהבדיקות עוד לא רצו' : 'לא מצאנו בעיות בתלוש');
+  document.getElementById('ckFLead').textContent = R.explanation?.text || '';
+  document.getElementById('ckSumV').textContent = String(high);
+  document.getElementById('ckSumR').textContent = (F.length - high) + ' בינוניים · ' + R.ok.length + ' נבדקו ותקינים';
+  document.getElementById('ckFList').innerHTML = F.map(ckFindingHtml).join('');
+  ckShow('ckFList', F.length > 0);
+  document.getElementById('ckInfoList').innerHTML = info.map((f, i) => ckFindingHtml(f, i)).join('');
+  ckShow('ckInfoBox', info.length > 0);
+  document.getElementById('ckNeedList').innerHTML = R.needs_input.map(n => `<li>${ckEsc(n.title)}</li>`).join('');
+  ckShow('ckNeedBox', R.needs_input.length > 0);
+  const tick = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1F6F66" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+  document.getElementById('ckOkList').innerHTML = R.ok.map(o => `<li>${tick}<span>${ckEsc(o.title)}</span></li>`).join('');
+  ckShow('ckOkBox', R.ok.length > 0);
+  ckShow('ckNext', F.some(f => ckRcpOf(f)));
+  ckShow('ckResult', true);
+}
+
+/* ── שלב 4: מכתבים ── */
+function ckOpenLetters(who){
+  if(!ck.result) return;
+  if(who) ck.who = who;
+  else { const first = ck.findings.find(f => ckRcpOf(f)); ck.who = first ? ckRcpOf(first) : 'pay'; }
+  ckGo('letters');
+  ckRenderLetters();
+}
+function ckIssuesFor(who){ return ck.findings.filter(f => ckRcpOf(f) === who); }
+function ckRenderLetters(){
+  document.getElementById('ckRcpList').innerHTML = Object.entries(CK_RCP).map(([k, r]) => {
+    const n = ckIssuesFor(k).length;
+    const badge = n ? (n === 1 ? 'נושא אחד' : n + ' נושאים') : 'כללי';
+    return `<button type="button" role="tab" class="ck-rcp" aria-selected="${k === ck.who}" onclick="ckPickRcp('${k}')">
+      <span class="ck-rcp-tx"><b>${r.name}</b><small>${r.sub}</small></span><span class="ck-badge">${badge}</span></button>`;
+  }).join('');
+  const isTax = ck.who === 'tax';
+  ckShow('ckVar', isTax);
+  document.getElementById('ckVarClean').setAttribute('aria-pressed', String(ck.variant === 'clean'));
+  document.getElementById('ckVarEmail').setAttribute('aria-pressed', String(ck.variant === 'email'));
+  document.getElementById('ckVarNote').textContent = ck.variant === 'clean'
+    ? 'בגרסה הזו אין גרשיים, סימן אחוז, ₪, לוכסנים, סוגריים או נקודתיים. האתר הממשלתי חוסם את התווים האלה.'
+    : 'גרסה רגילה, עם כל הסימנים. מתאימה למייל.';
+  document.getElementById('ckChannel').textContent = CK_RCP[ck.who].channel;
+  document.getElementById('ckMeta').textContent = isTax && ck.variant === 'clean' ? 'גרסה לאתר ממשלתי' : 'גרסה למייל';
+  document.getElementById('ckCopyL').textContent = 'להעתיק';
+  const L = ck.letters[ck.who];
+  ckShow('ckLetErr', false);
+  if(!L){ ckGenLetter(ck.who); return; }
+  if(L.loading){ ckShowLetter(null); return; }
+  if(L.error){ ckShowLetter(null); ckShow('ckLetWait', false); const e = document.getElementById('ckLetErr'); e.innerHTML = ckEsc(L.error)+' <button type="button" class="ck-go" style="padding:0 6px" onclick="ckGenLetter(ck.who)">לנסות שוב</button>'; e.hidden = false; return; }
+  const text = isTax && ck.variant === 'clean' ? ckCleanLetter(L.text) : L.text;
+  ckShowLetter(ckSplitLetter(text));
+}
+function ckShowLetter(doc){
+  ckShow('ckLetWait', !doc);
+  document.getElementById('ckSubj').textContent = doc ? doc.subject : '';
+  document.getElementById('ckBody').textContent = doc ? doc.body : '';
+  ckShow('ckSubj', !!(doc && doc.subject));
+  document.getElementById('ckCopy').disabled = !doc;
+}
+function ckPickRcp(k){ ck.who = k; ckRenderLetters(); }
+function ckSetVariant(v){ ck.variant = v; ckRenderLetters(); }
+async function ckGenLetter(who){
+  const r = CK_RCP[who];
+  ck.letters[who] = { loading:true };
+  if(ck.who === who) ckRenderLetters();
+  // רק מה שהמנוע חישב: כותרת, פירוט, סכום וסימון אם הנתון אומת. המכתב לא מוסיף מספרים.
+  const issues = (ckIssuesFor(who).length ? ckIssuesFor(who) : ck.findings)
+    .map(f => ({ rule: f.rule, title: f.title, detail: f.detail, amount: f.amount, employer: f.employer,
+                 to_clarify: f.to_clarify, verified: f.verified, unverified_reasons: f.unverified_reasons }));
+  try{
+    const d = await apiPost('/api/letter', {
+      letterType: 'מכתב אל ' + r.name + ' (' + r.sub + '). שורת הנדון מתחילה במילה "הנדון". בלי הסברים לפני המכתב או אחריו.',
+      issues
+    });
+    if(d.error) throw new Error(d.error);
+    if(!d.letter || !d.letter.trim()) throw new Error('התקבל מכתב ריק');
+    ck.letters[who] = { text: d.letter.trim() };
+  }catch(e){
+    console.error(e);
+    ck.letters[who] = { error: 'לא הצלחנו לכתוב את המכתב: ' + (e.message || e) + '.' };
+  }
+  if(ck.who === who && ck.step === 'letters') ckRenderLetters();
+}
+function ckSplitLetter(text){
+  const t = text.replace(/\*\*|__|^#+\s*/gm, '').trim();
+  const lines = t.split('\n');
+  const i = lines.findIndex(l => /^\s*הנדון/.test(l));
+  if(i < 0) return { subject:'', body:t };
+  const subject = lines[i].trim();
+  const body = lines.slice(0, i).concat(lines.slice(i+1)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { subject, body };
+}
+// גרסה לאתרים ממשלתיים: רק אותיות, ספרות, נקודה, פסיק, מקף רגיל ורווח (letters/templates.md)
+function ckCleanLetter(text){
+  let t = text.replace(/\*\*|__|`/g, '').replace(/^#+\s*/gm, '');
+  t = t.replace(/ש["״]ח/g, 'שקל').replace(/ת["״]ז/g, 'מספר זהות').replace(/₪/g, ' שקל').replace(/%/g, ' אחוז');
+  t = t.replace(/(\d+)\s*\/\s*((?:19|20)\d{2})(?!\d)/g, '$1 משנת $2');
+  t = t.replace(/[–—]/g, '-').replace(/\//g, ' ').replace(/:/g, ',').replace(/^\s*[•*]\s+/gm, '');
+  t = t.replace(/[^\p{L}\p{N}.,\- \n]/gu, ' ');
+  return t.replace(/ {2,}/g, ' ').replace(/ +([.,])/g, '$1').replace(/^ +| +$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+}
+async function ckCopyLetter(){
+  const s = document.getElementById('ckSubj').textContent, b = document.getElementById('ckBody').textContent;
+  const text = (s ? s + '\n\n' : '') + b;
+  try{ await navigator.clipboard.writeText(text); }
+  catch{ const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  document.getElementById('ckCopyL').textContent = 'הועתק';
 }
 
 </script>
 
-<!-- PAYSLIP UPLOAD MODAL -->
-<div class="upload-modal" id="uploadModal">
-  <div class="upload-box">
-    <div class="upload-box-head">
-      <span style="font-size:1.3rem">📄</span>
-      <h3>העלאת תלוש משכורת לניתוח</h3>
-      <button style="background:rgba(255,255,255,.06);border:none;color:var(--white);
-        width:30px;height:30px;border-radius:7px;cursor:pointer;font-size:1rem"
-        onclick="closeUploadModal()">✕</button>
-    </div>
-
-    <!-- Hidden file input -->
-    <input type="file" id="payslipFile" 
-      accept=".pdf,.jpg,.jpeg,.png,.webp,image/*,application/pdf"
-      style="display:none"
-      onchange="handlePayslipFile(event)">
-
-    <!-- Drop zone - click triggers file input -->
-    <div class="upload-drop" id="uploadDrop"
-      ondragover="uploadDragOver(event)"
-      ondrop="uploadDropFile(event)"
-      onclick="document.getElementById('payslipFile').click()"
-      style="cursor:pointer">
-      <div class="upload-drop-ic">📤</div>
-      <div class="upload-drop-t">לחץ לבחירת קובץ או גרור לכאן</div>
-      <div class="upload-drop-s">PDF, JPG, PNG, WEBP — עד 20MB</div>
-    </div>
-
-    <!-- File preview - shown after selection -->
-    <div class="upload-preview-area" id="uploadPreviewArea">
-      <div class="upload-file-info" id="uploadFileInfo"></div>
-      <button class="upload-analyze-btn" id="analyzeBtn" onclick="analyzePayslip()">
-        🔍 נתח תלוש עם AI
-      </button>
-    </div>
-
-    <div class="upload-footer">
-      <button class="upload-cancel" onclick="closeUploadModal()">ביטול</button>
-    </div>
-  </div>
-</div>
-
-
-<!-- AUTH MODAL -->
-<div class="auth-overlay" id="authOverlay">
-  <div class="auth-box">
-    <div class="auth-head">
-      <div class="auth-logo">ת</div>
-      <h2>תלוש חכם</h2>
-      <p>התחבר/י כדי לשמור שיחות ומסקנות</p>
-    </div>
-    <div class="auth-tabs">
-      <button class="auth-tab on" id="loginTab" onclick="switchAuthTab('login')">התחברות</button>
-      <button class="auth-tab" id="registerTab" onclick="switchAuthTab('register')">הרשמה</button>
-    </div>
-    <div class="auth-body">
-      <div class="auth-err" id="authErr"></div>
-      
-      <!-- Login Form -->
-      <div id="loginForm">
-        <div class="auth-field">
-          <label>אימייל</label>
-          <input class="auth-inp" id="loginEmail" type="email" placeholder="your@email.com" onkeydown="if(event.key==='Enter')doLogin()">
+<!-- AUTH MODAL — עיצוב לפי taloosh-knowledge/design/Login.dc.html. מופיע רק בפעולה שדורשת חשבון. -->
+<div class="auth-overlay" id="authOverlay" onclick="if(event.target===this)closeAuth()">
+  <div class="auth-box" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <section class="auth-main">
+      <div class="auth-top">
+        <div class="auth-brand">
+          <span class="auth-brand-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5F2EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span>
+          <span class="auth-brand-t">תלוש חכם</span>
         </div>
-        <div class="auth-field">
-          <label>סיסמה</label>
-          <input class="auth-inp" id="loginPass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+        <div class="auth-top-l">
+          <label for="authLang">שפה</label>
+          <select id="authLang" class="auth-lang" onchange="chLang(this.value)">
+            <option value="he">עברית</option><option value="ar">العربية</option><option value="ru">Русский</option><option value="en">English</option><option value="fr">Français</option><option value="am">አማርኛ</option>
+          </select>
+          <button type="button" class="auth-x" id="authClose" onclick="closeAuth()" aria-label="סגירה">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D2330" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
         </div>
-        <button class="auth-btn" id="loginBtn" onclick="doLogin()">⚡ התחבר/י</button>
       </div>
 
-      <!-- Register Form -->
-      <div id="registerForm" style="display:none">
-        <div class="auth-field">
-          <label>שם מלא</label>
-          <input class="auth-inp" id="regName" type="text" placeholder="ישראלה ישראלי" style="direction:rtl">
+      <div class="auth-inner">
+        <h2 class="auth-h" id="authTitle">שמחים שחזרתם</h2>
+        <p class="auth-sub" id="authSub">הבדיקות והמכתבים שלכם מחכים באזור האישי.</p>
+        <div class="auth-reason" id="authReason" hidden></div>
+
+        <div class="auth-tabs" role="tablist" aria-label="כניסה או הרשמה">
+          <button type="button" role="tab" class="auth-tab on" id="loginTab" aria-selected="true" aria-controls="loginForm" onclick="switchAuthTab('login')">כניסה</button>
+          <button type="button" role="tab" class="auth-tab" id="registerTab" aria-selected="false" aria-controls="registerForm" onclick="switchAuthTab('register')">הרשמה</button>
         </div>
-        <div class="auth-field">
-          <label>אימייל</label>
-          <input class="auth-inp" id="regEmail" type="email" placeholder="your@email.com" onkeydown="if(event.key==='Enter')doRegister()">
-        </div>
-        <div class="auth-field">
-          <label>סיסמה (לפחות 6 תווים)</label>
-          <input class="auth-inp" id="regPass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doRegister()">
-        </div>
-        <button class="auth-btn" id="registerBtn" onclick="doRegister()">✨ צור/י חשבון חינמי</button>
+
+        <div class="auth-err" id="authErr" role="alert"></div>
+
+        <form class="auth-form" id="loginForm" onsubmit="event.preventDefault();doLogin()" novalidate>
+          <div class="auth-field">
+            <label for="loginEmail">אימייל</label>
+            <input class="auth-inp" id="loginEmail" type="email" autocomplete="email">
+          </div>
+          <div class="auth-field">
+            <label for="loginPass">סיסמה</label>
+            <input class="auth-inp" id="loginPass" type="password" autocomplete="current-password">
+          </div>
+          <button type="submit" class="auth-btn" id="loginBtn">כניסה</button>
+        </form>
+
+        <form class="auth-form" id="registerForm" onsubmit="event.preventDefault();doRegister()" novalidate hidden>
+          <div class="auth-field">
+            <label for="regName">שם פרטי</label>
+            <input class="auth-inp" id="regName" type="text" autocomplete="given-name">
+          </div>
+          <div class="auth-field">
+            <label for="regEmail">אימייל</label>
+            <input class="auth-inp" id="regEmail" type="email" autocomplete="email">
+          </div>
+          <div class="auth-field">
+            <label for="regPass">סיסמה (לפחות 6 תווים)</label>
+            <input class="auth-inp" id="regPass" type="password" autocomplete="new-password">
+          </div>
+          <button type="submit" class="auth-btn" id="registerBtn">יצירת חשבון</button>
+        </form>
+
+        <p class="auth-note">בלי פרסומות ובלי העברת מידע לאף גורם. אפשר למחוק את החשבון בכל רגע.</p>
       </div>
-      
-      <div class="auth-note">הנתונים שלך שמורים בצורה מאובטחת ופרטית לחלוטין</div>
-    </div>
+    </section>
+
+    <aside class="auth-aside" aria-hidden="true">
+      <div class="auth-glow1"></div>
+      <div class="auth-glow2"></div>
+      <div class="auth-stage">
+        <div class="auth-tilt">
+          <div class="auth-back auth-fl2"></div>
+          <div class="auth-card auth-fl">
+            <div class="auth-card-h">דוגמה לבדיקה</div>
+            <div class="auth-card-line"></div>
+            <div class="auth-card-row"><i style="background:#C2410C"></i>תיאום מס לא מתאים</div>
+            <div class="auth-card-row"><i style="background:#C2410C"></i>ותק לא עודכן</div>
+            <div class="auth-card-row"><i style="background:#D99A3E"></i>החזרי מס לשנים קודמות</div>
+            <div class="auth-card-sum"><span>כל הבדיקות נשמרות</span><b>באזור האישי</b></div>
+          </div>
+          <div class="auth-chip auth-fl">מכתב מוכן לכל גוף</div>
+        </div>
+      </div>
+    </aside>
   </div>
 </div>
 
