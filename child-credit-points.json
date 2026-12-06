@@ -1,0 +1,181 @@
+{
+  "_meta": {
+    "description": "נקודות זיכוי בגין ילדים, לפי הגיל שהילד מגיע אליו בשנת המס (לא הגיל ביום החישוב), לפי שנת המס ולפי מגדר ההורה. חשב גיל = שנת המס פחות שנת הלידה.",
+    "important": "הגיל נקבע לפי השנה שבה הילד ימלא אותו, לא לפי הגיל בפועל. ילד שנולד ב-2016 נחשב בן 10 בכל שנת 2026.",
+    "sources": [
+      "https://www.kolzchut.org.il/he/נקודות_זיכוי_ממס_הכנסה_להורים_לילדים_בגיל_12-6",
+      "https://www.kolzchut.org.il/he/נקודות_זיכוי_ממס_הכנסה_להורה_לילד_עד_גיל_18"
+    ],
+    "last_reviewed": "2026-12-06"
+  },
+  "married_two_parent_family": {
+    "age_6_to_12": [
+      {
+        "from_year": 2022,
+        "mother": 2,
+        "father": 1,
+        "verified": true
+      },
+      {
+        "from_year": 2017,
+        "to_year": 2021,
+        "mother": 1,
+        "father": 0,
+        "verified": true
+      }
+    ],
+    "age_13_to_17": [
+      {
+        "from_year": 2024,
+        "mother": 2,
+        "father": 1,
+        "verified": true
+      },
+      {
+        "from_year": 2017,
+        "to_year": 2023,
+        "mother": 1,
+        "father": 0,
+        "verified": true
+      }
+    ],
+    "age_18": [
+      {
+        "from_year": 2017,
+        "mother": 0.5,
+        "father": 0,
+        "verified": true
+      }
+    ],
+    "age_1_to_2": [
+      {
+        "from_year": 2026,
+        "mother": 4.5,
+        "father": 4.5,
+        "verified": true,
+        "note": "כל זכות: בשנה שבה ימלאו לילד שנה ושנתיים - 4.5 נקודות"
+      }
+    ],
+    "age_0_birth_year": [
+      {
+        "from_year": 2017,
+        "mother": null,
+        "father": null,
+        "verified": false,
+        "note": "לאמת. מקורות שונים מציינים 1.5 עד 2.5 בשנת הלידה, עם אפשרות לדחות נקודה לשנה שאחרי."
+      }
+    ],
+    "age_3": [
+      {
+        "from_year": 2017,
+        "mother": null,
+        "father": null,
+        "verified": false
+      }
+    ],
+    "age_4_to_5": [
+      {
+        "from_year": 2017,
+        "to_year": 2021,
+        "mother": 2.5,
+        "father": 2.5,
+        "verified": true,
+        "verified_by": "106 לשנת 2021 של מקרה הבדיקה: אב עם ילד בן 5 קיבל 4.75 = 2.25 + 2.5"
+      },
+      {
+        "from_year": 2022,
+        "mother": null,
+        "father": null,
+        "verified": false
+      }
+    ]
+  },
+  "other_family_types": {
+    "note": "הורה יחיד, הורה במשפחה חד-הורית, הורה שאינו מחזיק בילדים ומשלם מזונות, ילד עם מוגבלות (2 נקודות לכל הורה עם גמלת ילד נכה): כללים נפרדים. לא נבדקו בשיחה ולכן לא ממומשים כאן. יש להוסיף מכל זכות לפני שהכלי מציע תשובה למקרים האלה; עד אז הכלי צריך להגיד שהוא לא בודק אותם."
+  },
+  "academic_degree": {
+    "bachelor": [
+      {
+        "completed_from": 2023,
+        "points_per_year": 1,
+        "years": "כמספר שנות הלימוד, עד 3",
+        "starts": "שנת המס שאחרי הסיום",
+        "verified": true
+      },
+      {
+        "completed_from": 2014,
+        "completed_to": 2022,
+        "points_per_year": 1,
+        "years": 1,
+        "starts": "שנת המס שאחרי הסיום או זו שאחריה, לבחירה",
+        "verified": true
+      }
+    ],
+    "master": [
+      {
+        "completed_from": 2023,
+        "points_per_year": 0.5,
+        "years": 2,
+        "verified": true
+      },
+      {
+        "completed_from": 2014,
+        "completed_to": 2022,
+        "points_per_year": 0.5,
+        "years": 1,
+        "starts": "שנת המס שאחרי הסיום או זו שאחריה",
+        "verified": true,
+        "verified_by": "106 לשנת 2023 של מקרה הבדיקה"
+      }
+    ],
+    "teaching_certificate_non_degree": [
+      {
+        "min_hours": 1700,
+        "points_per_year": 1,
+        "years": "עד 3",
+        "note": "תעודה מוכרת על ידי משרד החינוך, שלא במסגרת תואר",
+        "verified": true
+      }
+    ],
+    "rules": "תואר ראשון ותואר שני ניתנים יחד. בין תואר לבין תעודת מקצוע או הוראה בוחרים אחת.",
+    "sources": [
+      "https://www.kolzchut.org.il/he/נקודות_זיכוי_ממס_הכנסה_בגין_תואר_ראשון",
+      "https://www.kolzchut.org.il/he/נקודות_זיכוי_ממס_הכנסה_בגין_תואר_שני",
+      "https://www.kolzchut.org.il/he/נקודות_זיכוי_ממס_הכנסה_למקבלי_תעודת_הוראה",
+      "https://www.bizportal.co.il/guides/news/article/20050892"
+    ]
+  },
+  "worked_example": {
+    "description": "אב נשוי, שלוש בנות: נולדו 2006, 2009, 2016",
+    "expected": {
+      "2021": {
+        "points": 4.75,
+        "breakdown": "2.25 + 2.5 (בת בגיל 5)"
+      },
+      "2022": {
+        "points": 3.25,
+        "breakdown": "2.25 + 1 (בת בגיל 6)"
+      },
+      "2023": {
+        "points": 3.75,
+        "breakdown": "2.25 + 1 (בת בגיל 7) + 0.5 תואר שני"
+      },
+      "2024": {
+        "points": 4.25,
+        "breakdown": "2.25 + 1 (בגיל 8) + 1 (בגיל 15); בת בגיל 18 = 0 לאב"
+      },
+      "2025": {
+        "points": 4.25,
+        "breakdown": "2.25 + 1 (בגיל 9) + 1 (בגיל 16)"
+      },
+      "2026": {
+        "points": 4.25,
+        "breakdown": "2.25 + 1 (בגיל 10) + 1 (בגיל 17)"
+      },
+      "2027": {
+        "points": 3.25,
+        "breakdown": "2.25 + 1 (בגיל 11); בת בגיל 18 = 0 לאב"
+      }
+    }
+  }
+}

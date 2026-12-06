@@ -1,0 +1,74 @@
+{
+  "_meta": {
+    "id": "case-001",
+    "description": "מורה בעוז לתמורה, שני מעסיקים עד אוגוסט 2026 ומעסיק יחיד מספטמבר. מקרה אמיתי ללא פרטים מזהים. כל הסכומים מהתלושים ומטפסי 106.",
+    "anonymized": true,
+    "source_documents": ["תלושי משרד החינוך ינואר-אוקטובר 2026", "תלושי אורט (חילן) ינואר-אוקטובר 2026", "אישורי תיאום מס 004, 005, 006 לשנת 2026", "טפסי 106 לשנים 2021-2025 משלושה מעסיקים", "פירוט נתוני העסקה מיום 13.6.2026 ומיום 18.11.2026"]
+  },
+  "person": {
+    "gender": "male",
+    "marital_status": "married",
+    "spouse_has_income": true,
+    "birth_year": 1976,
+    "children_birth_years": [2006, 2009, 2016],
+    "degree": "MA",
+    "degree_completed_year": 2022,
+    "reform": "oz_latmura",
+    "employer_record_error": { "child_birth_date_in_employer_101": "2025-03-28", "actual": "2016-03-28" }
+  },
+  "employment_history": [
+    { "employer": "EMP_MOE", "type": "משרד החינוך", "from": "2021-01", "to": "2023-08", "role": "main" },
+    { "employer": "EMP_MUNI", "type": "רשות מקומית (מוכר שאינו רשמי)", "from": "2022-09", "to": "2024-08", "role": "secondary until 2023-08, then sole" },
+    { "employer": "EMP_MOE", "type": "משרד החינוך", "from": "2024-09", "to": "2026-08", "role": "main" },
+    { "employer": "EMP_NET", "type": "רשת (חילן)", "from": "2025-09", "to": null, "role": "secondary until 2026-08, sole from 2026-09" }
+  ],
+  "year_2026": {
+    "moe_jan_aug": { "taxable_income": 111249.88, "tax_withheld": 5048, "credit_points": 4.25 },
+    "net_jan_oct": { "taxable_cumulative": 45631, "tax_withheld_cumulative": 10495, "under_coordination": "004: 23% flat" },
+    "net_jan_aug": { "taxable": 15917, "tax_withheld": 3192 },
+    "net_monthly": {
+      "2026-09": { "gross": 14882.54, "taxable": 14857, "ni": 1042, "health": 769, "note": "חושב כמעסיק משני למרות שהיה יחיד" },
+      "2026-10": { "gross": 14882.54, "taxable": 14857, "ni": 583, "health": 620, "tax": 2697, "net": 9325.87, "seniority_on_slip": 10, "position_pct": 97.08, "base_hours": 36, "weekly_hours": 34.95 }
+    },
+    "expected_nov_dec_taxable_monthly": 15750,
+    "position_from_nov_pct": 104,
+    "seniority_correct": { "value": 11, "from": "2026-09-01" },
+    "coordination_letters": [
+      { "id": "004", "date": "2026-10-14", "rate": 0.23, "ceiling": 198000, "above": null },
+      { "id": "005", "date": "2026-11-17", "rate": 0.19, "ceiling": 60232, "above": 0.31 },
+      { "id": "006", "date": "2026-11-19", "rate": 0.09, "ceiling": 60232, "above": 0.31 }
+    ],
+    "moe_negative_slip": { "deduction": "ב.ל חל\"ת", "monthly": 526.46, "accumulated_after_2_months": 1052.92 }
+  },
+  "form_106": {
+    "2021": [{ "employer": "EMP_MOE", "income": 122186, "tax": 0, "pension_employee": 7612, "points": 4.75 }],
+    "2022": [
+      { "employer": "EMP_MOE", "income": 123715, "tax": 3612, "pension_employee": 7484, "points": 3.25 },
+      { "employer": "EMP_MUNI", "income": 10484, "tax": 2411, "pension_employee": 606, "coordination": "23% עד 34,320" }
+    ],
+    "2023": [
+      { "employer": "EMP_MOE", "income": 82663, "tax": 798, "pension_employee": 5889, "points": 3.75, "months": "1-8", "includes_prior_year_diff": 3512 },
+      { "employer": "EMP_MUNI", "income": 70429, "tax": 9535, "pension_employee": 3934, "coordination": "0% עד 22,756, 20% מעל", "months": "1-12" },
+      { "employer": "EMP_MUNI", "attributed_from_2024_106": true, "income": 2586, "tax": 517 }
+    ],
+    "2024": [
+      { "employer": "EMP_MUNI", "income": 113429, "tax": 5485, "pension_employee": 6391, "months": "1-8", "includes_diff_for_2023": 2586, "includes_tax_for_2023": 517, "severance_taxable": 7787, "severance_tax": 1557 },
+      { "employer": "EMP_MOE", "income": 55421, "tax": 2484, "pension_employee": 3315, "points": 4.25, "months": "9-12" }
+    ],
+    "2025": [
+      { "employer": "EMP_MOE", "income": 169446, "tax": 8248, "pension_employee": 10271, "points": 4.25 },
+      { "employer": "EMP_NET", "income": 7612, "tax": 1522, "pension_employee": 444, "months": "9-12" }
+    ]
+  },
+  "expected_findings": [
+    { "rule": "R01", "severity": "high", "detail": "ותק בתלוש 10, נכון 11 מ-01.09.2026" },
+    { "rule": "R02", "severity": "high", "detail": "נקודות נכונות 4.25; ברשומת המעסיק 2.5 ותאריך לידה שגוי שהיה מביא ל-7.75" },
+    { "rule": "R03", "severity": "medium", "detail": "ספטמבר 2026: נוכו 608 ש\"ח ביתר בב\"ל ובריאות", "amount": 608 },
+    { "rule": "R04", "severity": "high", "detail": "אישור 004: 23% קבוע; אישור 005: תקרה לפי שכר שנתי מלא ממשרד החינוך; אישור 006: תקרה נמוכה מההכנסה הצפויה" },
+    { "rule": "R05", "severity": "high", "detail": "חבות 2026 כ-10,800 עד 11,900 (תלוי בתקרת זיכוי הפנסיה); שיעור מומלץ לרשת כ-7.5% עד 9%" },
+    { "rule": "R06", "severity": "medium", "detail": "החזר משוער: 2022 כ-350-450, 2023 כ-3,350-4,000, 2024 עד 550, 2025 כ-150-1,050" },
+    { "rule": "R07", "severity": "high", "detail": "ניכוי ב.ל חל\"ת 526.46 בחודש, חוב מצטבר" },
+    { "rule": "R08", "severity": "info", "detail": "97.08% = 34.95/36; ב-104% כ-884 ש\"ח ברוטו נוספים" },
+    { "rule": "R11", "severity": "info", "detail": "2027: בת מגיעה לגיל 18, נקודות יורדות ל-3.25" }
+  ]
+}

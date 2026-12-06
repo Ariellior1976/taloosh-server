@@ -1,0 +1,120 @@
+{
+  "_meta": {
+    "description": "טבלאות מס הכנסה וביטוח לאומי לפי שנה, לשימוש בחישובים דטרמיניסטיים. כל ערך שמסומן verified=false צריך אימות מול מקור רשמי (רשות המסים / ביטוח לאומי / כל זכות) לפני שימוש בייצור.",
+    "currency": "ILS",
+    "units": "סכומים שנתיים אלא אם צוין אחרת",
+    "last_reviewed": "2026-12-06"
+  },
+  "income_tax_brackets": {
+    "2021": {
+      "verified": true,
+      "verified_by": "תאימות לטפסי 106 של מקרה הבדיקה",
+      "brackets": [
+        { "up_to": 75960, "rate": 0.10 },
+        { "up_to": 108960, "rate": 0.14 },
+        { "up_to": 174960, "rate": 0.20 },
+        { "up_to": 243120, "rate": 0.31 },
+        { "up_to": 505920, "rate": 0.35 },
+        { "up_to": 651600, "rate": 0.47 },
+        { "up_to": null, "rate": 0.50 }
+      ]
+    },
+    "2022": {
+      "verified": true,
+      "verified_by": "תאימות לטפסי 106 של מקרה הבדיקה",
+      "brackets": [
+        { "up_to": 77400, "rate": 0.10 },
+        { "up_to": 110880, "rate": 0.14 },
+        { "up_to": 178080, "rate": 0.20 },
+        { "up_to": 247440, "rate": 0.31 },
+        { "up_to": 514920, "rate": 0.35 },
+        { "up_to": 663240, "rate": 0.47 },
+        { "up_to": null, "rate": 0.50 }
+      ]
+    },
+    "2023": {
+      "verified": false,
+      "note": "שלוש המדרגות הראשונות נבדקו מול 106; המדרגות הגבוהות לאמת",
+      "brackets": [
+        { "up_to": 81480, "rate": 0.10 },
+        { "up_to": 116760, "rate": 0.14 },
+        { "up_to": 187440, "rate": 0.20 },
+        { "up_to": 260520, "rate": 0.31 },
+        { "up_to": 542160, "rate": 0.35 },
+        { "up_to": 698280, "rate": 0.47 },
+        { "up_to": null, "rate": 0.50 }
+      ]
+    },
+    "2024": {
+      "verified": true,
+      "verified_by": "כל זכות + תאימות ל-106",
+      "brackets": [
+        { "up_to": 84120, "rate": 0.10 },
+        { "up_to": 120720, "rate": 0.14 },
+        { "up_to": 193800, "rate": 0.20 },
+        { "up_to": 269280, "rate": 0.31 },
+        { "up_to": 560280, "rate": 0.35 },
+        { "up_to": null, "rate": 0.47 }
+      ],
+      "surtax": { "threshold": 721560, "rate": 0.03, "verified": false }
+    },
+    "2025": {
+      "verified": true,
+      "note": "המדרגות הוקפאו ברמת 2024",
+      "brackets": [
+        { "up_to": 84120, "rate": 0.10 },
+        { "up_to": 120720, "rate": 0.14 },
+        { "up_to": 193800, "rate": 0.20 },
+        { "up_to": 269280, "rate": 0.31 },
+        { "up_to": 560280, "rate": 0.35 },
+        { "up_to": null, "rate": 0.47 }
+      ],
+      "surtax": { "threshold": 721560, "rate": 0.03, "verified": false }
+    },
+    "2026": {
+      "verified": true,
+      "verified_by": "Bizportal, מדרגות מס 2026: הרחבת מדרגת 20% עד 228,000 ומדרגת 31% עד 301,200",
+      "source_url": "https://www.bizportal.co.il/guides/news/article/20041445",
+      "brackets": [
+        { "up_to": 84120, "rate": 0.10 },
+        { "up_to": 120720, "rate": 0.14 },
+        { "up_to": 228000, "rate": 0.20 },
+        { "up_to": 301200, "rate": 0.31 },
+        { "up_to": 560280, "rate": 0.35 },
+        { "up_to": null, "rate": 0.47 }
+      ],
+      "surtax": { "threshold": 721560, "rate": 0.03, "verified": false }
+    }
+  },
+  "credit_point_value": {
+    "2021": { "monthly": 219, "annual": 2628, "verified": true },
+    "2022": { "monthly": 223, "annual": 2676, "verified": true },
+    "2023": { "monthly": 235, "annual": 2820, "verified": true },
+    "2024": { "monthly": 242, "annual": 2904, "verified": true },
+    "2025": { "monthly": 242, "annual": 2904, "verified": true },
+    "2026": { "monthly": 242, "annual": 2904, "verified": true, "source_url": "https://www.kolzchut.org.il/he/נקודות_זיכוי_ממס_הכנסה" }
+  },
+  "base_credit_points": {
+    "resident_man": 2.25,
+    "resident_woman": 2.75,
+    "note": "תושב ישראל 2.25; אישה מקבלת 0.5 נוספת"
+  },
+  "pension_credit_45a": {
+    "rate": 0.35,
+    "employee_contribution_cap_pct_of_salary": 0.07,
+    "insured_income_cap_annual": { "2026": null },
+    "verified": false,
+    "note": "תקרת ההכנסה המזכה לזיכוי משתנה מדי שנה ויש לאמת. בחישובי מקרה הבדיקה נעשה שימוש בטווח: מינימום = זיכוי על 7% מתקרה משוערת של כ-116,400 לשנה, מקסימום = 35% מכל ההפרשה. הצג למשתמש טווח, לא מספר יחיד."
+  },
+  "national_insurance_employee": {
+    "2026": {
+      "verified": true,
+      "verified_by": "חישוב חוזר מדויק מתלוש אוקטובר 2026 של מקרה הבדיקה",
+      "reduced_rate_threshold_monthly": 7703,
+      "national_insurance": { "reduced": 0.0104, "full": 0.07 },
+      "health_tax": { "reduced": 0.0323, "full": 0.0517 },
+      "max_insurable_monthly": null,
+      "secondary_employer_rule": "מעסיק משני מנכה בשיעור המלא מהשקל הראשון (7% + 5.17%), כי המדרגה המופחתת מנוצלת אצל המעסיק הראשי. כשהמעסיק הראשי מפסיק לשלם, המעסיק שנשאר חייב לעבור לחישוב כמעסיק יחיד מאותו חודש."
+    }
+  }
+}
