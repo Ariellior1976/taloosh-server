@@ -1,6 +1,8 @@
 // מהחילוץ הגולמי (מה שהמודל העתיק מהמסמכים) + מה שהמשתמש אישר → תיק אחד שהכללים רצים עליו.
 // prefill: מה שאפשר להציג למשתמש מראש בשלב האישור (חוזה, ותק, מעסיקים), כדי לא לשאול שוב מה שכתוב בתלוש.
 
+import { GOALS, goalRequirements, cleanGoals, cleanMarks } from '../engine/documents.js';
+
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) ? null : Number(v);
 const clean = v => String(v ?? '').replace(/\s+/g, ' ').trim();
@@ -60,7 +62,13 @@ export function matchEmployer(name, names) {
   return names.find(x => x.includes(n) || n.includes(x)) || null;
 }
 
-function split(extraction, values = {}) {
+// שדות שהמחלץ לא היה בטוח בהם או שלא היו קריאים
+function lowConfOf(d) {
+  return [...(Array.isArray(d.low_confidence_fields) ? d.low_confidence_fields : []),
+    ...(Array.isArray(d.unclear_fields) ? d.unclear_fields : [])].map(String);
+}
+
+export function split(extraction, values = {}) {
   const docs = Array.isArray(extraction?.documents) ? extraction.documents : [];
   const payslips = docs.filter(d => d.kind === 'payslip' && MONTH_RE.test(clean(d.month))).map(d => {
     const s = {
@@ -78,10 +86,12 @@ function split(extraction, values = {}) {
     const lowConf = [...(Array.isArray(d.low_confidence_fields) ? d.low_confidence_fields : []),
       ...(Array.isArray(d.unclear_fields) ? d.unclear_fields : [])].map(String);
     s.suspect = {};
+    const confirmed = [];
     for (const f of Object.keys(SLIP_FIELDS)) {
       const k = valueKey(s.employer, s.month, f);
       if (Object.prototype.hasOwnProperty.call(values, k)) {
         s[f] = num(values[k]);
+        confirmed.push(f);
         const r = suspectReason(f, s[f], []);
         if (r) s.suspect[f] = r;
         continue;
@@ -90,6 +100,8 @@ function split(extraction, values = {}) {
       if (r) s.suspect[f] = r;
     }
     if (lowConf.some(f => f === 'ytd' || f.startsWith('ytd.'))) s.suspect.ytd = 'low_confidence';
+    // ערך שהמשתמש בדק מול התלוש כבר לא נחשב "לא נקרא בביטחון"
+    s.low_conf = lowConf.filter(f => !confirmed.includes(f));
     return s;
   });
   const names = [...new Set(payslips.map(p => p.employer))];
@@ -98,8 +110,10 @@ function split(extraction, values = {}) {
     id: clean(d.letter_id) || null,
     date: clean(d.date) || null,
     employer: matchEmployer(d.employer, names),
+    employer_raw: clean(d.employer) || null,
     rate: num(d.rate), ceiling: num(d.ceiling), above: num(d.above),
     source: 'letter',
+    low_conf: lowConfOf(d),
   }));
   // טבלת "אישורי פקיד שומה" בתלוש: משמשת כאישור כשאין אישור נפרד של אותו מעסיק לאותה שנה
   const seen = new Set();
@@ -123,6 +137,7 @@ function split(extraction, values = {}) {
       points: num(d.credit_points), months: d.months || null,
       prior_year_diff: d.prior_year_diff && num(d.prior_year_diff.year) ? d.prior_year_diff : null,
       severance_taxable: num(d.severance_taxable), severance_tax: num(d.severance_tax),
+      low_conf: lowConfOf(d),
     });
   }
   return { payslips, names, employment_details, coordination_letters, forms_106 };
@@ -184,6 +199,11 @@ export function documentsSummary(extraction) {
 }
 
 /** מה להציג מראש בשלב האישור. */
+function requirementsByGoal(extraction) {
+  const c = normalize(extraction, {});
+  return Object.fromEntries(Object.keys(GOALS).map(g => [g, goalRequirements(c, g)]));
+}
+
 export function prefill(extraction) {
   const parts = split(extraction);
   const latest = parts.payslips.map(p => p.month).sort().pop() || null;
@@ -214,6 +234,8 @@ export function prefill(extraction) {
     // רק להשוואה: לא ממלאים מזה את רשימת הילדים (R02: לא מסתמכים על רשומת המעסיק)
     employer_children_birth_years: empKids ? empKids.employer_children_birth_years : [],
     documents: documentsSummary(extraction),
+    // מסמכי החובה לכל מטרה, לפי מה שזוהה
+    requirements: requirementsByGoal(extraction),
     counts: {
       payslips: parts.payslips.length,
       employment_details: parts.employment_details.length,
@@ -289,5 +311,8 @@ export function normalize(extraction, confirmations = {}) {
     employment_details: parts.employment_details,
     coordination_letters: parts.coordination_letters,
     forms_106: parts.forms_106,
+    // מטרות הבדיקה ומה שהמשתמש סימן "אין לי את זה" (null: בלי מטרות, כמו לפני שהמטרות היו חובה)
+    goals: Array.isArray(confirmations.goals) ? cleanGoals(confirmations.goals) : null,
+    doc_marks: cleanMarks(confirmations.doc_marks),
   };
 }
