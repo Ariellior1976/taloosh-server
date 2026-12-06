@@ -201,7 +201,7 @@ app.post('/api/chat', auth, async (req, res) => {
 
 // ── ANALYZE ──
 app.post('/api/analyze', auth, async (req, res) => {
-  console.log('analyze called, user:', req.user?.id, 'key exists:', !!ANTHROPIC_KEY, 'key prefix:', ANTHROPIC_KEY?.substring(0,10));
+  console.log('analyze called, user:', req.user?.id, 'key exists:', !!ANTHROPIC_KEY);
   if (!ANTHROPIC_KEY) return res.status(500).json({ error: 'API Key לא מוגדר בשרת' });
   const { messages, conversation_id, lang_instruction } = req.body;
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id=?').get(req.user.id);
