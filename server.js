@@ -11,6 +11,7 @@ import fs from 'fs';
 import { calcMonthly } from './server/engine/index.js';
 import { SALARY } from './server/engine/data.js';
 import { anthropicCaller, extractDocuments, prefill, runCheck, PipelineError } from './server/pipeline/index.js';
+import { setupEvents } from './server/analytics.js';
 
 dotenv.config();
 
@@ -64,6 +65,11 @@ db.exec(`
 `);
 // שנות הלידה של הילדים שהמשתמש אישר (JSON). נדרש לבדיקת נקודות זיכוי (R02): שנות לידה, לא גילאים.
 try { db.exec('ALTER TABLE profiles ADD COLUMN children_birth_years TEXT'); } catch { /* העמודה כבר קיימת */ }
+// מועד סיום התואר ומועד קבלת תעודת ההוראה (YYYY-MM). משפיעים על ותק ועל תוספת התואר.
+for (const col of ['degree_date', 'teaching_cert_date']) {
+  try { db.exec(`ALTER TABLE profiles ADD COLUMN ${col} TEXT`); } catch { /* העמודה כבר קיימת */ }
+}
+const { track, needsInputSummary } = setupEvents(db);
 
 app.use(cors({ origin: '*' }));
 app.use(express.json({ limit: '50mb' }));
@@ -131,16 +137,18 @@ app.get('/api/profile', auth, (req, res) => {
 
 app.post('/api/profile', auth, (req, res) => {
   const { contract,seniority,degree,subject,institution,hours,gender,kids,homeroom,role } = req.body;
-  const ex = db.prepare('SELECT user_id, children_birth_years FROM profiles WHERE user_id=?').get(req.user.id);
+  const ex = db.prepare('SELECT user_id, children_birth_years, degree_date, teaching_cert_date FROM profiles WHERE user_id=?').get(req.user.id);
+  const ym = k => (typeof req.body[k] === 'string' && /^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(req.body[k])) ? req.body[k]
+    : (req.body[k] === '' || req.body[k] === null ? null : (ex?.[k] ?? null));
   const by = Array.isArray(req.body.children_birth_years)
     ? JSON.stringify(req.body.children_birth_years.map(Number).filter(y => Number.isInteger(y) && y > 1900 && y < 2100).slice(0, 20))
     : (ex?.children_birth_years ?? null);
   if (ex) {
-    db.prepare('UPDATE profiles SET contract=?,seniority=?,degree=?,subject=?,institution=?,hours=?,gender=?,kids=?,homeroom=?,role=?,children_birth_years=?,updated_at=unixepoch() WHERE user_id=?')
-      .run(contract,seniority,degree,subject,institution,hours,gender,kids,homeroom?1:0,role,by,req.user.id);
+    db.prepare('UPDATE profiles SET contract=?,seniority=?,degree=?,subject=?,institution=?,hours=?,gender=?,kids=?,homeroom=?,role=?,children_birth_years=?,degree_date=?,teaching_cert_date=?,updated_at=unixepoch() WHERE user_id=?')
+      .run(contract,seniority,degree,subject,institution,hours,gender,kids,homeroom?1:0,role,by,ym('degree_date'),ym('teaching_cert_date'),req.user.id);
   } else {
-    db.prepare('INSERT INTO profiles (user_id,contract,seniority,degree,subject,institution,hours,gender,kids,homeroom,role,children_birth_years) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(req.user.id,contract,seniority,degree,subject,institution,hours,gender,kids,homeroom?1:0,role,by);
+    db.prepare('INSERT INTO profiles (user_id,contract,seniority,degree,subject,institution,hours,gender,kids,homeroom,role,children_birth_years,degree_date,teaching_cert_date) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(req.user.id,contract,seniority,degree,subject,institution,hours,gender,kids,homeroom?1:0,role,by,ym('degree_date'),ym('teaching_cert_date'));
   }
   res.json({ ok: true });
 });
@@ -208,10 +216,16 @@ app.post('/api/chat', auth, async (req, res) => {
 // ── בדיקת תלוש ──
 // שלב 1: המודל מחלץ שדות מהמסמכים (בלי לחשב). השרת מחזיר את החילוץ ומה שאפשר למלא מראש בשלב האישור.
 app.post('/api/extract', auth, async (req, res) => {
-  if (!ANTHROPIC_KEY) return res.status(500).json({ error: 'API Key לא מוגדר בשרת' });
+  const hasFiles = Array.isArray(req.body?.files) && req.body.files.length > 0;
+  if (hasFiles && !ANTHROPIC_KEY) return res.status(500).json({ error: 'API Key לא מוגדר בשרת' });
   try {
-    const extraction = await extractDocuments(req.body?.files, anthropicCaller(ANTHROPIC_KEY));
-    res.json({ extraction, prefill: prefill(extraction) });
+    // previous_documents: מה שכבר חולץ מקבצים שהועלו קודם. רק הקבצים החדשים נשלחים למודל.
+    const prev = Array.isArray(req.body?.previous_documents) ? req.body.previous_documents.slice(0, 300) : [];
+    // בלי קבצים חדשים (למשל אחרי שהוסר קובץ): רק מחשבים מחדש את מה שממלאים מראש, בלי לקרוא למודל
+    if (!hasFiles && !prev.length) return res.status(400).json({ error: 'לא הועלו קבצים' });
+    const fresh = hasFiles ? await extractDocuments(req.body.files, anthropicCaller(ANTHROPIC_KEY)) : { documents: [] };
+    const extraction = { documents: [...prev.filter(d => d && typeof d === 'object' && typeof d.kind === 'string'), ...fresh.documents] };
+    res.json({ extraction, new_documents: fresh.documents, prefill: prefill(extraction) });
   } catch (e) {
     console.error('extract failed:', e.code || '', e.message);
     res.status(e instanceof PipelineError ? e.status : 500)
@@ -221,20 +235,36 @@ app.post('/api/extract', auth, async (req, res) => {
 
 // שלב 2+3: הכללים R01–R11 רצים בקוד על החילוץ + מה שהמשתמש אישר; המודל רק מסביר את הממצאים.
 app.post('/api/check', auth, async (req, res) => {
-  const { extraction, confirmations, lang_instruction } = req.body || {};
+  const { extraction, confirmations, lang_instruction, resolving } = req.body || {};
   if (!extraction || !Array.isArray(extraction.documents) || extraction.documents.length > 300)
     return res.status(400).json({ error: 'חסרים נתוני מסמכים לבדיקה' });
   try {
     const result = await runCheck(extraction, confirmations || {}, ANTHROPIC_KEY ? anthropicCaller(ANTHROPIC_KEY) : null,
       typeof lang_instruction === 'string' ? lang_instruction.slice(0, 300) : '');
-    const { findings, ok, needs_input, meta, explanation } = result;
+    const { findings, ok, needs_input, coverage, meta, explanation } = result;
     db.prepare('INSERT INTO analysis_reports (id,user_id,report_json) VALUES (?,?,?)')
-      .run(uuidv4(), req.user.id, JSON.stringify({ findings, ok, needs_input, meta, explanation }));
+      .run(uuidv4(), req.user.id, JSON.stringify({ findings, ok, needs_input, coverage, meta, explanation }));
+    // השלמה: הבדיקה רצה שוב אחרי שהמשתמש העלה מסמך או השלים נתון בעקבות "חסר X"
+    if (resolving && typeof resolving === 'object') {
+      const still = coverage.find(c => c.rule === resolving.rule);
+      track('needs_input_completed', req.user.id, { rule: resolving.rule ?? null, field: resolving.field,
+        resolved: !still || !['needs_input', 'not_checked'].includes(still.status) || still.field !== resolving.field });
+    }
+    for (const c of coverage.filter(c => c.status === 'needs_input' || c.status === 'not_checked'))
+      track('needs_input_shown', req.user.id, { rule: c.rule, field: c.field, status: c.status });
     res.json(result);
   } catch (e) {
     console.error('check failed:', e.message);
     res.status(500).json({ error: 'שגיאה בהרצת הבדיקה' });
   }
+});
+
+// ── סיכום "חסר X" למנהל: איזה מסמך או נתון חסר הכי הרבה ──
+app.get('/api/admin/needs-input', auth, (req, res) => {
+  const admin = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const user = db.prepare('SELECT email FROM users WHERE id=?').get(req.user.id);
+  if (!admin || user?.email?.toLowerCase() !== admin) return res.status(403).json({ error: 'אין הרשאה' });
+  res.json(needsInputSummary());
 });
 
 // ── LETTER ──
