@@ -7,6 +7,7 @@ import { creditPoints } from './creditPoints.js';
 import { niHealth, niYears } from './nationalInsurance.js';
 import { coordinationTax } from './coordination.js';
 import { liabilityRange, pensionCreditVerified } from './liability.js';
+import { unavailablePlan, letterCheck } from './documents.js';
 
 const NOTE_PENSION = 'תקרת זיכוי הפנסיה עדיין לא אומתה, ולכן הסכום מוצג כטווח.';
 const NOTE_SALARY = 'טבלאות השכר לפי ותק עדיין לא אומתו, ולכן לא חושב סכום.';
@@ -572,6 +573,11 @@ const NOT_CHECKED = {
 export function coverage(out) {
   return Object.keys(RULE_NAMES).map(rule => {
     const base = { rule, name: RULE_NAMES[rule] };
+    // מסמך שהמשתמש סימן "אין לי את זה": הכלל לא רץ
+    const un = (out.unavailable || []).find(u => u.rule === rule);
+    if (un) return { ...base, status: 'not_checked', field: un.field, title: un.title, action: 'upload', unavailable: true };
+    const part = (out.partial || []).find(p => p.rule === rule);
+    if (part) base.note = part.title;
     const f = out.findings.filter(x => x.rule === rule);
     if (f.some(x => x.severity !== 'info')) return { ...base, status: 'finding' };
     const need = out.needs_input.find(n => n.rule === rule);
@@ -590,11 +596,21 @@ const ORDER = { high: 0, medium: 1, info: 2 };
 
 /** מריץ את כל הכללים על תיק מנורמל. */
 export function runRules(c) {
-  const out = { findings: [], ok: [], needs_input: [], not_relevant: [], coverage: [], meta: {} };
+  const out = { findings: [], ok: [], needs_input: [], not_relevant: [], unavailable: [], partial: [], coverage: [], meta: {} };
   if (!c.payslips.length) {
     out.needs_input.push({ rule: null, field: 'payslip', title: 'לא נמצא תלוש שכר במסמכים שהועלו' });
     out.coverage = coverage(out);
     return out;
+  }
+  // מסמכים שסומנו "אין לי את זה": שנים בלי טופס 106 יוצאות מ-R06, והכללים שתלויים במסמך לא רצים
+  const plan = c.goals ? unavailablePlan(c) : { req: null, blocked: {}, dropYears: {} };
+  const dropped = Object.keys(plan.dropYears).map(Number).filter(y => c.forms_106[y]);
+  if (dropped.length) {
+    const kept = Object.keys(c.forms_106).map(Number).filter(y => y < c.year && y >= c.year - 6 && !dropped.includes(y));
+    const labels = dropped.sort().flatMap(y => plan.dropYears[y]);
+    if (kept.length) out.partial.push({ rule: 'R06', title: `לא נבדקו השנים ${dropped.join(', ')}: חסר ${labels.join(', ')}` });
+    else plan.blocked.R06 = labels.map(label => ({ label, kind: 'form_106' }));
+    c = { ...c, forms_106: Object.fromEntries(Object.entries(c.forms_106).filter(([y]) => !dropped.includes(Number(y)))) };
   }
   r08(c, out);
   r01(c, out);
@@ -608,8 +624,17 @@ export function runRules(c) {
   r06(c, out);
   r10(c, out);
   r11(c, out);
+  for (const [rule, docs] of Object.entries(plan.blocked)) {
+    for (const k of ['findings', 'ok', 'needs_input', 'not_relevant']) out[k] = out[k].filter(x => x.rule !== rule);
+    out.unavailable.push({ rule, field: docs[0].kind, title: `לא נבדק: חסר ${docs.map(d => d.label).join(', ')}` });
+  }
+  // כפתור מכתב: רק כשכל מסמכי החובה של הממצא הועלו וכל הערכים שלו נקראו בביטחון
+  for (const f of out.findings) {
+    f.letter = f.recipient && f.severity !== 'info' ? letterCheck(c, f) : { ok: false, reason: null };
+  }
   out.findings.sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
   out.coverage = coverage(out);
+  if (plan.req) out.documents = plan.req;
   out.meta = {
     year: c.year,
     latest_month: c.latest_month,

@@ -11,7 +11,7 @@ import fs from 'fs';
 import { calcMonthly } from './server/engine/index.js';
 import { SALARY } from './server/engine/data.js';
 import { anthropicCaller, extractDocuments, prefill, runCheck, PipelineError } from './server/pipeline/index.js';
-import { setupEvents } from './server/analytics.js';
+import { setupEvents, cleanProps, CLIENT_EVENTS, SESSION_RE } from './server/analytics.js';
 
 dotenv.config();
 
@@ -69,7 +69,7 @@ try { db.exec('ALTER TABLE profiles ADD COLUMN children_birth_years TEXT'); } ca
 for (const col of ['degree_date', 'teaching_cert_date']) {
   try { db.exec(`ALTER TABLE profiles ADD COLUMN ${col} TEXT`); } catch { /* העמודה כבר קיימת */ }
 }
-const { track, needsInputSummary } = setupEvents(db);
+const { track, needsInputSummary, documentsSummary } = setupEvents(db);
 
 app.use(cors({ origin: '*' }));
 app.use(express.json({ limit: '50mb' }));
@@ -259,12 +259,32 @@ app.post('/api/check', auth, async (req, res) => {
   }
 });
 
+// ── אירועים מהדפדפן: רק שלבי הבדיקה ו"אין לי את זה". בלי תוכן, ועם מזהה ביקור אקראי ──
+app.post('/api/events', (req, res) => {
+  const { name, props, session_id } = req.body || {};
+  if (!CLIENT_EVENTS.includes(name) || !SESSION_RE.test(String(session_id || ''))) return res.status(400).json({ error: 'אירוע לא מוכר' });
+  let userId = null;
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  if (token) { try { userId = jwt.verify(token, JWT_SECRET).id; } catch {} }
+  try { cleanProps(name, props || {}); } catch { return res.status(400).json({ error: 'אירוע לא תקין' }); }
+  track(name, userId, props || {}, session_id);
+  res.json({ ok: true });
+});
+
 // ── סיכום "חסר X" למנהל: איזה מסמך או נתון חסר הכי הרבה ──
 app.get('/api/admin/needs-input', auth, (req, res) => {
   const admin = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
   const user = db.prepare('SELECT email FROM users WHERE id=?').get(req.user.id);
   if (!admin || user?.email?.toLowerCase() !== admin) return res.status(403).json({ error: 'אין הרשאה' });
   res.json(needsInputSummary());
+});
+
+// ── "אין לי את זה" ונטישה לפי שלב, למנהל ──
+app.get('/api/admin/documents', auth, (req, res) => {
+  const admin = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const user = db.prepare('SELECT email FROM users WHERE id=?').get(req.user.id);
+  if (!admin || user?.email?.toLowerCase() !== admin) return res.status(403).json({ error: 'אין הרשאה' });
+  res.json(documentsSummary());
 });
 
 // ── LETTER ──

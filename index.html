@@ -969,6 +969,35 @@ body.home-mode #pg-az{padding-top:0}
 #pg-az .ck-found li.warn{color:#8A4B0C}
 #pg-az .ck-found + .ck-warn + .ck-doclist{margin-top:18px}
 #pg-az .ck-doclist li{font-size:15px;padding:10px 14px}
+#pg-az .ck-req + .ck-doclist{margin-top:18px}
+/* מסמכי החובה לבדיקה */
+#pg-az .ck-req{margin-top:22px;border-top:1px solid #EEEAE2;padding-top:22px}
+#pg-az .ck-req-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#pg-az .ck-req-hd h3{margin:0;font-family:Rubik,sans-serif;font-weight:600;font-size:19px;color:#1D2330}
+#pg-az .ck-req-hd a{font-size:14px;margin-inline-start:8px}
+#pg-az .ck-tag-g{margin-inline-start:6px;background:#E6F0EE;color:#1F5A53}
+#pg-az .ck-req .ck-hint{margin:10px 0 0}
+#pg-az .ck-req-l{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+#pg-az .ck-req-l li{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#F7F5F0;transition:background-color .3s}
+#pg-az .ck-req-l li.ck-req-missing{background:#FBF1E1}
+#pg-az .ck-req-ic{flex:none;width:22px;height:22px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+#pg-az .ck-req-tx{flex:1;min-width:0}
+#pg-az .ck-req-tx b{display:block;font-size:16px;font-weight:500;color:#1D2330}
+#pg-az .ck-req-tx small{display:block;margin-top:2px;font-size:14px;line-height:1.55;color:#6B7280}
+#pg-az .ck-req-missing .ck-req-tx small{color:#6A3A08}
+#pg-az .ck-req-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#pg-az .ck-req-b{font-family:inherit;font-size:14px;font-weight:500;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid #1F6F66;background:#1F6F66;color:#FFFFFF;cursor:pointer;transition:background-color .25s,color .25s,border-color .25s}
+#pg-az .ck-req-b:hover{background:#185A53}
+#pg-az .ck-req-b.ghost{background:#FFFFFF;color:#1F6F66;border-color:rgba(31,111,102,.35)}
+#pg-az .ck-req-b.ghost:hover{background:#E6F0EE}
+#pg-az .ck-req-b:focus-visible{outline:3px solid rgba(31,111,102,.4);outline-offset:2px}
+#pg-az .ck-how{margin-top:8px;font-size:14px;line-height:1.6;color:#4A5160}
+#pg-az .ck-how summary{cursor:pointer;color:#1F6F66;font-weight:500;min-height:44px;display:flex;align-items:center;list-style-position:inside}
+#pg-az .ck-how p{margin:2px 0 6px}
+#pg-az .ck-how a{color:#1F6F66;font-weight:500}
+#pg-az .ck-letno{margin:10px 0 0 !important;font-size:14px !important;color:#6B7280 !important}
+#pg-az .ck-cov-note{display:block;margin-top:3px;font-size:13px;line-height:1.55;color:#7A4A12}
+#pg-az .ck-slots-empty{font-size:15px;color:#6B7280;line-height:1.6;padding:4px 2px;margin:0}
 
 /* מה נבדק */
 #pg-az .ck-cov{margin-top:56px;background:#FFFFFF;border-radius:22px;padding:30px 32px}
@@ -1934,7 +1963,7 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
     <!-- שלב 1: מסמכים -->
     <section id="ck-upload">
       <h1 class="ck-h1 ck-up">מעלים את המסמכים</h1>
-      <p class="ck-lead ck-up">מספיק תלוש אחד כדי להתחיל. כל מסמך נוסף מאפשר בדיקה מדויקת יותר.</p>
+      <p class="ck-lead ck-up">בוחרים מה לבדוק, ומעלים את המסמכים שהבדיקה הזו צריכה. בדיקה שחסר לה מסמך לא תוציא ממצא.</p>
       <div class="ck-cols ck-up ck-d1">
         <div class="ck-col-main">
           <label class="ck-drop" id="ckDrop" for="ckFile" ondragover="ckDragOver(event)" ondragleave="ckDragLeave(event)" ondrop="ckDropFiles(event)">
@@ -1947,9 +1976,9 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
           <div class="ck-files" id="ckFiles" aria-live="polite"></div>
         </div>
         <aside class="ck-col-side">
-          <h2 class="ck-h2" style="margin-bottom:4px">מה כדאי להעלות</h2>
+          <h2 class="ck-h2" style="margin-bottom:4px">מה לבדוק ומה להעלות</h2>
           <div class="ck-goal" role="group" aria-labelledby="ckGoalQ">
-            <span class="ck-goal-q" id="ckGoalQ">מה תרצו לבדוק? <small>לא חובה</small></span>
+            <span class="ck-goal-q" id="ckGoalQ">מה תרצו לבדוק? <small>חובה. אפשר לבחור כמה</small></span>
             <div class="ck-goal-opts">
               <button type="button" class="ck-chip" data-goal="monthly" aria-pressed="false" onclick="ckSetGoal('monthly')">תלוש חודשי</button>
               <button type="button" class="ck-chip" data-goal="tax" aria-pressed="false" onclick="ckSetGoal('tax')">מס ותיאום מס</button>
@@ -1992,7 +2021,12 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
             <div class="ck-sec-hd"><h2>מה זיהינו במסמכים</h2><a href="#" onclick="ckGo('upload');return false" style="font-size:15px">להוסיף או להסיר קבצים</a></div>
             <p class="ck-hint" style="margin-bottom:0">אם משהו חסר או זוהה לא נכון, אפשר להוסיף קבצים. רק הקבצים החדשים ייקראו.</p>
             <ul class="ck-found" id="ckFound"></ul>
-            <div class="ck-warn" id="ckGoalGap" style="margin-top:16px" hidden><span id="ckGoalGapTx"></span></div>
+            <div class="ck-req" id="ckReqBox" hidden>
+              <div class="ck-req-hd"><h3>מסמכי החובה לבדיקה</h3><span id="ckReqGoals"></span></div>
+              <p class="ck-hint" id="ckReqLead" aria-live="polite"></p>
+              <ul class="ck-req-l" id="ckReq"></ul>
+              <input id="ckReqFile" type="file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.webp,image/*,application/pdf" onchange="ckReqAdd(event)">
+            </div>
             <ul class="ck-doclist" id="ckDocList"></ul>
           </section>
           <section class="ck-card">
@@ -2045,7 +2079,7 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
           <div class="ck-info">החישובים רצים אצלנו בקוד, לפי טבלאות המס. מה שתעדכנו כאן יישמר בפרופיל שלכם.</div>
           <div class="ck-msg" id="ckConfMsg" role="alert" hidden></div>
           <button type="button" class="ck-btn" id="ckRunBtn" onclick="ckConfirmAndRun()">
-            הכול נכון, להמשיך
+            להתחיל בדיקה
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
           </button>
         </aside>
@@ -3144,7 +3178,7 @@ function doLogout(){
   const hist = document.getElementById('chatHistory');
   if(hist) hist.innerHTML = '';
   // בדיקה שהייתה פתוחה לא נשארת על המסך אחרי התנתקות
-  Object.assign(ck, { step:'upload', goal:null, files:[], batches:[], extraction:null, prefill:null, resolving:null, conf:null, autoEmps:[], result:null, findings:[], letters:{} });
+  Object.assign(ck, { step:'upload', goals:[], marks:{}, req:[], draft:null, files:[], batches:[], extraction:null, prefill:null, resolving:null, conf:null, autoEmps:[], result:null, findings:[], letters:{} });
   ckRenderFiles();
   if(document.getElementById('pg-az').classList.contains('on')) go('home');
   closeUserMenu();
@@ -3477,7 +3511,26 @@ const CK_RCP = {
   moe: { name:'משרד החינוך', sub:'חשב השכר', link:'פנייה למשרד החינוך',
          channel:'פנייה מקוונת בפורטל עובדי הוראה. צרפו את התלוש שעליו אתם שואלים.' }
 };
-const ck = { step:'upload', goal:null, files:[], batches:[], extraction:null, prefill:null, resolving:null, conf:null, autoEmps:[], result:null, findings:[], letters:{}, who:'tax', variant:'clean', busy:false, timer:null };
+const ck = { step:'upload', goals:[], marks:{}, req:[], draft:null, files:[], batches:[], extraction:null, prefill:null, resolving:null, conf:null, autoEmps:[], result:null, findings:[], letters:{}, who:'tax', variant:'clean', busy:false, timer:null };
+
+/* אירועי מוצר: שלב שהגיעו אליו, ו"אין לי את זה". מזהה ביקור אקראי, בלי שום תוכן מהמסמכים */
+const CK_SID = (() => {
+  try{
+    let s = sessionStorage.getItem('tsid');
+    if(!s){ s = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => (b % 36).toString(36)).join('') + Date.now().toString(36).slice(-6); sessionStorage.setItem('tsid', s); }
+    return s;
+  }catch(e){ return null; }
+})();
+const ckSent = new Set();
+function ckEvent(name, props){
+  const k = name + '|' + JSON.stringify(props);
+  if(!CK_SID || ckSent.has(k)) return;
+  ckSent.add(k);
+  fetch(SERVER + '/api/events', { method:'POST', keepalive:true,
+    headers: Object.assign({ 'Content-Type':'application/json' }, authToken ? { Authorization:'Bearer ' + authToken } : {}),
+    body: JSON.stringify({ name, props, session_id: CK_SID }) }).catch(() => {});
+}
+function ckStep(step){ ckEvent('funnel_step', { step }); }
 
 function ckEsc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function ckSize(n){ return n > 1024*1024 ? (n/1024/1024).toFixed(1)+' MB' : Math.max(1, Math.round(n/1024))+' KB'; }
@@ -3490,6 +3543,7 @@ function ckGo(step){
   ckShow('ckSteps', step !== 'letters');
   ckShow('ckBack', step === 'letters');
   ckRenderSteps();
+  if(step === 'upload') ckStep('upload_opened');
   if(step === 'confirm' && !ck.busy) ckExtract(false);
   window.scrollTo({top:0, behavior:'smooth'});
 }
@@ -3508,49 +3562,46 @@ function ckRenderSteps(){
 }
 
 /* ── שלב 1: מסמכים ── */
-// מה כדאי להביא, לפי מטרת הבדיקה. בלי מטרה: הרשימה הכללית.
+// מסמכי החובה לכל מטרה. מטרה היא חובה, ואפשר לבחור כמה.
 const CK_GOALS = {
-  '': [
-    ['תלוש אחרון', 'חובה. מכל מעסיק, אם יש יותר מאחד.', true],
-    ['פירוט נתוני העסקה', 'מפורטל עובדי הוראה. בודק ותק וגמולי השתלמות.'],
-    ['טפסי 106', 'לבדיקת החזרי מס, עד שש שנים אחורה.'],
-    ['אישור תיאום מס', 'אם יש. בודק שהשיעור מתאים להכנסה.'],
-  ],
-  monthly: [
-    ['תלוש אחרון', 'חובה. מכל מעסיק, אם יש יותר מאחד.', true],
-    ['התלוש של החודש הקודם', 'מאותו מעסיק. כך רואים אם נעלם רכיב ולמה הנטו השתנה.'],
-    ['פירוט נתוני העסקה', 'מפורטל עובדי הוראה. בודק את הוותק.'],
+  seniority: [
+    ['latest', 'תלוש אחרון', 'בו רשום הוותק שלפיו משלמים לכם.'],
+    ['employment_details', 'פירוט נתוני העסקה', 'מפורטל עובדי הוראה. בו רשום הוותק המוכר לשכר.'],
   ],
   tax: [
-    ['תלוש אחרון מכל מעסיק', 'חובה. גם ממעסיק שהפסקתם לעבוד אצלו השנה.', true],
-    ['אישורי תיאום מס', 'כל האישורים מהשנה, גם הישנים.'],
+    ['latest_all', 'תלוש אחרון מכל מעסיק השנה', 'גם ממעסיק שיצאתם אצלו לחל"ת: התלוש האחרון שקיבלתם ממנו.'],
+    ['coordination_letter', 'אישור תיאום מס אחרון', 'מהאזור האישי ברשות המסים. אם בתלוש יש טבלת אישורי פקיד שומה, היא מספיקה.'],
   ],
   refund: [
-    ['תלוש אחרון', 'חובה, כדי להתחיל.', true],
-    ['טפסי 106', 'לכל שנה ומכל מעסיק, עד שש שנים אחורה. שנה שחסר בה מעסיק לא תיבדק עד הסוף.'],
+    ['latest', 'תלוש אחרון', 'כדי לדעת מה שנת המס הנוכחית.'],
+    ['form_106', 'טופס 106 לכל שנה ולכל מעסיק', 'עד שש שנים אחורה.'],
   ],
-  seniority: [
-    ['תלוש אחרון', 'חובה. בו רשום הוותק שלפיו משלמים לכם.', true],
-    ['פירוט נתוני העסקה', 'מפורטל עובדי הוראה. בו רשום הוותק המוכר לשכר.'],
-    ['תאריכי התואר ותעודת ההוראה', 'לא צריך להעלות. נשאל בשלב הבא.'],
+  monthly: [
+    ['latest', 'התלוש שרוצים לבדוק', 'בדרך כלל התלוש האחרון.'],
+    ['previous', 'התלוש של החודש הקודם', 'מאותו מעסיק. כך רואים אם נעלם רכיב ולמה הנטו השתנה.'],
   ],
 };
-// מה חסר למטרה, לפי מה שזוהה במסמכים
-const CK_GOAL_NEEDS = {
-  monthly: c => c.payslipPairs ? null : 'התלוש של החודש הקודם מאותו מעסיק',
-  tax: c => c.coordination_letters ? null : 'אישור תיאום מס',
-  refund: c => c.forms_106 ? null : 'טפסי 106 לשנים קודמות',
-  seniority: c => c.employment_details ? null : 'פירוט נתוני העסקה מהפורטל',
-};
+const CK_GOAL_HE = { seniority:'ותק', tax:'מס ותיאום מס', refund:'החזר לשנים קודמות', monthly:'תלוש חודשי' };
 function ckSetGoal(g){
-  ck.goal = ck.goal === g ? null : g;
-  document.querySelectorAll('.ck-chip[data-goal]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.goal === ck.goal)));
+  ck.goals = ck.goals.includes(g) ? ck.goals.filter(x => x !== g) : [...ck.goals, g];
+  document.querySelectorAll('.ck-chip[data-goal]').forEach(b => b.setAttribute('aria-pressed', String(ck.goals.includes(b.dataset.goal))));
+  if(ck.goals.length) ckStep('goal_chosen');
   ckRenderSlots();
+  ckRenderFiles();
 }
 function ckRenderSlots(){
   const tick = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
-  document.getElementById('ckSlots').innerHTML = CK_GOALS[ck.goal || ''].map(([t, sub, req]) =>
-    `<div class="ck-slot"><span class="ck-slot-m${req ? ' req' : ''}">${req ? tick : ''}</span><span><b>${t}</b><small>${sub}</small></span></div>`).join('');
+  const el = document.getElementById('ckSlots');
+  if(!ck.goals.length){ el.innerHTML = '<p class="ck-slots-empty">בוחרים לפחות מטרה אחת, ונראה כאן בדיוק אילו מסמכים הבדיקה צריכה.</p>'; return; }
+  // "תלוש אחרון" מופיע פעם אחת גם כשכמה מטרות צריכות אותו
+  const seen = new Set(), rows = [];
+  const order = ['seniority', 'tax', 'refund', 'monthly'].filter(g => ck.goals.includes(g));
+  for(const g of order) for(const [k, t, sub] of CK_GOALS[g]){
+    if(seen.has(k) || (k === 'latest' && seen.has('latest_all'))) continue;
+    seen.add(k);
+    rows.push(`<div class="ck-slot"><span class="ck-slot-m req">${tick}</span><span><b>${t}</b><small>${sub}</small></span></div>`);
+  }
+  el.innerHTML = rows.join('');
 }
 function ckDragOver(e){ e.preventDefault(); document.getElementById('ckDrop').classList.add('ov'); }
 function ckDragLeave(){ document.getElementById('ckDrop').classList.remove('ov'); }
@@ -3596,10 +3647,11 @@ function ckRenderFiles(){
       ${f.data ? `<button type="button" class="ck-x" aria-label="הסרת הקובץ ${ckEsc(f.name)}" onclick="ckRemoveFile('${f.id}')">${x}</button>`
                : '<span style="font-size:14px;color:#6B7280;flex:none">קורא…</span>'}
     </div>`).join('');
-  document.getElementById('ckToConfirm').disabled = !ck.files.length || ck.files.some(f => !f.data);
+  document.getElementById('ckToConfirm').disabled = !ck.files.length || ck.files.some(f => !f.data) || !ck.goals.length;
+  if(ck.files.length) ckStep('files_added');
 }
 function ckToConfirm(){
-  if(!ck.files.length || ck.files.some(f => !f.data)) return;
+  if(!ck.files.length || ck.files.some(f => !f.data) || !ck.goals.length) return;
   requireAuth('כדי לבדוק תלוש צריך חשבון. הבדיקה והמכתבים יישמרו בו.', () => ckGo('confirm'));
 }
 
@@ -3660,6 +3712,7 @@ async function ckExtract(force){
   try{
     await ckExtractCore(force);
     if(!ck.prefill?.counts?.payslips) throw new Error('לא מצאנו תלוש שכר בקבצים. כדאי לבדוק שהעלית תלוש קריא');
+    ckStep('extracted');
     ckFillConfirm();
   }catch(err){
     console.error(err);
@@ -3691,13 +3744,20 @@ function ckFillConfirm(){
   if(P.contract) document.getElementById('ckContract').value = P.contract;
   if(P.seniority !== null && P.seniority !== undefined) document.getElementById('ckSen').value = P.seniority;
   if(P.hours) document.getElementById('ckHours').value = P.hours;
+  // מה שכבר מולא במסך לפני שהועלה מסמך חובה נשאר
+  if(ck.draft){
+    const d = ck.draft;
+    [['ckContract', d.contract], ['ckSen', d.seniority], ['ckDegree', d.degree], ['ckDegDate', d.degree_date], ['ckCertDate', d.teaching_cert_date], ['ckGender', d.gender]]
+      .forEach(([id, v]) => { if(v !== null && v !== undefined && v !== '') document.getElementById(id).value = v; });
+  }
   ckSrcTag('ckContractSrc', P.contract ? P.contract_source : null);
   ckSrcTag('ckSenSrc', P.seniority !== null && P.seniority !== undefined ? P.seniority_source : null);
 
   // ילדים: מה שכבר אושר בבדיקה הזו, ואם אין, מהפרופיל השמור. לא ממלאים מרשומת המעסיק.
   const confKids = ck.conf?.person?.children_confirmed ? ck.conf.person.children_birth_years : null;
   const saved = Array.isArray(profile.children_birth_years) ? profile.children_birth_years : [];
-  const kids = confKids || (saved.length ? saved : Array(Math.max(0, parseInt(profile.kids, 10) || 0)).fill(''));
+  const draftKids = ck.draft?.children_birth_years?.length ? ck.draft.children_birth_years : null;
+  const kids = confKids || draftKids || (saved.length ? saved : Array(Math.max(0, parseInt(profile.kids, 10) || 0)).fill(''));
   document.getElementById('ckKids').innerHTML = '';
   kids.forEach(y => ckAddKid(y, true));
   document.getElementById('ckKidsOk').checked = !!confKids;
@@ -3718,6 +3778,8 @@ function ckFillConfirm(){
   ckRenderReview(P.review || [], prevConf?.values || {});
 
   ckRenderFound(P);
+  ck.draft = null;
+  ckRenderReq();
   document.getElementById('ckDocList').innerHTML = ck.files.map(f =>
     `<li><span>${ckEsc(f.name)}</span><small>${f.type === 'application/pdf' ? 'PDF' : 'תמונה'} · ${ckSize(f.size)}</small></li>`).join('');
   ckShow('ckConfMsg', false);
@@ -3755,13 +3817,106 @@ function ckRenderFound(P){
   const q = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A4B0C" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6M12 17h.01"/></svg>';
   document.getElementById('ckFound').innerHTML = ckFoundLines(docs)
     .map(([k, t]) => `<li class="${k === 'other' ? 'warn' : ''}">${k === 'other' ? q : tick}<span>${ckEsc(t)}</span></li>`).join('');
-  const c = Object.assign({}, P.counts || {});
-  const per = {};
-  docs.filter(d => d.kind === 'payslip').forEach(d => (per[d.employer] = (per[d.employer] || 0) + 1));
-  c.payslipPairs = Object.values(per).some(n => n >= 2);
-  const gap = ck.goal && CK_GOAL_NEEDS[ck.goal](c);
-  document.getElementById('ckGoalGapTx').textContent = gap ? `למטרה שבחרת כדאי להוסיף גם: ${gap}. אפשר להמשיך גם בלי, והבדיקה תסמן מה לא נבדק.` : '';
-  ckShow('ckGoalGap', !!gap);
+}
+
+/* ── מסמכי החובה: זוהה / חסר, "אין לי את זה", ואיך משיגים ── */
+const CK_HOW = {
+  employment_details: { where:'פורטל עובדי הוראה', url:'https://poh.education.gov.il/', link:'לפורטל עובדי הוראה',
+    steps:'נכנסים בהזדהות של משרד החינוך, עוברים למרחב המנהלי ובוחרים "הנתונים שלי". שומרים את פירוט נתוני ההעסקה כקובץ PDF, או מצלמים את המסך.' },
+  payslip: { where:'מערכת השכר של המעסיק', url:'https://poh.education.gov.il/', link:'לפורטל עובדי הוראה',
+    steps:'עובדי משרד החינוך: בפורטל עובדי הוראה, במרחב המנהלי. רשתות ומעסיקים אחרים: באתר חילנט או במערכת השכר של המעסיק. הקישור מגיע בדרך כלל ממחלקת השכר. ממעסיק שיצאתם אצלו לחל"ת: התלוש האחרון שקיבלתם ממנו.' },
+  payslip_previous: { where:'מערכת השכר של המעסיק', url:'https://poh.education.gov.il/', link:'לפורטל עובדי הוראה',
+    steps:'באותו מקום שבו נמצא התלוש האחרון: פורטל עובדי הוראה לעובדי משרד החינוך, וחילנט או מערכת השכר של המעסיק לשאר המעסיקים.' },
+  coordination_letter: { where:'האזור האישי ברשות המסים', url:'https://www.gov.il/he/service/tax-coordination-online', link:'לשירות תיאום מס מקוון',
+    steps:'נכנסים לשירות תיאום מס מקוון, ובאזור האישי מופיעים האישורים שהונפקו השנה. מורידים את האחרון. אם בתלוש יש טבלת "אישורי פקיד שומה", היא מספיקה ואפשר להעלות את התלוש.' },
+  form_106: { where:'מחלקת השכר או פורטל עובדי הוראה', url:'https://www.gov.il/he/service/itc-106', link:'מידע על טופס 106 ב-gov.il',
+    steps:'עובדי משרד החינוך: בפורטל עובדי הוראה או באפליקציית יוניק+. מעסיקים אחרים: מחלקת השכר או חילנט. המעסיק צריך למסור את הטופס עד 31 במרץ של השנה שאחרי.' },
+};
+function ckHowHtml(kind){
+  const h = CK_HOW[kind];
+  if(!h) return '';
+  return `<details class="ck-how"><summary>איך משיגים: ${ckEsc(h.where)}</summary><p>${ckEsc(h.steps)}</p><a href="${h.url}" target="_blank" rel="noopener">${ckEsc(h.link)} ↗</a></details>`;
+}
+// הרשימה מגיעה מהשרת לכל מטרה; מעסיק שנוסף ידנית צריך את התלוש האחרון שלו בבדיקת המס
+function ckReqItems(){
+  const R = ck.prefill?.requirements || {};
+  const same = (a, b) => a === b || a.includes(b) || b.includes(a);
+  const manual = [...document.querySelectorAll('#ckEmps .ck-emp.manual .ck-emp-name')].map(i => i.value.trim()).filter(Boolean);
+  const map = new Map();
+  for(const g of ['seniority', 'tax', 'refund', 'monthly'].filter(x => ck.goals.includes(x))){
+    const list = (R[g] || []).slice();
+    if(g === 'tax'){
+      const known = list.filter(i => i.kind === 'payslip').map(i => i.employer);
+      const at = list.findIndex(i => i.kind === 'coordination_letter');
+      const extra = manual.filter(n => !known.some(k => same(k, n)))
+        .map(n => ({ key:'payslip|' + n, kind:'payslip', label:'התלוש האחרון השנה של ' + n, status:'missing', employer:n }));
+      list.splice(at < 0 ? list.length : at, 0, ...extra);
+    }
+    for(const it of list){
+      const prev = map.get(it.key);
+      if(prev){ if(!prev.goals.includes(g)) prev.goals.push(g); continue; }
+      let status = it.status;
+      const m = ck.marks[it.key];
+      if(status === 'missing' && !it.fixed){
+        if(m === 'unavailable') status = 'unavailable';
+        else if(m === 'not_applicable' && it.can_skip) status = 'not_applicable';
+      }
+      map.set(it.key, Object.assign({}, it, { status, goals:[g] }));
+    }
+  }
+  return [...map.values()];
+}
+function ckRenderReq(){
+  const items = ckReqItems();
+  ck.req = items;
+  const tick = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6F66" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+  const warn = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A4B0C" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>';
+  const dash = '<span class="ck-cov-m n" aria-hidden="true"></span>';
+  document.getElementById('ckReqGoals').innerHTML = ck.goals.map(g => `<span class="ck-tag ck-tag-g">${CK_GOAL_HE[g]}</span>`).join('')
+    + '<a href="#" onclick="ckGo(\'upload\');return false">לשנות</a>';
+  const miss = items.filter(i => i.status === 'missing').length;
+  document.getElementById('ckReqLead').textContent = miss
+    ? (miss === 1 ? 'מסמך אחד חסר.' : miss + ' מסמכים חסרים.') + ' אפשר להעלות אותו עכשיו, או לסמן "אין לי את זה". בדיקה שחסר לה מסמך לא תרוץ, ובדוח יופיע "לא נבדק".'
+    : 'כל מסמכי החובה זוהו או סומנו. אפשר להתחיל בדיקה.';
+  const box = document.getElementById('ckReq');
+  box.innerHTML = items.map(it => {
+    const st = it.status, k = ckEsc(it.key);
+    const ic = st === 'found' ? tick : st === 'missing' ? warn : dash;
+    const sub = st === 'found' ? (it.note || 'זוהה במסמכים')
+      : st === 'unavailable' ? 'סימנת "אין לי את זה". הבדיקות שתלויות במסמך הזה לא ירוצו, ולא יופק עליהן מכתב.'
+      : st === 'not_applicable' ? 'סימנת שלא עבדת שם בשנה הזו.' : 'חסר';
+    let acts = '';
+    if(st === 'missing') acts = `<button type="button" class="ck-req-b" data-act="upload">להעלות</button>
+        <button type="button" class="ck-req-b ghost" data-act="unavailable" data-key="${k}">אין לי את זה</button>`
+        + (it.can_skip ? `<button type="button" class="ck-req-b ghost" data-act="not_applicable" data-key="${k}">לא עבדתי שם בשנה הזו</button>` : '');
+    else if(st !== 'found') acts = `<button type="button" class="ck-req-b ghost" data-act="clear" data-key="${k}">לבטל את הסימון</button>`;
+    return `<li class="ck-req-${st}"><span class="ck-req-ic">${ic}</span><span class="ck-req-tx"><b>${ckEsc(it.label)}</b><small>${ckEsc(sub)}</small>
+      ${acts ? `<span class="ck-req-acts">${acts}</span>` : ''}${st === 'missing' || st === 'unavailable' ? ckHowHtml(it.kind) : ''}</span></li>`;
+  }).join('');
+  box.onclick = e => {
+    const b = e.target.closest('button[data-act]');
+    if(!b) return;
+    if(b.dataset.act === 'upload'){ document.getElementById('ckReqFile').click(); return; }
+    ckMark(b.dataset.key, b.dataset.act === 'clear' ? null : b.dataset.act);
+  };
+  ckShow('ckReqBox', items.length > 0);
+  if(items.length && !miss) ckStep('docs_ready');
+}
+function ckMark(key, v){
+  if(v) ck.marks[key] = v; else delete ck.marks[key];
+  ckRenderReq();
+  ckCheckMissing();
+}
+// מסמך חובה שהועלה מתוך מסך האישור: נקרא רק הקובץ החדש, ומה שכבר מולא במסך נשאר
+async function ckReqAdd(e){
+  const list = [...e.target.files]; e.target.value = '';
+  if(!list.length || ck.busy) return;
+  const snap = ckConfirmations();
+  const { added, errors } = await ckAddFiles(list);
+  if(!added.length){ toast(errors[0] || 'הקובץ לא נוסף', 'twarn'); return; }
+  ck.conf = snap;
+  ck.draft = snap.person;
+  await ckExtract(false);
 }
 
 function ckAddKid(year, silent){
@@ -3791,6 +3946,8 @@ function ckCheckMissing(){
   if(!document.getElementById('ckGender').value) miss.push('מין (לחישוב נקודות הזיכוי)');
   if(badKid) miss.push('שנת לידה תקינה לכל ילד');
   if(!document.getElementById('ckKidsOk').checked) miss.push('אישור ששנות הלידה של הילדים נכונות');
+  const reqMiss = (ck.req || []).filter(i => i.status === 'missing');
+  if(reqMiss.length) miss.push('מסמכי חובה: ' + reqMiss.map(i => i.label).join(', ') + ' (להעלות, או לסמן "אין לי את זה")');
   document.getElementById('ckGender').classList.toggle('missing', !document.getElementById('ckGender').value);
   const soft = [];
   [['ckContract','רפורמה'],['ckSen','ותק']].forEach(([id, label]) => {
@@ -3829,8 +3986,9 @@ function ckAddEmp(e = {}, silent){
         <label>עד חודש<input class="ck-in ck-in-m ck-emp-to" type="month" value="${ckEsc(e.to || '')}"></label>
         <label>הכנסה חודשית משוערת<input class="ck-in ck-in-m ck-emp-est" type="number" min="0" step="1" inputmode="decimal" value="${e.monthly_estimate ?? ''}"></label>
       </span>
-      <button type="button" class="ck-emp-x" onclick="this.closest('.ck-emp').remove()">להסיר</button>`;
+      <button type="button" class="ck-emp-x" onclick="this.closest('.ck-emp').remove();ckRenderReq();ckCheckMissing()">להסיר</button>`;
   document.getElementById('ckEmps').appendChild(row);
+  row.querySelector('.ck-emp-name').addEventListener('change', () => { ckRenderReq(); ckCheckMissing(); });
   if(!silent) row.querySelector('.ck-emp-name').focus();
 }
 
@@ -3886,7 +4044,9 @@ function ckConfirmations(){
     },
     employers,
     values,
-    forecast_monthly_taxable: fc === '' ? null : Number(fc)
+    forecast_monthly_taxable: fc === '' ? null : Number(fc),
+    goals: ck.goals.slice(),
+    doc_marks: Object.fromEntries((ck.req || []).filter(i => i.status === 'unavailable' || i.status === 'not_applicable').map(i => [i.key, i.status]))
   };
 }
 
@@ -3908,6 +4068,9 @@ async function ckConfirmAndRun(){
     try{ await apiPost('/api/profile', profile); }
     catch(e){ console.error('Profile save error:', e); }   // הבדיקה ממשיכה גם בלי שמירה
     ck.conf = conf; ck.autoEmps = [];
+    ckStep('check_run');
+    for(const it of (ck.req || []).filter(i => i.status === 'unavailable'))
+      for(const g of it.goals) ckEvent('doc_unavailable', { doc: it.kind, goal: g });
     const resolving = ck.resolving; ck.resolving = null;
     ckRunAnalysis(resolving);
   });
@@ -3968,14 +4131,16 @@ function ckFindingHtml(f, i){
   const amt = ckAmt(f.amount);
   const rcp = ckRcpOf(f);
   const tag = f.to_clarify ? '<span class="ck-tag">לבירור</span>' : '';
+  const canLetter = rcp && sev !== 'info' && f.letter?.ok;
+  const noLetter = rcp && sev !== 'info' && !canLetter && f.letter?.reason ? `<p class="ck-letno">${ckEsc(f.letter.reason)}</p>` : '';
   const unv = !f.verified && f.unverified_reasons?.length
     ? `<p class="ck-unv">הנתון הזה עדיין לא אומת. ${ckEsc(f.unverified_reasons.join(' '))}</p>` : '';
   return `
     <article class="ck-f ck-up ck-d${Math.min(i+1, 5)}">
       <span class="ck-f-dot ${sev}" role="img" aria-label="${sevLabel}"></span>
-      <div class="ck-f-tx"><h2>${ckEsc(f.title)}${tag}</h2><p>${ckEsc(f.detail)}</p>${unv}</div>
+      <div class="ck-f-tx"><h2>${ckEsc(f.title)}${tag}</h2><p>${ckEsc(f.detail)}</p>${unv}${noLetter}</div>
       ${amt ? `<div class="ck-f-amt"><b>${ckEsc(amt.v)}</b><small>${ckEsc(amt.label)}${f.verified ? '' : ' · לא אומת'}</small></div>` : ''}
-      ${rcp && sev !== 'info' ? `<button type="button" class="ck-go" onclick="ckOpenLetters('${rcp}')">${CK_RCP[rcp].link}${arrow}</button>` : ''}
+      ${canLetter ? `<button type="button" class="ck-go" onclick="ckOpenLetters('${rcp}')">${CK_RCP[rcp].link}${arrow}</button>` : ''}
     </article>`;
 }
 function ckRenderFindings(){
@@ -3994,8 +4159,9 @@ function ckRenderFindings(){
   document.getElementById('ckInfoList').innerHTML = info.map((f, i) => ckFindingHtml(f, i)).join('');
   ckShow('ckInfoBox', info.length > 0);
   ckRenderCoverage(R);
-  ckShow('ckNext', F.some(f => ckRcpOf(f)));
+  ckShow('ckNext', F.some(f => ckRcpOf(f) && f.letter?.ok));
   ckShow('ckResult', true);
+  ckStep('findings_shown');
 }
 
 // מצב כל כלל R01–R11: ממצא, תקין, או "לא נבדק" עם כפתור להעלות או להשלים
@@ -4012,7 +4178,7 @@ function ckRenderCoverage(R){
     ? (missing.length === 1 ? 'בדיקה אחת לא רצה עד הסוף.' : missing.length + ' בדיקות לא רצו עד הסוף.') + ' אפשר להוסיף את מה שחסר, והבדיקה תרוץ שוב בלי להעלות מחדש את מה שכבר הועלה.'
     : 'כל הבדיקות רצו על המסמכים שהועלו.';
   document.getElementById('ckCovList').innerHTML = cov.map((c, i) => {
-    let mark, tx, btn = '';
+    let mark, tx, btn = '', extra = c.note ? `<small class="ck-cov-note">${ckEsc(c.note)}</small>` : '';
     if(c.status === 'finding'){ mark = '<span class="ck-cov-m f" aria-hidden="true"></span>'; tx = 'נמצא ממצא, מופיע למעלה'; }
     else if(c.status === 'ok'){
       mark = tick;
@@ -4023,9 +4189,10 @@ function ckRenderCoverage(R){
     } else {
       mark = '<span class="ck-cov-m" aria-hidden="true"></span>';
       tx = /^לא נבדק/.test(c.title) ? c.title : 'לא נבדק: ' + c.title;
+      if(c.unavailable) extra = ckHowHtml(c.field);
       btn = `<button type="button" class="ck-cov-b" onclick="ckCovAction(${i})">${CK_ACTION[c.field] || (c.action === 'upload' ? 'להעלות' : 'להשלים')}</button>`;
     }
-    return `<li class="ck-cov-${c.status}"><span class="ck-cov-ic">${mark}</span><span class="ck-cov-tx"><b>${ckEsc(c.name)}</b><small>${ckEsc(tx)}</small></span>${btn}</li>`;
+    return `<li class="ck-cov-${c.status}"><span class="ck-cov-ic">${mark}</span><span class="ck-cov-tx"><b>${ckEsc(c.name)}</b><small>${ckEsc(tx)}</small>${extra}</span>${btn}</li>`;
   }).join('');
   ckShow('ckCovBox', cov.length > 0);
 }
@@ -4084,11 +4251,13 @@ async function ckAddMore(e){
 function ckOpenLetters(who){
   if(!ck.result) return;
   if(who) ck.who = who;
-  else { const first = ck.findings.find(f => ckRcpOf(f)); ck.who = first ? ckRcpOf(first) : 'pay'; }
+  else { const first = ck.findings.find(f => ckRcpOf(f) && f.letter?.ok); ck.who = first ? ckRcpOf(first) : 'pay'; }
+  ckStep('letter_opened');
   ckGo('letters');
   ckRenderLetters();
 }
-function ckIssuesFor(who){ return ck.findings.filter(f => ckRcpOf(f) === who); }
+// מכתב רק על ממצא שכל מסמכי החובה שלו הועלו וכל הערכים שלו נקראו בביטחון (f.letter מהשרת)
+function ckIssuesFor(who){ return ck.findings.filter(f => ckRcpOf(f) === who && f.letter?.ok); }
 function ckRenderLetters(){
   document.getElementById('ckRcpList').innerHTML = Object.entries(CK_RCP).map(([k, r]) => {
     const n = ckIssuesFor(k).length;
@@ -4128,7 +4297,7 @@ async function ckGenLetter(who){
   ck.letters[who] = { loading:true };
   if(ck.who === who) ckRenderLetters();
   // רק מה שהמנוע חישב: כותרת, פירוט, סכום וסימון אם הנתון אומת. המכתב לא מוסיף מספרים.
-  const issues = (ckIssuesFor(who).length ? ckIssuesFor(who) : ck.findings)
+  const issues = (ckIssuesFor(who).length ? ckIssuesFor(who) : ck.findings.filter(f => f.letter?.ok))
     .map(f => ({ rule: f.rule, title: f.title, detail: f.detail, amount: f.amount, employer: f.employer,
                  to_clarify: f.to_clarify, verified: f.verified, unverified_reasons: f.unverified_reasons }));
   try{

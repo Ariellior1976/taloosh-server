@@ -40,6 +40,8 @@ CREATE INDEX idx_events_name_ts ON events(name, ts);
 | `letter_copied` / `letter_downloaded` | העתקה או הורדה | `template` |
 | `feedback` | משוב אחרי ניתוח | `useful` (yes/no), `outcome` (fixed/pending/rejected) |
 | `needs_input_shown` | כל כלל שהוצג בדוח כ"לא נבדק" או "חסר מידע" | `rule` (R01–R11), `field` (payslip/payslip_previous/employment_details/coordination_letter/form_106/children_birth_years/employers/slip_value), `status` (needs_input/not_checked) |
+| `doc_unavailable` | המשתמש סימן "אין לי את זה" על מסמך חובה, והבדיקה רצה. פעם אחת לכל מסמך ומטרה בביקור | `doc` (payslip/payslip_previous/employment_details/coordination_letter/form_106), `goal` (seniority/tax/refund/monthly) |
+| `funnel_step` | שלב שהמשתמש הגיע אליו בבדיקת התלוש. פעם אחת לכל שלב בביקור | `step` (upload_opened/goal_chosen/files_added/extracted/docs_ready/check_run/findings_shown/letter_opened) |
 | `needs_input_completed` | הבדיקה רצה שוב אחרי שהמשתמש העלה מסמך או השלים נתון בעקבות "חסר X" | `rule`, `field`, `resolved` (true/false: האם הכלל רץ הפעם) |
 
 אסור לשמור ב־props: סכומים, שמות, מספרי זהות, תאריכי לידה, שמות בתי ספר, או טקסט חופשי. בדיקה אוטומטית בקוד צריכה לדחות כל מפתח שלא מופיע בטבלה.
@@ -52,6 +54,8 @@ CREATE INDEX idx_events_name_ts ON events(name, ts);
 2. **משפך:** הרשמה ← העלאת תלוש ← ניתוח שהושלם ← ממצא אחד לפחות ← מכתב שהופק. אחוז המעבר בכל שלב.
 3. **חזרה (retention):** מי שנרשם בשבוע X, כמה אחוזים מהם חזרו אחרי 30 ואחרי 60 יום. תלוש הוא חודשי, ולכן חזרה חודשית היא המדד החשוב ביותר.
 4. **מסמכים חסרים:** איזה "חסר X" מוצג הכי הרבה, וכמה פעמים הושלם (`GET /api/admin/needs-input`, למשתמש שבמשתנה `ADMIN_EMAIL`).
+   על אילו מסמכים מסמנים הכי הרבה "אין לי את זה", וכמה ביקורים הגיעו לכל שלב ונטשו בו (`GET /api/admin/documents`).
+   `session_id` באירועים האלה הוא מזהה אקראי שהדפדפן יוצר לכל לשונית (sessionStorage). הוא לא קשור לחשבון ונעלם כשהלשונית נסגרת. האירועים נשלחים מהדפדפן ל-`POST /api/events`, שמקבל רק את שני האירועים האלה.
 5. **ממצאים נפוצים:** כמה פעמים הופיע כל כלל (R01–R11). זה מראה אילו בעיות נפוצות אצל מורים, ומה כדאי לשפר קודם.
 6. **פילוח:** לפי רפורמה, סוג מעסיק ושפה.
 7. **איכות:** אחוז ניתוחים שנכשלו, זמן ניתוח ממוצע, ואחוז "שימושי" במשוב.
