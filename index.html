@@ -8,7 +8,8 @@
 <title>תלוש חכם | בדיקת שכר וזכויות מורים</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
 /* ════════════════════════════════════════
    PDF REPORT GENERATOR
 ════════════════════════════════════════ */
@@ -118,8 +119,9 @@ function showUpdatesNotif(){
   const inner = container.querySelector('.upd-inner');
   if(!inner) return;
   
-  const lastSeen = localStorage.getItem('tc_last_update') || '0';
-  const newUpdates = UPDATES_DATA_NOTIF.filter(u => u.date > lastSeen);
+  // אילו עדכונים כבר סומנו כנקראו (לפי כותרת; התאריכים כתובים בעברית ואי אפשר להשוות אותם כמחרוזות)
+  const seen = (localStorage.getItem('tc_updates_seen') || '').split('|');
+  const newUpdates = UPDATES_DATA_NOTIF.filter(u => !seen.includes(u.title));
   
   if(newUpdates.length > 0 && !document.getElementById('updateNotif')){
     const notif = document.createElement('div');
@@ -136,7 +138,7 @@ function showUpdatesNotif(){
 }
 
 function markUpdatesRead(){
-  localStorage.setItem('tc_last_update', new Date().toISOString().split('T')[0]);
+  localStorage.setItem('tc_updates_seen', UPDATES_DATA_NOTIF.map(u => u.title).join('|'));
   document.getElementById('updateNotif')?.remove();
   toast('עדכונים סומנו כנקראו ✓','tok');
 }
