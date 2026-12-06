@@ -205,7 +205,7 @@ app.post('/api/analyze', auth, async (req, res) => {
   if (!ANTHROPIC_KEY) return res.status(500).json({ error: 'API Key לא מוגדר בשרת' });
   const { messages, conversation_id, lang_instruction } = req.body;
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id=?').get(req.user.id);
-  const profStr = profile ? `פרופיל: חוזה ${profile.contract||'?'}, ותק ${profile.seniority||'?'} שנים` : '';
+  const profStr = profileText(profile);
   const langStr = lang_instruction || 'ענה בעברית בלבד.';
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -249,6 +249,24 @@ app.post('/api/letter', auth, async (req, res) => {
     res.json({ letter: data.content?.[0]?.text||'' });
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
+
+// הפרטים שהמשתמש אישר בשלב "אישור נתונים", בשפה שהמודל מבין. שדה ריק נשאר "לא ידוע".
+function profileText(p){
+  if (!p) return '';
+  const contract = { ofek:'אופק חדש', oz:'עוז לתמורה', old:'חוזה ישן' }[p.contract];
+  const degree = { diploma:'תעודת הוראה', b:'תואר ראשון', m:'תואר שני', d:'דוקטורט' }[p.degree];
+  const gender = { f:'אישה', m:'גבר' }[p.gender];
+  const has = v => v !== null && v !== undefined && v !== '';
+  const parts = [
+    `חוזה ${contract || 'לא ידוע'}`,
+    `ותק ${has(p.seniority) ? p.seniority + ' שנים' : 'לא ידוע'}`,
+    `תואר ${degree || 'לא ידוע'}`,
+    `שעות שבועיות ${has(p.hours) ? p.hours : 'לא ידוע'}`,
+    `מין ${gender || 'לא ידוע'}`,
+    `ילדים ${has(p.kids) ? p.kids : 'לא ידוע'}`
+  ];
+  return `פרופיל שהמשתמש אישר: ${parts.join(', ')}. אם התלוש סותר את הפרופיל, ציין את הפער.`;
+}
 
 function getSystem(){
   return `אתה "תלוש חכם" — סוכן AI מומחה לשכר וזכויות עובדי הוראה בישראל. אתה יועץ פעיל ויוזם.
