@@ -64,7 +64,7 @@ db.exec(`
 
 app.use(cors({ origin: '*' }));
 app.use(express.json({ limit: '50mb' }));
-app.use(express.static(__dirname));
+// רק index.html מוגש לדפדפן. בעבר express.static(__dirname) הגיש את כל התיקייה, כולל data/taloosh.db ו-server.js.
 
 function auth(req, res, next) {
   const token = req.headers.authorization?.replace('Bearer ', '');
@@ -260,10 +260,11 @@ function getSystem(){
 כלל: ענה בעברית עם ₪ מדויקים. אל תשאל שוב על מידע שנמסר. לאחר ניתוח הצע מכתב.`;
 }
 
+app.all('/api/*', (req, res) => res.status(404).json({ error: 'לא נמצא' }));
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 
 app.listen(PORT, () => {
   console.log(`✅ תלוש חכם רץ על פורט ${PORT}`);
-  console.log(`🔑 API Key: ${ANTHROPIC_KEY ? ANTHROPIC_KEY.substring(0,15)+'...' : '✗ חסר!'}`);
+  console.log(`🔑 API Key: ${ANTHROPIC_KEY ? '✓ מוגדר' : '✗ חסר!'}`);
   console.log(`🔐 JWT Secret: ${JWT_SECRET ? '✓ מוגדר' : '✗ חסר!'}`);
 });
