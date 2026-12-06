@@ -1264,6 +1264,11 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
 .rcard2 p{font-size:15px;line-height:1.65;color:var(--ink2)}
 .rc-more{margin-top:auto;padding-top:16px;font-size:14px;font-weight:500}
 
+.rc-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.rc-tags .rcbadge{margin-bottom:0}
+.rc-unv{display:inline-block;padding:4px 11px;border-radius:100px;font-size:12.5px;font-weight:500;background:#FBF3E6;color:#8A4B0C;box-shadow:inset 0 0 0 1px #EFD9B4}
+.unv-note{background:#FBF3E6;border:1px solid #EFD9B4;border-radius:14px;padding:12px 16px;margin:4px 0 6px;font-size:15px;line-height:1.65;color:#6E4A10}
+.unv-note b{font-weight:500;color:#8A4B0C}
 /* הסכמים */
 .ugrid{gap:16px;margin-top:0}
 .ucard{border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 20px 40px -36px rgba(29,35,48,.45);transition:border-color .3s,box-shadow .3s}
@@ -2094,19 +2099,19 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
    DATA
 ═══════════════════════════════════════ */
 const RIGHTS=[
-  {id:1,cat:'salary',badge:'cs',label:'💰 שכר',title:'שכר בסיס — אופק חדש',
+  {id:1,unverified:'הסכומים הועברו מהמחשבון הישן, ועדיין לא נבדקו מול טבלאות השכר הרשמיות. אל תסתמכו עליהם בפנייה למחלקת השכר.',cat:'salary',badge:'cs',label:'💰 שכר',title:'שכר בסיס — אופק חדש',
    short:'שכר בסיס מינימלי לפי ותק — מ-₪7,800 עד ₪16,200 לחודש.',
    full:`<h4>טבלת שכר בסיס 2024–2025</h4><ul><li>0–2 שנות ותק: <strong>₪7,800</strong></li><li>3–5 שנים: <strong>₪8,400</strong></li><li>6–8 שנים: <strong>₪9,100</strong></li><li>9–11 שנים: <strong>₪9,700</strong></li><li>12–14 שנים: <strong>₪10,400</strong></li><li>15–17 שנים: <strong>₪11,200</strong></li><li>18–20 שנים: <strong>₪12,100</strong></li><li>21–25 שנים: <strong>₪13,200</strong></li><li>26–30 שנים: <strong>₪14,500</strong></li><li>31+ שנים: <strong>₪16,200</strong></li></ul><h4>תוספות תואר</h4><ul><li>תואר ראשון: +<strong>₪800/חודש</strong></li><li>תואר שני: +<strong>₪1,600/חודש</strong></li><li>דוקטורט: +<strong>₪2,800/חודש</strong></li></ul><div class="law-ref">📜 הסכם אופק חדש 2008 + עדכון 2024</div>`},
-  {id:2,cat:'salary',badge:'cs',label:'💰 שכר',title:'שכר בסיס — עוז לתמורה',
+  {id:2,unverified:'הסכומים הועברו מהמחשבון הישן, ועדיין לא נבדקו מול טבלאות השכר הרשמיות. אל תסתמכו עליהם בפנייה למחלקת השכר.',cat:'salary',badge:'cs',label:'💰 שכר',title:'שכר בסיס — עוז לתמורה',
    short:'שכר גבוה יותר מאופק חדש — מ-₪8,200 עד ₪17,500 — תמורת 36 שעות נוכחות.',
    full:`<h4>עקרון החוזה</h4><p>36 שעות נוכחות שבועיות — 25–27 שעות הוראה + שעות עיון, הכנה, קשר.</p><h4>טבלת שכר בסיס</h4><ul><li>0–2 שנות ותק: <strong>₪8,200</strong></li><li>3–5 שנים: <strong>₪8,900</strong></li><li>6–8 שנים: <strong>₪9,600</strong></li><li>15–17 שנים: <strong>₪12,000</strong></li><li>25+ שנים: <strong>₪17,500</strong></li></ul><div class="law-ref">📜 הסכם עוז לתמורה 2016 + עדכון 2024</div>`},
-  {id:3,cat:'salary',badge:'cs',label:'💰 שכר',title:'שעות מילוי מקום — תמחור',
+  {id:3,unverified:'התעריפים הועברו מהמחשבון הישן, ועדיין לא נבדקו מול ההסכמים. אל תסתמכו עליהם בפנייה למחלקת השכר.',cat:'salary',badge:'cs',label:'💰 שכר',title:'שעות מילוי מקום — תמחור',
    short:'שכר שעתי לפי חוזה: אופק חדש ₪72.5, עוז לתמורה ₪85.0 לשעה.',
    full:`<h4>שכר שעתי למילוי מקום</h4><ul><li>אופק חדש: <strong>₪72.5/שעה</strong></li><li>עוז לתמורה: <strong>₪85.0/שעה</strong></li><li>חוזה ישן: <strong>₪58.0/שעה</strong></li></ul><h4>שגיאות נפוצות</h4><ul><li>חישוב לפי שכר שעתי שגוי</li><li>אי-הכללת תוספות ותק בחישוב</li><li>תמחור לפי חוזה אחר</li></ul><div class="law-ref">📜 סעיף 18 — הסכם אופק חדש | סעיף 22 — עוז לתמורה</div>`},
-  {id:4,cat:'pension',badge:'cp',label:'📈 פנסיה',title:'קרן פנסיה — שיעורי הפרשה',
+  {id:4,unverified:'הפרשת העובד (7%) נבדקה. שיעור הפרשת המעסיק, כולל הסף 14.83%, עדיין לא נבדק מול הסדר הפנסיה.',cat:'pension',badge:'cp',label:'📈 פנסיה',title:'קרן פנסיה — שיעורי הפרשה',
    short:'עובד 7% מהשכר הקובע, ומעסיק לפי הסדר הפנסיה. זכות חוקית מלאה.',
    full:`<h4>שיעורי הפרשה חובה</h4><ul><li>עובד: <strong>7%</strong> מהשכר הקובע</li><li>מעסיק: לפי הסדר הפנסיה (השיעור עדיין לא אומת מול מקור רשמי)</li></ul><h4>מה זה שכר קובע לפנסיה?</h4><p>שכר בסיס + תוספות ותק + תוספות תואר. <strong>לא</strong> כולל שעות מילוי מקום.</p><h4>שגיאות נפוצות</h4><ul><li>הפרשה על שכר בסיס בלבד</li><li>שיעור מעסיק מתחת ל-14.83%</li></ul><div class="law-ref">📜 חוק פנסיה חובה 2008 | צו הרחבה</div>`},
-  {id:5,cat:'pension',badge:'cp',label:'📈 פנסיה',title:'קרן השתלמות',
+  {id:5,unverified:'שיעורי ההפרשה ותקרת הפטור ממס עדיין לא נבדקו מול ההסכם והתקנות.',cat:'pension',badge:'cp',label:'📈 פנסיה',title:'קרן השתלמות',
    short:'מעסיק 7.5% + עובד 2.5%. פטורה ממס לאחר 6 שנים עד תקרה.',
    full:`<h4>שיעורי הפרשה</h4><ul><li>מעסיק: <strong>7.5%</strong></li><li>עובד: <strong>2.5%</strong></li></ul><h4>תקרת פטור ממס (2025)</h4><p>₪19,080 לשנה — על רווחים מעל זה משלמים מס רווחי הון.</p><h4>מתי ניתן למשוך?</h4><p>לאחר 6 שנות חברות (או לאחר פרישה בכל עת).</p><h4>שגיאה נפוצה</h4><p>מעסיקים מפרישים 5% במקום 7.5% — הפרש של כ-₪200–300 לחודש.</p><div class="law-ref">📜 הסכם קיבוצי — קרן השתלמות לעובדי הוראה</div>`},
   {id:6,cat:'leave',badge:'cl',label:'🏖️ חופשות',title:'ימי חופשה שנתית',
@@ -2130,7 +2135,7 @@ const RIGHTS=[
   {id:12,cat:'union',badge:'cu',label:'🤝 ארגון',title:'ארגון המורים — שירותים',
    short:'ייצוג, ייעוץ משפטי, הדרכה בשכר וזכויות — לכל חבר.',
    full:`<h4>שירותים</h4><ul><li>ייצוג בסכסוכים עם המעסיק</li><li>ייעוץ משפטי בנושאי עבודה</li><li>הדרכה בשכר וזכויות</li><li>הנחות בחינוך, בריאות ופנאי</li></ul><h4>כיצד לפנות</h4><ul><li>נציג מחוזי — בסניף שלך</li><li>www.morim.org.il</li></ul><h4>מתי לפנות</h4><p>כל מקרה של חשד לפגיעה בשכר, פיטורין לא מוצדקים, או הפרת הסכם.</p><div class="law-ref">📜 ארגון המורים בישראל | הסתדרות המורים</div>`},
-  {id:13,cat:'salary',badge:'cs',label:'💰 שכר',title:'תוספת כיתת אם (מחנך)',
+  {id:13,unverified:'סכומי התוספת הועברו מהמחשבון הישן, ועדיין לא נבדקו מול ההסכמים.',cat:'salary',badge:'cs',label:'💰 שכר',title:'תוספת כיתת אם (מחנך)',
    short:'מחנך כיתה: אופק חדש ₪820, עוז לתמורה ₪900 לחודש.',
    full:`<h4>גובה התוספת</h4><ul><li>אופק חדש: <strong>₪820/חודש</strong></li><li>עוז לתמורה: <strong>₪900/חודש</strong></li></ul><h4>תנאים</h4><ul><li>אחריות על כיתה ממוספרת ורשמית</li><li>כל שנת לימודים</li></ul><div class="law-ref">📜 הסכם אופק חדש סעיף 12 | עוז לתמורה סעיף 18</div>`},
   {id:14,cat:'pension',badge:'cp',label:'📈 פנסיה',title:'גיל פרישה ופנסיה תקציבית',
@@ -2633,7 +2638,7 @@ function renderRts(){
   RIGHTS.filter(r=>(activeCat==='all'||r.cat===activeCat)&&(!q||r.title.toLowerCase().includes(q)||r.short.toLowerCase().includes(q)))
   .forEach(r=>{
     const d=document.createElement('div');d.className='rcard2';
-    d.innerHTML=`<span class="rcbadge ${r.badge}">${r.label}</span><h3>${r.title}</h3><p>${r.short}</p><span class="rc-more">לפירוט ←</span>`;
+    d.innerHTML=`<div class="rc-tags"><span class="rcbadge ${r.badge}">${r.label}</span>${r.unverified?'<span class="rc-unv">לא אומת</span>':''}</div><h3>${r.title}</h3><p>${r.short}</p><span class="rc-more">לפירוט ←</span>`;
     d.onclick=()=>openMod(r);g.appendChild(d);
   });
 }
@@ -2641,7 +2646,7 @@ function fCat(c,el){activeCat=c;document.querySelectorAll('.cpill').forEach(p=>p
 function fRts(){renderRts();}
 function openMod(r){
   document.getElementById('modT').textContent=r.title;
-  document.getElementById('modB').innerHTML=`<span class="rcbadge ${r.badge}" style="margin-bottom:1rem;display:inline-block">${r.label}</span>${r.full}`;
+  document.getElementById('modB').innerHTML=`<span class="rcbadge ${r.badge}" style="margin-bottom:1rem;display:inline-block">${r.label}</span>${r.unverified?`<div class="unv-note"><b>לא אומת.</b> ${r.unverified}</div>`:''}${r.full}`;
   document.getElementById('movl').classList.add('op');
   document.body.style.overflow='hidden';
 }
