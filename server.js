@@ -8,6 +8,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import fs from 'fs';
+import { calcMonthly } from './server/engine/index.js';
+import { SALARY } from './server/engine/data.js';
 
 dotenv.config();
 
@@ -70,6 +72,20 @@ function auth(req, res, next) {
   try { req.user = jwt.verify(token, JWT_SECRET); next(); }
   catch { res.status(401).json({ error: 'פג תוקף החיבור' }); }
 }
+
+// ── CALCULATOR (מנוע החישוב בשרת; לא דורש התחברות) ──
+app.post('/api/calc', (req, res) => {
+  const b = req.body || {};
+  const years = Array.isArray(b.childrenBirthYears) ? b.childrenBirthYears.slice(0, 20) : [];
+  try {
+    res.json(calcMonthly({ ...b, childrenBirthYears: years }));
+  } catch (e) {
+    res.status(400).json({ error: 'לא ניתן לחשב עם הנתונים שנשלחו: ' + e.message });
+  }
+});
+
+// טבלאות השכר לפי ותק (לא מאומתות) לשימוש הצ'אט בדפדפן
+app.get('/api/salary-tables', (req, res) => res.json(SALARY));
 
 // ── AUTH ──
 app.post('/api/auth/register', async (req, res) => {

@@ -471,6 +471,23 @@ nav.sh{box-shadow:0 4px 40px rgba(0,0,0,.5)}
 .ded-r{display:flex;justify-content:space-between;align-items:center;
   padding:.45rem 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.8rem}
 .ded-r:last-child{border:none}
+.kids-list{display:flex;flex-direction:column;gap:.4rem;margin-bottom:.45rem}
+.kid-row{display:flex;gap:.4rem;align-items:center}
+.kid-row .fc{flex:1}
+.kid-rm{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:9px;
+  width:38px;height:38px;cursor:pointer;font-family:var(--font);flex-shrink:0;transition:all .2s}
+.kid-rm:hover{border-color:var(--red);color:var(--red)}
+.kid-add{background:var(--teal-glow);border:1px dashed rgba(0,200,232,.35);color:var(--teal);
+  border-radius:9px;padding:.5rem .8rem;width:100%;cursor:pointer;font-family:var(--font);
+  font-size:.78rem;font-weight:700;transition:all .2s}
+.kid-add:hover{background:rgba(0,200,232,.18)}
+.fhint{font-size:.66rem;color:var(--muted);margin-top:.35rem;line-height:1.5}
+.calc-warn{background:rgba(255,138,61,.07);border:1px solid rgba(255,138,61,.28);border-radius:11px;
+  padding:.8rem 1rem;margin-bottom:1.2rem;font-size:.78rem;line-height:1.6}
+.calc-warn .cw-t{color:var(--orange);font-weight:800;margin-bottom:.3rem}
+.calc-warn ul{margin:0;padding-inline-start:1.1rem;color:var(--white)}
+.calc-warn li{margin:.15rem 0}
+.rng-note{font-size:.66rem;color:var(--muted);font-weight:500}
 .ded-n{color:var(--muted)}
 .ded-v.minus{color:var(--red)}.ded-v.plus{color:var(--green)}
 .net-r{background:linear-gradient(135deg,var(--teal-glow),var(--gold-glow));
@@ -1148,12 +1165,13 @@ nav.sh{box-shadow:0 4px 40px rgba(0,0,0,.5)}
       </div>
       <div class="cpanel">
         <h3>📌 תוספות ומשתנים</h3>
-        <div class="fg"><label>נקודות זיכוי מס</label><div class="rng-wrap"><input type="range" class="rng" id="cpt" min="1" max="10" step=".5" value="2.25" oninput="document.getElementById('cptv').textContent=parseFloat(this.value).toFixed(1)"><span class="rval" id="cptv">2.3</span></div></div>
+        <div class="fg"><label>נקודות זיכוי נוספות (מעבר לבסיס ולילדים)</label><div class="rng-wrap"><input type="range" class="rng" id="cpt" min="0" max="5" step=".25" value="0" oninput="document.getElementById('cptv').textContent=parseFloat(this.value).toFixed(2)"><span class="rval" id="cptv">0.00</span></div><div class="fhint">נקודות הבסיס (לפי מין) ונקודות הילדים מחושבות לבד. כאן מוסיפים רק נקודות אחרות, למשל תואר, שירות צבאי או עלייה.</div></div>
         <div class="fg"><label>כיתת אם (מחנך)</label><select class="fc" id="chr2"><option value="0">לא</option><option value="1">כן</option></select></div>
         <div class="fg"><label>תפקיד נוסף</label><select class="fc" id="crole"><option value="0">אין</option><option value="mentor">מנטור</option><option value="coord">רכז מקצועי</option><option value="special_ed">רכז חינוך מיוחד</option></select></div>
         <div class="fg"><label>מסלול פנסיה</label><select class="fc" id="cpen"><option value="0.2083">20.83% (מלא)</option><option value="0.175">17.5% (חלקי)</option></select></div>
         <div class="fg"><label>מין</label><select class="fc" id="cgn"><option value="f">נקבה</option><option value="m">זכר</option></select></div>
-        <div class="fg"><label>ילדים</label><div class="rng-wrap"><input type="range" class="rng" id="ckids" min="0" max="8" value="2" oninput="document.getElementById('ckidsv').textContent=this.value"><span class="rval" id="ckidsv">2</span></div></div>
+        <div class="fg"><label>מקום העבודה</label><select class="fc" id="csole"><option value="1">מעסיק יחיד / עיקרי</option><option value="0">מעסיק נוסף (משני)</option></select></div>
+        <div class="fg"><label>שנות לידה של הילדים</label><div class="kids-list" id="ckids"></div><button type="button" class="kid-add" onclick="addKid()">+ הוספת ילד/ה</button><div class="fhint">נקודות הזיכוי לילדים תלויות בגיל בכל שנת מס. גיל שאין לו עדיין נתון מאומת יסומן "לא נבדק".</div></div>
         <button class="cbtn" onclick="calc()">⚡ חשב שכר מלא</button>
       </div>
       <div class="rpanel" id="rp"></div>
@@ -1223,21 +1241,6 @@ nav.sh{box-shadow:0 4px 40px rgba(0,0,0,.5)}
 /* ═══════════════════════════════════════
    DATA
 ═══════════════════════════════════════ */
-const ST={
-  ofek:{name:'אופק חדש',
-    sen:[{m:2,b:7800},{m:5,b:8400},{m:8,b:9100},{m:11,b:9700},{m:14,b:10400},
-         {m:17,b:11200},{m:20,b:12100},{m:25,b:13200},{m:30,b:14500},{m:99,b:16200}],
-    deg:{diploma:0,b:800,m:1600,d:2800},sub:72.5,hr:820,men:650,crd:1200,sp:900},
-  oz:{name:'עוז לתמורה',
-    sen:[{m:2,b:8200},{m:5,b:8900},{m:8,b:9600},{m:11,b:10300},{m:14,b:11100},
-         {m:17,b:12000},{m:20,b:13100},{m:25,b:14400},{m:30,b:15800},{m:99,b:17500}],
-    deg:{diploma:0,b:900,m:1800,d:3200},sub:85.0,hr:900,men:750,crd:1400,sp:1100},
-  old:{name:'חוזה ישן',
-    sen:[{m:2,b:6200},{m:5,b:6800},{m:8,b:7400},{m:11,b:8100},{m:14,b:8900},
-         {m:17,b:9700},{m:20,b:10800},{m:99,b:12000}],
-    deg:{diploma:0,b:600,m:1200,d:2200},sub:58.0,hr:680,men:480,crd:900,sp:720}
-};
-
 const RIGHTS=[
   {id:1,cat:'salary',badge:'cs',label:'💰 שכר',title:'שכר בסיס — אופק חדש',
    short:'שכר בסיס מינימלי לפי ותק — מ-₪7,800 עד ₪16,200 לחודש.',
@@ -1261,8 +1264,8 @@ const RIGHTS=[
    short:'1.5 יום מחלה לחודש — ללא תקרת צבירה. יום ראשון ללא תשלום.',
    full:`<h4>צבירה</h4><p>1.5 ימים לכל חודש עבודה מלא. <strong>אין תקרת צבירה.</strong></p><h4>תשלום</h4><ul><li>יום ראשון: <strong>0%</strong> (לפי חוק)</li><li>יום שני-שלישי: <strong>50%</strong></li><li>מיום רביעי: <strong>100%</strong></li></ul><h4>מחלה ממושכת</h4><p>מעל 90 יום — זכאות לביטוח לאומי.</p><div class="law-ref">📜 חוק דמי מחלה 1976</div>`},
   {id:8,cat:'tax',badge:'ct',label:'🏦 מס',title:'נקודות זיכוי מס',
-   short:'כל נקודה = ₪242.7/חודש חסכון. בדוק שאתה מנצל את כל הנקודות.',
-   full:`<h4>ערך נקודה (2025)</h4><p><strong>₪242.7 לחודש / ₪2,912 לשנה</strong></p><h4>נקודות בסיסיות</h4><ul><li>אשה: <strong>2.25 נקודות</strong></li><li>גבר: <strong>2.75 נקודות</strong></li></ul><h4>נקודות נוספות</h4><ul><li>ילד עד גיל 5: <strong>2 נקודות</strong></li><li>ילד גיל 6–17: <strong>1 נקודה</strong></li><li>עולה חדש: עד <strong>3 נקודות</strong></li><li>לאחר שירות לאומי/צבאי: <strong>½ נקודה</strong></li><li>נכות: לפי אחוז</li></ul><h4>כיצד לממש</h4><p>הגש טופס 101 מעודכן מדי שנה.</p><div class="law-ref">📜 פקודת מס הכנסה — סעיפים 34–36</div>`},
+   short:'כל נקודה = ₪242/חודש חסכון. בדוק שאתה מנצל את כל הנקודות.',
+   full:`<h4>ערך נקודה (2024–2026)</h4><p><strong>₪242 לחודש / ₪2,904 לשנה</strong></p><h4>נקודות בסיסיות</h4><ul><li>אשה: <strong>2.75 נקודות</strong></li><li>גבר: <strong>2.25 נקודות</strong></li></ul><h4>נקודות נוספות</h4><ul><li>ילד עד גיל 5: <strong>2 נקודות</strong></li><li>ילד גיל 6–17: <strong>1 נקודה</strong></li><li>עולה חדש: עד <strong>3 נקודות</strong></li><li>לאחר שירות לאומי/צבאי: <strong>½ נקודה</strong></li><li>נכות: לפי אחוז</li></ul><h4>כיצד לממש</h4><p>הגש טופס 101 מעודכן מדי שנה.</p><div class="law-ref">📜 פקודת מס הכנסה — סעיפים 34–36</div>`},
   {id:9,cat:'tax',badge:'ct',label:'🏦 מס',title:'החזר מס הכנסה',
    short:'ניתן לתבוע החזר עד 6 שנים אחורה. ממוצע ₪3,000–₪8,000.',
    full:`<h4>מתי מגיע החזר?</h4><ul><li>עבדת חלק מהשנה</li><li>הוצאות רפואיות מוכרות</li><li>תרומות לעמותות מוכרות</li><li>לימודים לתואר שני</li><li>מגורים בפריפריה (זיכוי יישוב)</li><li>לא עדכנת נקודות זיכוי</li></ul><h4>כיצד לתבוע</h4><p>הגש דוח שנתי או טופס בקשה להחזר. ניתן <strong>עד 6 שנים אחורה</strong>.</p><div class="law-ref">📜 פקודת מס הכנסה — סעיף 160</div>`},
@@ -1302,8 +1305,8 @@ const UPDATES=[
   {date:'ינואר 2024',title:'תוספת מחנך כיתה — עלייה של 8%',tags:['אופק חדש','כיתת אם'],
    body:'תוספת מחנך כיתה עודכנה ל-₪820 (אופק) ו-₪900 (עוז) — עלייה של 8% מ-2023.',
    impact:'₪60–₪65 נוספים לחודש למחנכי כיתה.'},
-  {date:'ספטמבר 2023',title:'ערך נקודת זיכוי מס 2024 — ₪242.7',tags:['מס הכנסה','כולם'],
-   body:'ערך נקודת זיכוי עודכן ל-₪242.7 לחודש (₪2,912 לשנה) לשנת המס 2024.',
+  {date:'ספטמבר 2023',title:'ערך נקודת זיכוי מס 2024 — ₪242',tags:['מס הכנסה','כולם'],
+   body:'ערך נקודת זיכוי עודכן ל-₪242 לחודש (₪2,904 לשנה) לשנת המס 2024, ונשאר כך גם ב-2025 וב-2026.',
    impact:'הגש טופס 101 מעודכן לוודא שכל הנקודות מחושבות.'},
   {date:'מרץ 2023',title:'פסיקה: הפרשת קרן השתלמות על תוספות',tags:['קרן השתלמות','כולם'],
    body:'בית הדין לעבודה פסק כי יש להפריש 7.5% גם על תוספות ותק ותואר.',
@@ -1447,7 +1450,7 @@ function initChat(){
     addBot(
       `שלום${name}! 👋 אני <strong>תלוש חכם</strong> — היועץ שלך לשכר וזכויות עובדי הוראה.<br><br>` +
       `ראיתי את הפרופיל שלך: <strong>${contractName}</strong>, <strong>${profile.seniority} שנות ותק</strong>${degName?', '+degName:''}.<br><br>` +
-      `לפי הנתונים האלה, שכר הבסיס שמגיע לך הוא בסביבות <strong>₪${calcExpectedBase(profile.contract, profile.seniority).toLocaleString()}</strong> לחודש.<br><br>` +
+      (calcExpectedBase(profile.contract, profile.seniority)!=null ? `לפי הנתונים האלה, שכר הבסיס שמגיע לך הוא בסביבות <strong>₪${calcExpectedBase(profile.contract, profile.seniority).toLocaleString()}</strong> לחודש (לפי טבלת שכר שעדיין לא אומתה מול משרד החינוך).<br><br>` : '') +
       `מה תרצה לבדוק היום?`,
       ['📄 העלה תלוש לניתוח','💰 בדוק את שכר הבסיס שלי','📈 בדוק הפרשות','⚠️ יש לי חשד לשגיאה']
     );
@@ -1463,17 +1466,13 @@ function initChat(){
   }
 }
 
+// טבלאות השכר לפי ותק מגיעות מהשרת (taloosh-knowledge/data/salary-tables.json, עדיין לא מאומתות)
+let SALARY_TABLES=null;
+fetch('/api/salary-tables').then(r=>r.ok?r.json():null).then(d=>{SALARY_TABLES=d;}).catch(()=>{});
 function calcExpectedBase(contract, seniority){
+  if(!SALARY_TABLES||!SALARY_TABLES.contracts) return null;
   const sen = parseInt(seniority) || 0;
-  const tables = {
-    ofek:[{m:2,b:7800},{m:5,b:8400},{m:8,b:9100},{m:11,b:9700},{m:14,b:10400},
-          {m:17,b:11200},{m:20,b:12100},{m:25,b:13200},{m:30,b:14500},{m:99,b:16200}],
-    oz:  [{m:2,b:8200},{m:5,b:8900},{m:8,b:9600},{m:11,b:10300},{m:14,b:11100},
-          {m:17,b:12000},{m:20,b:13100},{m:25,b:14400},{m:30,b:15800},{m:99,b:17500}],
-    old: [{m:2,b:6200},{m:5,b:6800},{m:8,b:7400},{m:11,b:8100},{m:14,b:8900},
-          {m:17,b:9700},{m:20,b:10800},{m:99,b:12000}]
-  };
-  const t = tables[contract] || tables.ofek;
+  const t = (SALARY_TABLES.contracts[contract] || SALARY_TABLES.contracts.ofek).sen;
   return (t.find(r => sen <= r.m) || t[t.length-1]).b;
 }
 
@@ -1638,8 +1637,8 @@ ${ctxStr}
 פיצויים: 6% (חלק מהפנסיה)
 
 **מס הכנסה:**
-נקודת זיכוי: ₪242.7/חודש
-אשה: 2.25 נקודות בסיס | גבר: 2.75 נקודות
+נקודת זיכוי: ₪242/חודש (2024–2026)
+אשה: 2.75 נקודות בסיס | גבר: 2.25 נקודות
 ילד עד 5: +2 נקודות | ילד 6-17: +1 נקודה
 
 ═══════════════════════════════════
@@ -1711,72 +1710,96 @@ function loadHistory(type){
 /* ═══════════════════════════════════════
    CALCULATOR
 ═══════════════════════════════════════ */
-function calc(){
-  const contract=document.getElementById('cc').value;
-  const sen=parseInt(document.getElementById('csen').value);
-  const deg=document.getElementById('cdeg').value;
-  const hrs=parseInt(document.getElementById('chr').value);
-  const extra=parseInt(document.getElementById('cex').value);
-  const hr=parseInt(document.getElementById('chr2').value);
-  const role=document.getElementById('crole').value;
-  const pts=parseFloat(document.getElementById('cpt').value);
-  const kids=parseInt(document.getElementById('ckids').value);
-  const gn=document.getElementById('cgn').value;
-  const penRate=parseFloat(document.getElementById('cpen').value);
-  const tbl=ST[contract];
-  const row=tbl.sen.find(r=>sen<=r.m)||tbl.sen[tbl.sen.length-1];
-  const base=row.b;
-  const degB=tbl.deg[deg]||0;
-  const hrB=hr*tbl.hr;
-  const roleB=role==='mentor'?tbl.men:role==='coord'?tbl.crd:role==='special_ed'?tbl.sp:0;
-  const extraP=extra*tbl.sub*4.33;
-  const gross=base+degB+hrB+roleB+extraP;
-  const penEmp=Math.round(gross*.06);
-  const penEr=Math.round(gross*penRate);
-  const trEmp=Math.round(gross*.025);
-  const trEr=Math.round(gross*.075);
-  const taxPts=pts+(gn==='f'?2.25:2.75)+(kids*.85);
-  const taxCredit=Math.round(taxPts*242.7);
-  let taxable=gross-penEmp,tax=0;
-  const br=[{u:7010,r:.1},{u:10060,r:.14},{u:16150,r:.2},{u:20950,r:.31},{u:42110,r:.35},{u:55270,r:.47},{u:Infinity,r:.5}];
-  let prev=0;
-  for(const b of br){if(taxable<=prev)break;tax+=(Math.min(taxable,b.u)-prev)*b.r;prev=b.u;}
-  tax=Math.max(0,Math.round(tax-taxCredit));
-  const nl=Math.round(Math.min(gross,46390)*.035+(Math.max(0,gross-46390)*.07));
-  const hi=Math.round(gross*.031);
-  const totalDed=penEmp+trEmp+tax+nl+hi;
-  const net=gross-totalDed;
+function addKid(year){
+  const list=document.getElementById('ckids');
+  const row=document.createElement('div');row.className='kid-row';
+  const maxY=new Date().getFullYear();
+  row.innerHTML=`<input type="number" class="fc kid-y" min="1990" max="${maxY}" step="1" placeholder="שנת לידה, למשל ${maxY-6}" aria-label="שנת לידה של ילד/ה"${year?` value="${year}"`:''}><button type="button" class="kid-rm" aria-label="הסרת ילד/ה" onclick="this.parentElement.remove()">✕</button>`;
+  list.appendChild(row);
+  if(!year) row.querySelector('input').focus();
+}
+
+// כל החישוב (מס, נקודות זיכוי, ביטוח לאומי) נעשה בשרת במנוע server/engine. הדפדפן רק מציג.
+async function calc(){
+  const val=id=>document.getElementById(id).value;
+  const contract=val('cc');
+  const sen=parseInt(val('csen'));
+  const deg=val('cdeg');
+  const extra=parseInt(val('cex'));
+  const hr=parseInt(val('chr2'));
+  const role=val('crole');
+  const penRate=parseFloat(val('cpen'));
+  const kidInputs=[...document.querySelectorAll('#ckids .kid-y')];
+  const maxY=new Date().getFullYear();
+  const badKid=kidInputs.find(i=>i.value!==''&&!(Number.isInteger(+i.value)&&+i.value>=1990&&+i.value<=maxY));
+  if(badKid){toast(`שנת לידה צריכה להיות בין 1990 ל-${maxY}`,'terr');badKid.focus();return;}
+  const body={
+    contract, seniority:sen, degree:deg, homeroom:hr, role, extraHours:extra,
+    pensionEmployerRate:penRate,
+    gender: val('cgn')==='m'?'male':'female',
+    childrenBirthYears: kidInputs.filter(i=>i.value!=='').map(i=>+i.value),
+    extraPoints: parseFloat(val('cpt'))||0,
+    soleEmployer: val('csole')==='1'
+  };
+  const btn=document.querySelector('#pg-calc .cbtn');
+  btn.disabled=true;
+  let r;
+  try{
+    const res=await fetch('/api/calc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    r=await res.json();
+    if(!res.ok) throw new Error(r.error||'שגיאה בחישוב');
+  }catch(e){
+    toast(e.message||'שגיאה בחישוב','terr');
+    return;
+  }finally{btn.disabled=false;}
+
+  const R=v=>Math.round(v);
+  const fmt=v=>'₪'+R(v).toLocaleString();
+  const rng=(lo,hi)=>R(lo)===R(hi)?fmt(lo):`${fmt(lo)} – ${fmt(hi)}`;
+  const d=r.deductions, s=r.salary;
+  const taxLo=d.tax.low, taxHi=d.tax.high;
+  const fixedDed=d.pensionEmployee+d.trainingFundEmployee+d.ni+d.health;
+  const dedLo=fixedDed+taxLo, dedHi=fixedDed+taxHi;
+  const isRange=R(r.net.low)!==R(r.net.high);
   const rp=document.getElementById('rp');rp.style.display='block';
   const bw=(v,mx)=>Math.round((v/mx)*100)+'%';
+  const mid=(a,b)=>(a+b)/2;
   const dN={diploma:'דיפלומה',b:'תואר ראשון',m:'תואר שני',d:'דוקטורט'};
+  const roleN={mentor:'מנטור',coord:'רכז מקצועי',special_ed:'רכז חינוך מיוחד'};
+  const roleTxt=[hr?'כיתת אם':'',roleN[role]||''].filter(Boolean).join(' + ')||'אין';
+  const cp=r.creditPoints;
+  const warnHtml=r.warnings&&r.warnings.length?`
+    <div class="calc-warn"><div class="cw-t">⚠️ לתשומת לבך</div><ul>${r.warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:'';
   rp.innerHTML=`
     <div class="rp-head">
-      <h3>📊 תחשיב שכר מלא — ${tbl.name}</h3>
-      <div class="net-badge"><div class="nb-val">₪${net.toLocaleString()}</div><div class="nb-lbl">נטו לחודש</div></div>
+      <h3>📊 תחשיב שכר מלא — ${esc(r.contractName)} (שנת מס ${r.year})</h3>
+      <div class="net-badge"><div class="nb-val"${isRange?' style="font-size:1.35rem"':''}>${rng(r.net.low,r.net.high)}</div><div class="nb-lbl">נטו לחודש${isRange?' (טווח)':''}</div></div>
     </div>
+    ${warnHtml}
     <div class="bg">
-      <div class="bi"><div class="bilbl">שכר בסיס</div><div class="bival">₪${base.toLocaleString()}</div><div class="bisub">ותק ${sen} שנים</div></div>
-      <div class="bi"><div class="bilbl">תוספת תואר</div><div class="bival ok">+₪${degB.toLocaleString()}</div><div class="bisub">${dN[deg]}</div></div>
-      <div class="bi"><div class="bilbl">שעות מילוי מקום</div><div class="bival ok">+₪${Math.round(extraP).toLocaleString()}</div><div class="bisub">${extra} שע × ₪${tbl.sub}</div></div>
-      <div class="bi"><div class="bilbl">תוספות תפקיד</div><div class="bival ok">+₪${(hrB+roleB).toLocaleString()}</div><div class="bisub">${hr?'כיתת אם':''}${role&&role!=='0'?' + '+role:''||'אין'}</div></div>
-      <div class="bi"><div class="bilbl">ברוטו כולל</div><div class="bival inf">₪${Math.round(gross).toLocaleString()}</div><div class="bisub">לפני ניכויים</div></div>
+      <div class="bi"><div class="bilbl">שכר בסיס</div><div class="bival">${fmt(s.base)}</div><div class="bisub">ותק ${sen} שנים</div></div>
+      <div class="bi"><div class="bilbl">תוספת תואר</div><div class="bival ok">+${fmt(s.degB)}</div><div class="bisub">${dN[deg]}</div></div>
+      <div class="bi"><div class="bilbl">שעות מילוי מקום</div><div class="bival ok">+${fmt(s.extraP)}</div><div class="bisub">${extra} שע × ₪${s.sub}</div></div>
+      <div class="bi"><div class="bilbl">תוספות תפקיד</div><div class="bival ok">+${fmt(s.hrB+s.roleB)}</div><div class="bisub">${roleTxt}</div></div>
+      <div class="bi"><div class="bilbl">ברוטו כולל</div><div class="bival inf">${fmt(r.gross)}</div><div class="bisub">לפני ניכויים</div></div>
+      <div class="bi"><div class="bilbl">נקודות זיכוי</div><div class="bival inf">${cp.total.toLocaleString()}</div><div class="bisub">בסיס וילדים ${cp.fromProfile.toLocaleString()}${cp.extra?` + נוספות ${cp.extra.toLocaleString()}`:''}</div></div>
     </div>
     <div style="margin-bottom:1.2rem">
-      ${[['ניכויים סה"כ',totalDed,gross,'var(--red)'],['פנסיה עובד 6%',penEmp,gross,'var(--orange)'],['מס הכנסה',tax,gross,'var(--red)'],['בטל + בריאות',nl+hi,gross,'rgba(255,138,61,.7)']].map(([l,v,mx,c])=>`
-      <div class="cbar-item"><div class="cb-head"><span>${l}</span><span style="color:var(--red)">₪${v.toLocaleString()}</span></div>
-      <div class="cb-track"><div class="cb-fill" style="background:${c};width:0%" data-w="${bw(v,mx)}"></div></div></div>`).join('')}
+      ${[['ניכויים סה"כ',rng(dedLo,dedHi),mid(dedLo,dedHi),'var(--red)'],['פנסיה עובד 6%',fmt(d.pensionEmployee),d.pensionEmployee,'var(--orange)'],['מס הכנסה',rng(taxLo,taxHi),mid(taxLo,taxHi),'var(--red)'],['בטל + בריאות',fmt(d.ni+d.health),d.ni+d.health,'rgba(255,138,61,.7)']].map(([l,txt,v,c])=>`
+      <div class="cbar-item"><div class="cb-head"><span>${l}</span><span style="color:var(--red)">${txt}</span></div>
+      <div class="cb-track"><div class="cb-fill" style="background:${c};width:0%" data-w="${bw(v,r.gross)}"></div></div></div>`).join('')}
     </div>
-    <div class="ded-r"><span class="ded-n">ניכוי פנסיה (6%)</span><span class="ded-v minus">−₪${penEmp.toLocaleString()}</span></div>
-    <div class="ded-r"><span class="ded-n">ניכוי קרן השתלמות (2.5%)</span><span class="ded-v minus">−₪${trEmp.toLocaleString()}</span></div>
-    <div class="ded-r"><span class="ded-n">מס הכנסה</span><span class="ded-v minus">−₪${tax.toLocaleString()}</span></div>
-    <div class="ded-r"><span class="ded-n">ביטוח לאומי</span><span class="ded-v minus">−₪${nl.toLocaleString()}</span></div>
-    <div class="ded-r"><span class="ded-n">ביטוח בריאות</span><span class="ded-v minus">−₪${hi.toLocaleString()}</span></div>
-    <div class="net-r"><span class="nr-lbl">🏦 שכר נטו לתשלום</span><span class="nr-val">₪${net.toLocaleString()}</span></div>
+    <div class="ded-r"><span class="ded-n">ניכוי פנסיה (6%)</span><span class="ded-v minus">−${fmt(d.pensionEmployee)}</span></div>
+    <div class="ded-r"><span class="ded-n">ניכוי קרן השתלמות (2.5%)</span><span class="ded-v minus">−${fmt(d.trainingFundEmployee)}</span></div>
+    <div class="ded-r"><span class="ded-n">מס הכנסה <span class="rng-note">(טווח לפי זיכוי הפנסיה)</span></span><span class="ded-v minus">−${rng(taxLo,taxHi)}</span></div>
+    <div class="ded-r"><span class="ded-n">ביטוח לאומי${body.soleEmployer?'':' <span class="rng-note">(מעסיק משני)</span>'}</span><span class="ded-v minus">−${fmt(d.ni)}</span></div>
+    <div class="ded-r"><span class="ded-n">ביטוח בריאות</span><span class="ded-v minus">−${fmt(d.health)}</span></div>
+    <div class="net-r"><span class="nr-lbl">🏦 שכר נטו לתשלום</span><span class="nr-val"${isRange?' style="font-size:1.15rem"':''}>${rng(r.net.low,r.net.high)}</span></div>
     <div style="margin-top:1.1rem;padding-top:1.1rem;border-top:1px solid var(--border)">
       <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.7rem">הפרשות מעסיק (נוספות לעלות)</div>
-      <div class="ded-r"><span class="ded-n">פנסיה מעסיק (${Math.round(penRate*100)}%)</span><span class="ded-v plus">₪${penEr.toLocaleString()}</span></div>
-      <div class="ded-r"><span class="ded-n">קרן השתלמות מעסיק (7.5%)</span><span class="ded-v plus">₪${trEr.toLocaleString()}</span></div>
-      <div class="ded-r"><span class="ded-n" style="font-weight:700">עלות מעסיק כוללת</span><span class="ded-v plus" style="font-size:.95rem;font-weight:800">₪${(gross+penEr+trEr).toLocaleString()}</span></div>
+      <div class="ded-r"><span class="ded-n">פנסיה מעסיק (${Math.round(r.employer.pensionRate*10000)/100}%)</span><span class="ded-v plus">${fmt(r.employer.pension)}</span></div>
+      <div class="ded-r"><span class="ded-n">קרן השתלמות מעסיק (7.5%)</span><span class="ded-v plus">${fmt(r.employer.trainingFund)}</span></div>
+      <div class="ded-r"><span class="ded-n" style="font-weight:700">עלות מעסיק כוללת</span><span class="ded-v plus" style="font-size:.95rem;font-weight:800">${fmt(r.employer.totalCost)}</span></div>
     </div>
     <div style="margin-top:1.1rem;display:flex;gap:.6rem;flex-wrap:wrap">
       <button onclick="go('chat');setTimeout(()=>{document.getElementById('ci').value='חישבתי שכר — עזור לי לבדוק אם זה נכון';send()},400)"
