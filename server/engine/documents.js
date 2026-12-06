@@ -1,6 +1,7 @@
 // מסמכי חובה לכל מטרת בדיקה, ומה קורה כשמסמך חסר.
 // הכלל: בדיקה רצה רק עם המסמכים שלה. מסמך שהמשתמש סימן "אין לי את זה" מבטל את הכללים שתלויים בו,
 // ומכתב יוצא רק על ממצא שכל מסמכי החובה שלו הועלו וכל הערכים שהוא נשען עליהם נקראו בביטחון.
+import { pensionCreditVerified } from './liability.js';
 
 export const GOALS = { seniority: 'ותק', tax: 'מס ותיאום מס', refund: 'החזר לשנים קודמות', monthly: 'תלוש חודשי' };
 export const DOC_KINDS = ['payslip', 'payslip_previous', 'employment_details', 'coordination_letter', 'form_106'];
@@ -181,6 +182,14 @@ export function letterCheck(c, f) {
     }
     const gap = items.filter(i => i.status === 'missing' || i.status === 'unavailable');
     if (gap.length) return { ok: false, reason: `מכתב יהיה זמין אחרי שיועלה: ${gap.map(i => i.label).join(', ')}` };
+  }
+  // סכום מס שתלוי בזיכוי הפנסיה: בלי ההפקדות לפנסיה, או כשיצא מספר אחד במקום טווח, אין מכתב לרשות המסים
+  if (['R04', 'R05', 'R06'].includes(f.rule)) {
+    const missing = f.data?.pension_missing || [];
+    if (missing.length) return { ok: false, reason: `מכתב לא זמין: החישוב לא כולל זיכוי פנסיה של ${missing.join(', ')}, כי ההפקדות לפנסיה לא נקראו מהתלוש. אפשר להשלים אותן בשלב האישור.` };
+    const a = f.amount;
+    if (a && !pensionCreditVerified() && Math.round(a.low) === Math.round(a.high) && a.high > 0)
+      return { ok: false, reason: 'מכתב לא זמין: הסכום יצא מספר אחד, אבל הוא תלוי בתקרת זיכוי הפנסיה שעדיין לא אומתה, ולכן היה צריך לצאת טווח. כנראה ההפקדות לפנסיה לא נקראו נכון.' };
   }
   for (const s of slipsFor(c, f)) {
     const bad = (RULE_FIELDS[f.rule] || []).find(x => lowIn(s.low_conf, x) || s.suspect?.[x]);
