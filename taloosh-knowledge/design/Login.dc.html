@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>תלוש חכם – כניסה והרשמה</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;600;700&display=swap">
+<style>
+body{margin:0;background:#F5F2EC}
+a{color:#1F6F66}a:hover{color:#164F49}
+.up{animation:up .8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.fl{animation:fl 10s ease-in-out infinite}.fl2{animation:fl 12s ease-in-out -4s infinite}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.in{transition:border-color .25s,box-shadow .25s}.in:focus{outline:none;border-color:#1F6F66;box-shadow:0 0 0 4px rgba(31,111,102,.14)}
+.btn{transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}.btn:hover{transform:translateY(-2px);box-shadow:0 14px 28px -14px rgba(31,111,102,.7)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="font-family: Heebo, system-ui, sans-serif; color: #1D2330; background: #F5F2EC; min-height: 100vh; display: flex; flex-wrap: wrap">
+
+<section style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; padding: 32px 40px 56px; box-sizing: border-box">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1D2330">
+<span style="width: 34px; height: 34px; border-radius: 10px; background: #1F6F66; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5F2EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>
+</span>
+<span style="font-family: Rubik, sans-serif; font-weight: 600; font-size: 19px">תלוש חכם</span>
+</a>
+<div style="display: flex; align-items: center; gap: 8px">
+<label for="lang" style="font-size: 14px; color: #6B7280">שפה</label>
+<select id="lang" style="font-family: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border-radius: 12px; border: 1px solid #E0DBD0; background: #FFFFFF; color: #1D2330">
+<option>עברית</option><option>العربية</option><option>Русский</option><option>English</option><option>Français</option><option>አማርኛ</option>
+</select>
+</div>
+</div>
+
+<div class="up" style="margin: auto; width: 100%; max-width: 420px; padding-top: 48px">
+<h1 style="margin: 0; font-family: Rubik, sans-serif; font-weight: 600; font-size: 38px; letter-spacing: -0.02em">{{ heading }}</h1>
+<p style="margin: 12px 0 0; font-size: 17px; line-height: 1.7; color: #4A5160">{{ sub }}</p>
+
+<div role="tablist" aria-label="כניסה או הרשמה" style="margin-top: 32px; display: flex; background: #ECE8E0; border-radius: 14px; padding: 4px; gap: 4px">
+<button type="button" role="tab" aria-selected="{{ isLogin }}" onClick="{{ toLogin }}" style="{{ loginTab }}">כניסה</button>
+<button type="button" role="tab" aria-selected="{{ isSignup }}" onClick="{{ toSignup }}" style="{{ signupTab }}">הרשמה</button>
+</div>
+
+<form style="margin-top: 28px; display: flex; flex-direction: column; gap: 18px">
+<sc-if value="{{ isSignup }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="name" style="font-size: 15px; font-weight: 500">שם פרטי</label>
+<input id="name" class="in" autocomplete="given-name" style="font-family: inherit; font-size: 17px; padding: 14px 16px; min-height: 48px; border-radius: 14px; border: 1px solid #E0DBD0; background: #FFFFFF; color: #1D2330; box-sizing: border-box">
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="email" style="font-size: 15px; font-weight: 500">אימייל</label>
+<input id="email" type="email" class="in" autocomplete="email" dir="ltr" style="font-family: inherit; font-size: 17px; padding: 14px 16px; min-height: 48px; border-radius: 14px; border: 1px solid #E0DBD0; background: #FFFFFF; color: #1D2330; box-sizing: border-box; text-align: right">
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><label for="pw" style="font-size: 15px; font-weight: 500">סיסמה</label><sc-if value="{{ isLogin }}" hint-placeholder-val="{{ true }}"><a href="#" style="font-size: 14px">שכחתי סיסמה</a></sc-if></div>
+<input id="pw" type="password" class="in" autocomplete="current-password" style="font-family: inherit; font-size: 17px; padding: 14px 16px; min-height: 48px; border-radius: 14px; border: 1px solid #E0DBD0; background: #FFFFFF; color: #1D2330; box-sizing: border-box">
+</div>
+<a class="btn" href="Profile.dc.html" style="margin-top: 8px; display: flex; align-items: center; justify-content: center; background: #1F6F66; color: #FFFFFF; text-decoration: none; font-size: 18px; font-weight: 500; padding: 16px 24px; border-radius: 16px; min-height: 48px">{{ cta }}</a>
+</form>
+<p style="margin: 24px 0 0; font-size: 14px; line-height: 1.6; color: #6B7280">בלי פרסומות ובלי העברת מידע לאף גורם. אפשר למחוק את החשבון בכל רגע.</p>
+</div>
+</section>
+
+<aside style="flex: 1 1 480px; min-width: 0; min-height: 640px; background: #1D2330; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 64px 40px; box-sizing: border-box" aria-hidden="true">
+<div style="position: absolute; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(circle, rgba(31,111,102,.45), rgba(31,111,102,0) 70%); top: -120px; left: -120px"></div>
+<div style="position: absolute; width: 380px; height: 380px; border-radius: 50%; background: radial-gradient(circle, rgba(224,160,74,.22), rgba(224,160,74,0) 70%); bottom: -100px; right: -60px"></div>
+<div style="position: relative; perspective: 1400px; width: 360px; height: 420px">
+<div style="position: absolute; inset: 0; transform: rotateY(14deg) rotateX(10deg); transform-style: preserve-3d">
+<div class="fl2" style="position: absolute; top: 40px; right: 30px; width: 300px; height: 340px; border-radius: 22px; background: #2A3241; transform: translateZ(-60px)"></div>
+<div class="fl" style="position: absolute; top: 0; right: 0; width: 320px; height: 360px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 50px 80px -40px rgba(0,0,0,.6); padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+<div style="font-family: Rubik, sans-serif; font-weight: 600; font-size: 17px; color: #1D2330">הבדיקה האחרונה שלכם</div>
+<div style="height: 1px; background: #EEEAE2"></div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: #4A5160"><span style="width: 10px; height: 10px; border-radius: 50%; background: #C2410C"></span>תיאום מס לא מתאים</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: #4A5160"><span style="width: 10px; height: 10px; border-radius: 50%; background: #C2410C"></span>ותק לא עודכן</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: #4A5160"><span style="width: 10px; height: 10px; border-radius: 50%; background: #D99A3E"></span>החזרי מס לשנים קודמות</div>
+<div style="margin-top: auto; background: #F5F2EC; border-radius: 16px; padding: 16px 18px">
+<div style="font-size: 13px; color: #6B7280">אפשר לקבל בחזרה, בערך</div>
+<div style="margin-top: 4px; font-family: Rubik, sans-serif; font-weight: 600; font-size: 26px; color: #1D2330">8,600 עד 11,800 ₪</div>
+</div>
+</div>
+<div class="fl" style="position: absolute; bottom: 30px; left: -30px; transform: translateZ(60px); background: #E0A04A; color: #1D2330; border-radius: 16px; padding: 14px 18px; font-size: 15px; font-weight: 500; box-shadow: 0 24px 40px -20px rgba(0,0,0,.6)">3 מכתבים מוכנים</div>
+</div>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mode: 'login' }; }
+  renderVals() {
+    const login = this.state.mode === 'login';
+    const tab = (on) => 'font-family: inherit; flex: 1; font-size: 16px; padding: 12px; min-height: 44px; border: 0; border-radius: 11px; cursor: pointer; ' + (on ? 'background: #FFFFFF; color: #1D2330; font-weight: 500; box-shadow: 0 2px 8px -2px rgba(29,35,48,.18);' : 'background: transparent; color: #4A5160;');
+    return {
+      isLogin: login, isSignup: !login,
+      toLogin: () => this.setState({ mode: 'login' }),
+      toSignup: () => this.setState({ mode: 'signup' }),
+      loginTab: tab(login), signupTab: tab(!login),
+      heading: login ? 'שמחים שחזרתם' : 'פותחים חשבון',
+      sub: login ? 'הבדיקות והמכתבים שלכם מחכים באזור האישי.' : 'החשבון שומר את הבדיקות והמכתבים, ומזכיר לכם מתי לבדוק שוב.',
+      cta: login ? 'כניסה' : 'יצירת חשבון'
+    };
+  }
+}
+</script>
+</body>
+</html>

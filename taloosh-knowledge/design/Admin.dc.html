@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>תלוש חכם – לוח בקרה</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;600;700&display=swap">
+<style>
+body{margin:0;background:#F5F2EC}
+a{color:#1F6F66}a:hover{color:#164F49}
+.up{animation:up .8s cubic-bezier(.2,.7,.2,1) both}.d1{animation-delay:.1s}.d2{animation-delay:.2s}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.grow{animation:gr 1.1s cubic-bezier(.2,.7,.2,1) both;transform-origin:bottom}
+@keyframes gr{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.wid{animation:wd 1.1s cubic-bezier(.2,.7,.2,1) both;transform-origin:right}
+@keyframes wd{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.tile{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}.tile:hover{transform:translateY(-3px);box-shadow:0 22px 40px -30px rgba(29,35,48,.4)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="font-family: Heebo, system-ui, sans-serif; color: #1D2330; background: #F5F2EC; min-height: 100vh">
+
+<header style="background: #1D2330; color: #F5F2EC">
+<div style="max-width: 1200px; margin: 0 auto; padding: 18px 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 34px; height: 34px; border-radius: 10px; background: #1F6F66; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5F2EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>
+</span>
+<span style="font-family: Rubik, sans-serif; font-weight: 600; font-size: 19px">תלוש חכם · ניהול</span>
+</div>
+<div role="tablist" aria-label="טווח זמן" style="display: flex; gap: 4px; background: rgba(255,255,255,.08); padding: 4px; border-radius: 12px">
+<sc-for list="{{ ranges }}" as="r" hint-placeholder-count="3">
+<button type="button" role="tab" aria-selected="{{ r.on }}" onClick="{{ r.pick }}" style="{{ r.style }}">{{ r.label }}</button>
+</sc-for>
+</div>
+</div>
+</header>
+
+<main style="max-width: 1200px; margin: 0 auto; padding: 48px 32px 96px">
+<div class="up" style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div>
+<h1 style="margin: 0; font-family: Rubik, sans-serif; font-weight: 600; font-size: 36px; letter-spacing: -0.02em">האם האתר תפס?</h1>
+<p style="margin: 10px 0 0; font-size: 17px; color: #4A5160">שני המדדים העיקריים: כמה מגיעים עד מכתב, וכמה חוזרים בחודש הבא.</p>
+</div>
+<span style="font-size: 13px; color: #8A4B0C; background: #FBF1E1; padding: 8px 14px; border-radius: 999px">נתוני דוגמה לעיצוב בלבד</span>
+</div>
+
+<section class="up d1" style="margin-top: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px">
+<div class="tile" style="background: #FFFFFF; border-radius: 22px; padding: 24px">
+<div style="font-size: 14px; color: #6B7280">משתמשים פעילים</div>
+<div style="margin-top: 8px; font-family: Rubik, sans-serif; font-weight: 600; font-size: 38px; letter-spacing: -0.02em">412</div>
+<div style="margin-top: 6px; font-size: 14px; color: #1F6F66">+18% מהתקופה הקודמת</div>
+</div>
+<div class="tile" style="background: #FFFFFF; border-radius: 22px; padding: 24px">
+<div style="font-size: 14px; color: #6B7280">הרשמות חדשות</div>
+<div style="margin-top: 8px; font-family: Rubik, sans-serif; font-weight: 600; font-size: 38px; letter-spacing: -0.02em">96</div>
+<div style="margin-top: 6px; font-size: 14px; color: #6B7280">61% מהפניות</div>
+</div>
+<div class="tile" style="background: #FFFFFF; border-radius: 22px; padding: 24px; box-shadow: inset 0 0 0 2px rgba(31,111,102,.25)">
+<div style="font-size: 14px; color: #6B7280">מגיעים עד מכתב</div>
+<div style="margin-top: 8px; font-family: Rubik, sans-serif; font-weight: 600; font-size: 38px; letter-spacing: -0.02em">34%</div>
+<div style="margin-top: 6px; font-size: 14px; color: #1F6F66">מעל היעד (30%)</div>
+</div>
+<div class="tile" style="background: #FFFFFF; border-radius: 22px; padding: 24px; box-shadow: inset 0 0 0 2px rgba(194,65,12,.25)">
+<div style="font-size: 14px; color: #6B7280">חוזרים אחרי 30 יום</div>
+<div style="margin-top: 8px; font-family: Rubik, sans-serif; font-weight: 600; font-size: 38px; letter-spacing: -0.02em">21%</div>
+<div style="margin-top: 6px; font-size: 14px; color: #B42318">מתחת ליעד (25%)</div>
+</div>
+</section>
+
+<div class="up d2" style="margin-top: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
+
+<section style="flex: 3 1 560px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 30px">
+<h2 style="margin: 0; font-family: Rubik, sans-serif; font-weight: 600; font-size: 20px">הרשמות לפי שבוע</h2>
+<div role="img" aria-label="הרשמות לפי שבוע, 8 שבועות אחרונים: 22, 28, 31, 38, 45, 52, 70, 96" style="margin-top: 26px; height: 220px; display: flex; align-items: flex-end; gap: 14px; border-bottom: 1px solid #ECE8E0; padding-bottom: 2px">
+<sc-for list="{{ weeks }}" as="w" hint-placeholder-count="8">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end">
+<span style="font-size: 13px; color: #4A5160">{{ w.v }}</span>
+<div class="grow" style="{{ w.style }}"></div>
+</div>
+</sc-for>
+</div>
+<div style="margin-top: 10px; display: flex; gap: 14px; font-size: 12px; color: #6B7280">
+<sc-for list="{{ weeks }}" as="w" hint-placeholder-count="8"><span style="flex: 1; text-align: center">{{ w.label }}</span></sc-for>
+</div>
+</section>
+
+<section style="flex: 2 1 340px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 30px">
+<h2 style="margin: 0; font-family: Rubik, sans-serif; font-weight: 600; font-size: 20px">משפך</h2>
+<div style="margin-top: 22px; display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{ funnel }}" as="f" hint-placeholder-count="5">
+<div>
+<div style="display: flex; justify-content: space-between; font-size: 15px"><span>{{ f.label }}</span><span style="color: #4A5160">{{ f.pct }}</span></div>
+<div style="margin-top: 7px; height: 12px; border-radius: 999px; background: #F2EFE8; overflow: hidden"><div class="wid" style="{{ f.style }}"></div></div>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+
+<div style="margin-top: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
+<section style="flex: 1 1 460px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 30px">
+<h2 style="margin: 0; font-family: Rubik, sans-serif; font-weight: 600; font-size: 20px">הממצאים הנפוצים</h2>
+<p style="margin: 6px 0 0; font-size: 14px; color: #6B7280">באיזה אחוז מהבדיקות הופיע כל ממצא</p>
+<div style="margin-top: 20px; display: flex; flex-direction: column; gap: 14px">
+<sc-for list="{{ findings }}" as="f" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="width: 44px; font-size: 13px; color: #6B7280; flex: none">{{ f.code }}</span>
+<span style="width: 170px; font-size: 15px; flex: none">{{ f.label }}</span>
+<span style="flex: 1; height: 10px; border-radius: 999px; background: #F2EFE8; overflow: hidden"><span class="wid" style="{{ f.style }}"></span></span>
+<span style="width: 44px; text-align: left; font-size: 14px; color: #4A5160; flex: none">{{ f.pct }}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="flex: 1 1 340px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px">
+<div class="tile" style="background: #FFFFFF; border-radius: 22px; padding: 22px"><div style="font-size: 14px; color: #6B7280">מכתבים שהופקו</div><div style="margin-top: 6px; font-family: Rubik, sans-serif; font-weight: 600; font-size: 30px">287</div></div>
+<div class="tile" style="background: #FFFFFF; border-radius: 22px; padding: 22px"><div style="font-size: 14px; color: #6B7280">דיווחו "תוקן"</div><div style="margin-top: 6px; font-family: Rubik, sans-serif; font-weight: 600; font-size: 30px">64</div></div>
+<div class="tile" style="background: #FFFFFF; border-radius: 22px; padding: 22px"><div style="font-size: 14px; color: #6B7280">ניתוחים שנכשלו</div><div style="margin-top: 6px; font-family: Rubik, sans-serif; font-weight: 600; font-size: 30px">3.1%</div></div>
+<div class="tile" style="background: #FFFFFF; border-radius: 22px; padding: 22px"><div style="font-size: 14px; color: #6B7280">זמן ניתוח ממוצע</div><div style="margin-top: 6px; font-family: Rubik, sans-serif; font-weight: 600; font-size: 30px">38 שנ׳</div></div>
+<div class="tile" style="background: #FFFFFF; border-radius: 22px; padding: 22px; grid-column: span 2">
+<div style="font-size: 14px; color: #6B7280">לפי רפורמה</div>
+<div style="margin-top: 12px; display: flex; height: 14px; border-radius: 999px; overflow: hidden"><span style="width: 46%; background: #1F6F66"></span><span style="width: 41%; background: #E0A04A"></span><span style="width: 13%; background: #D9D4CA"></span></div>
+<div style="margin-top: 10px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: #4A5160"><span>אופק חדש 46%</span><span>עוז לתמורה 41%</span><span>אחר 13%</span></div>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1650}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { range: 30 }; }
+  renderVals() {
+    const ranges = [7, 30, 90].map((d) => {
+      const on = this.state.range === d;
+      return { label: d + ' יום', on, pick: () => this.setState({ range: d }),
+        style: 'font-family: inherit; font-size: 14px; padding: 8px 14px; min-height: 40px; border: 0; border-radius: 9px; cursor: pointer; ' + (on ? 'background: #F5F2EC; color: #1D2330; font-weight: 500;' : 'background: transparent; color: #C9CDD5;') };
+    });
+    const wv = [22, 28, 31, 38, 45, 52, 70, 96];
+    const weeks = wv.map((v, i) => ({ v, label: 'ש' + (i + 1),
+      style: 'width: 100%; max-width: 44px; border-radius: 10px 10px 4px 4px; height: ' + Math.round(v / 96 * 170) + 'px; animation-delay: ' + (i * 0.06) + 's; background: ' + (i === wv.length - 1 ? 'linear-gradient(180deg, #2A8A7F, #1F6F66)' : '#D7E6E3') + ';' }));
+    const fv = [['נרשמו', 100], ['העלו תלוש', 78], ['ניתוח הושלם', 74], ['ממצא אחד לפחות', 52], ['הפיקו מכתב', 34]];
+    const funnel = fv.map(([label, p], i) => ({ label, pct: p + '%', style: 'height: 100%; border-radius: 999px; width: ' + p + '%; animation-delay: ' + (i * 0.08) + 's; background: ' + (i === fv.length - 1 ? '#1F6F66' : '#8DBAB3') + ';' }));
+    const fd = [['R04', 'תיאום מס', 31], ['R01', 'ותק לא עודכן', 24], ['R02', 'נקודות זיכוי', 19], ['R06', 'החזר לשנים קודמות', 17], ['R03', 'ביטוח לאומי', 9]];
+    const findings = fd.map(([code, label, p], i) => ({ code, label, pct: p + '%', style: 'display: block; height: 100%; border-radius: 999px; width: ' + Math.round(p / 31 * 100) + '%; animation-delay: ' + (i * 0.08) + 's; background: #E0A04A;' }));
+    return { ranges, weeks, funnel, findings };
+  }
+}
+</script>
+</body>
+</html>
