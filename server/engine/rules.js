@@ -1,0 +1,491 @@
+// כללי הבדיקה R01–R11 (taloosh-knowledge/rules/payslip-checks.md), בקוד.
+// הקלט הוא "תיק" מנורמל (ראו server/pipeline/normalize.js): נתונים שחולצו מהמסמכים + מה שהמשתמש אישר.
+// כל מספר בפלט מחושב כאן מול הטבלאות ב-data/. המודל רק מסביר את הפלט, ולא מחשב דבר.
+import { TAX, SALARY } from './data.js';
+import { taxYears } from './tax.js';
+import { creditPoints } from './creditPoints.js';
+import { niHealth, niYears } from './nationalInsurance.js';
+import { coordinationTax } from './coordination.js';
+import { liabilityRange, pensionCreditVerified } from './liability.js';
+
+const NOTE_PENSION = 'תקרת זיכוי הפנסיה עדיין לא אומתה, ולכן הסכום מוצג כטווח.';
+const NOTE_SALARY = 'טבלאות השכר לפי ותק עדיין לא אומתו, ולכן לא חושב סכום.';
+const NOTE_R07 = 'הכלל הזה עדיין לא אומת מול מקור. זו בקשה לבירור, לא קביעה שהניכוי שגוי.';
+
+const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) ? null : Number(v);
+const monthOf = m => Number(String(m).slice(5, 7));
+const yearOf = m => Number(String(m).slice(0, 4));
+const r2 = n => Math.round(n * 100) / 100;
+
+export function fmt(n) {
+  return Math.round(n).toLocaleString('en-US');
+}
+function fmtRange(lo, hi) {
+  return Math.round(lo) === Math.round(hi) ? `${fmt(lo)} ₪` : `${fmt(lo)} עד ${fmt(hi)} ₪`;
+}
+
+function activeIn(emp, month) {
+  return (!emp.from || emp.from <= month) && (!emp.to || emp.to >= month);
+}
+
+function slipsOf(c, employer) {
+  return c.payslips.filter(s => s.employer === employer).sort((a, b) => a.month.localeCompare(b.month));
+}
+
+function latestWith(slips, pred) {
+  for (let i = slips.length - 1; i >= 0; i--) if (pred(slips[i])) return slips[i];
+  return null;
+}
+
+function finding(rule, severity, title, detail, extra = {}) {
+  return {
+    rule, severity, title, detail,
+    amount: null,            // { low, high, period: 'month'|'year'|'once', label }
+    recipient: null,         // 'payroll' | 'tax' | null
+    employer: null,
+    to_clarify: false,       // R07: מוצג כ"לבירור"
+    verified: true,
+    unverified_reasons: [],
+    data: {},
+    ...extra,
+  };
+}
+
+function unverify(f, reason) {
+  f.verified = false;
+  if (!f.unverified_reasons.includes(reason)) f.unverified_reasons.push(reason);
+  return f;
+}
+
+// ── R01: ותק בתלוש מול ותק מוכר ──
+function r01(c, out) {
+  const details = [...c.employment_details].filter(d => num(d.seniority_for_salary) !== null)
+    .sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).pop();
+  const confirmed = num(c.person.seniority);
+  let checked = false;
+  for (const emp of c.employers) {
+    const slip = latestWith(slipsOf(c, emp.name), s => num(s.seniority_on_slip) !== null);
+    if (!slip) continue;
+    let expected = null, source = '';
+    if (details && (!details.seniority_from || slip.month >= String(details.seniority_from).slice(0, 7))) {
+      expected = num(details.seniority_for_salary);
+      source = `פירוט נתוני ההעסקה${details.seniority_from ? `: ${expected} החל מ-${details.seniority_from}` : ''}`;
+    } else if (confirmed !== null) {
+      expected = confirmed;
+      source = 'הוותק שאישרת';
+    }
+    if (expected === null) continue;
+    checked = true;
+    const onSlip = num(slip.seniority_on_slip);
+    if (onSlip < expected) {
+      const f = finding('R01', 'high', `הוותק בתלוש לא עודכן (${emp.name})`,
+        `בתלוש ${slip.month} רשום ותק ${onSlip}. לפי ${source}, הוותק הנכון הוא ${expected}. הוותק משפיע על השכר הבסיסי בכל חודש, ולכן כדאי לבקש עדכון והפרשים מתאריך התחילה.`,
+        { recipient: 'payroll', employer: emp.name, data: { on_slip: onSlip, expected, from: details?.seniority_from || null, month: slip.month } });
+      unverify(f, NOTE_SALARY);
+      out.findings.push(f);
+    }
+  }
+  if (checked && !out.findings.some(f => f.rule === 'R01')) out.ok.push({ rule: 'R01', title: 'הוותק בתלוש תואם לוותק המוכר' });
+}
+
+// ── R02: נקודות זיכוי מול הרכב המשפחה ──
+function r02(c, out) {
+  const latestMonth = c.latest_month;
+  const current = c.employers.filter(e => activeIn(e, latestMonth));
+  let slip = null, emp = null;
+  for (const e of current) {
+    const s = latestWith(slipsOf(c, e.name), x => num(x.credit_points) !== null);
+    if (s && (!slip || s.month > slip.month)) { slip = s; emp = e; }
+  }
+  if (!slip) return;
+  if (!c.person.children_confirmed || !c.person.gender) {
+    out.needs_input.push({ rule: 'R02', field: 'children_birth_years', title: 'כדי לבדוק נקודות זיכוי, צריך לאשר את שנות הלידה של הילדים' });
+    return;
+  }
+  const cp = creditPoints(c.person, c.year);
+  const onSlip = num(slip.credit_points);
+  const parts = [`לפי הרכב המשפחה שאישרת מגיעות לך ${cp.points} נקודות זיכוי בשנת ${c.year}. בתלוש ${slip.month} רשומות ${onSlip}.`];
+  const data = { expected: cp.points, on_slip: onSlip, month: slip.month };
+
+  const empYears = (slip.employer_children_birth_years || []).map(Number).filter(Number.isInteger);
+  const sameKids = [...empYears].sort().join() === [...c.person.children_birth_years].sort().join();
+  if (empYears.length && !sameKids) {
+    const wrong = creditPoints({ ...c.person, children_birth_years: empYears }, c.year).points;
+    data.employer_record_points = wrong;
+    data.employer_birth_years = empYears;
+    parts.push(`ברשומת המעסיק רשומות שנות לידה ${empYears.join(', ')}, שונות ממה שאישרת. לפי הרשומה הזו היו מתקבלות ${wrong} נקודות, ולכן חשוב לתקן גם את טופס 101.`);
+  }
+  const flat = c.coordination_letters.find(l => l.employer === emp.name && num(l.above) === null && num(l.rate) >= 0.2);
+  if (flat) parts.push('כל עוד המס אצל המעסיק הזה מנוכה בשיעור קבוע לפי תיאום, הנקודות לא משפיעות על הניכוי. אחרי עדכון התיאום הן ייכנסו לחישוב.');
+
+  if (Math.abs(cp.points - onSlip) > 0.01 || data.employer_record_points !== undefined) {
+    const dir = onSlip > cp.points ? ' פער כלפי מעלה יוצר חוב מס בסוף השנה, ולכן גם הוא דורש תיקון.' : '';
+    const f = finding('R02', 'high', `נקודות הזיכוי בתלוש לא תואמות למשפחה (${emp.name})`, parts.join(' ') + dir,
+      { recipient: 'payroll', employer: emp.name, data });
+    for (const u of cp.unverified) unverify(f, `ילד שנולד ב-${u.birth_year} (גיל ${u.age}): אין עדיין נתון מאומת לגיל הזה, ולא נספר.`);
+    out.findings.push(f);
+  } else {
+    out.ok.push({ rule: 'R02', title: `נקודות הזיכוי בתלוש (${onSlip}) תואמות למשפחה` });
+  }
+}
+
+// ── R03: ביטוח לאומי ובריאות לפי סוג המעסיק ──
+function r03(c, out) {
+  let checked = false;
+  for (const s of c.payslips) {
+    const gross = num(s.gross_for_ni) ?? num(s.gross);
+    const ni = num(s.ni), health = num(s.health);
+    if (gross === null || ni === null || health === null || gross <= 0) continue;
+    const y = yearOf(s.month);
+    if (!niYears().includes(y)) continue;
+    const active = c.employers.filter(e => activeIn(e, s.month));
+    if (active.length !== 1 || active[0].name !== s.employer) continue; // בודקים רק חודש שבו המעסיק יחיד
+    checked = true;
+    const ok = niHealth(gross, true, y);
+    const gap = (ni + health) - (ok.ni + ok.health);
+    if (gap > 20) {
+      const f = finding('R03', 'medium', `ביטוח לאומי ובריאות נוכו כמו אצל מעסיק משני (${s.employer}, ${s.month})`,
+        `בחודש הזה ${s.employer} היה המעסיק היחיד, ולכן היה צריך לנכות בשיעור המופחת על החלק הראשון של השכר: ${fmt(ok.ni)} ₪ ביטוח לאומי ו-${fmt(ok.health)} ₪ בריאות. בפועל נוכו ${fmt(ni)} ו-${fmt(health)}. נוכו ביתר כ-${fmt(gap)} ₪.`,
+        { recipient: 'payroll', employer: s.employer,
+          amount: { low: r2(gap), high: r2(gap), period: 'once', label: 'נוכה ביתר' },
+          data: { month: s.month, gross, ni, health, expected_ni: r2(ok.ni), expected_health: r2(ok.health), gap: r2(gap) } });
+      if (TAX.national_insurance_employee[String(y)].verified !== true) unverify(f, 'שיעורי הביטוח הלאומי לשנה הזו עדיין לא אומתו.');
+      out.findings.push(f);
+    }
+  }
+  if (checked && !out.findings.some(f => f.rule === 'R03')) out.ok.push({ rule: 'R03', title: 'ביטוח לאומי ובריאות נוכו בשיעור הנכון' });
+}
+
+// ── R05 (ומשמש גם את R04): חבות השנה ושיעור התיאום הנכון ──
+function yearPosition(c) {
+  const y = c.year, M = monthOf(c.latest_month);
+  const coordName = c.coordinated_employer;
+  if (!coordName) return null;
+  const coordSlip = latestWith(slipsOf(c, coordName).filter(s => yearOf(s.month) === y), s => num(s.ytd?.taxable) !== null);
+  if (!coordSlip) return null;
+  const remaining = Math.max(0, 12 - monthOf(coordSlip.month));
+  const coordEmp = c.employers.find(e => e.name === coordName);
+  const stillPaying = !coordEmp?.to || coordEmp.to >= `${y}-12`;
+  const forecast = num(c.forecast_monthly_taxable) ?? num(coordSlip.taxable) ?? 0;
+  const coordAnnual = num(coordSlip.ytd.taxable) + (stillPaying ? forecast * remaining : 0);
+  const coordPension = (num(coordSlip.ytd.pension_employee) ?? 0) + (stillPaying ? (num(coordSlip.pension_employee) ?? 0) * remaining : 0);
+
+  const others = [];
+  for (const e of c.employers) {
+    if (e.name === coordName) continue;
+    const s = latestWith(slipsOf(c, e.name).filter(x => yearOf(x.month) === y), x => num(x.ytd?.taxable) !== null);
+    if (!s) {
+      if (activeIn(e, `${y}-01`) || activeIn(e, c.latest_month)) return { missing: e.name };
+      continue;
+    }
+    const empStillPaying = !e.to || e.to >= `${y}-12`;
+    if (empStillPaying && M < 12) return { missing_forecast: e.name };
+    others.push({ name: e.name, taxable: num(s.ytd.taxable), tax: num(s.ytd.income_tax) ?? 0,
+      pension: num(s.ytd.pension_employee) ?? 0, months: monthOf(s.month), to: e.to });
+  }
+  const income = coordAnnual + others.reduce((a, o) => a + o.taxable, 0);
+  const pension = coordPension + others.reduce((a, o) => a + o.pension, 0);
+  const otherTax = others.reduce((a, o) => a + o.tax, 0);
+  const cp = creditPoints(c.person, y);
+  const [lo, hi] = liabilityRange(income, y, cp.points, pension);
+  const needLo = Math.max(0, lo - otherTax), needHi = Math.max(0, hi - otherTax);
+  return {
+    y, coordName, coordAnnual, coordSlip, forecast, remaining, others, income, pension, otherTax,
+    points: cp.points, pointsUnverified: cp.unverified, lo, hi, needLo, needHi,
+    rateLo: coordAnnual > 0 ? needLo / coordAnnual : null,
+    rateHi: coordAnnual > 0 ? needHi / coordAnnual : null,
+  };
+}
+
+function r05(c, out, pos) {
+  if (!pos) return;
+  if (pos.missing) {
+    out.needs_input.push({ rule: 'R05', field: 'payslip', title: `כדי לחשב את חבות המס השנתית, צריך תלוש אחרון של ${pos.missing} משנת ${c.year}` });
+    return;
+  }
+  if (pos.missing_forecast) {
+    out.needs_input.push({ rule: 'R05', field: 'employers', title: `${pos.missing_forecast} עדיין משלם, ולכן אי אפשר לחשב חבות שנתית בלי צפי. בדקו את תאריכי המעסיקים.` });
+    return;
+  }
+  if (!c.person.children_confirmed) {
+    out.needs_input.push({ rule: 'R05', field: 'children_birth_years', title: 'כדי לחשב חבות מס, צריך לאשר את שנות הלידה של הילדים' });
+    return;
+  }
+  const rateTxt = pos.rateLo === null ? '' :
+    ` שיעור התיאום המתאים אצל ${pos.coordName} הוא כ-${(pos.rateLo * 100).toFixed(1)}% עד ${(pos.rateHi * 100).toFixed(1)}%.`;
+  const othersTxt = pos.others.map(o => `${o.name} ניכה ${fmt(o.tax)} ₪`).join(', ');
+  const f = finding('R05', 'high', `חבות המס לשנת ${pos.y} ושיעור התיאום הנכון`,
+    `הכנסה שנתית צפויה כ-${fmt(pos.income)} ₪ (כולל ${fmt(pos.coordAnnual)} מ${pos.coordName}). עם ${pos.points} נקודות זיכוי וזיכוי פנסיה, החבות השנתית היא ${fmtRange(pos.lo, pos.hi)}.` +
+    (othersTxt ? ` ${othersTxt}, ולכן נדרשים מ${pos.coordName} ${fmtRange(pos.needLo, pos.needHi)}.` : '') + rateTxt,
+    { recipient: 'tax', employer: pos.coordName,
+      amount: { low: r2(pos.lo), high: r2(pos.hi), period: 'year', label: 'חבות שנתית' },
+      data: { income: r2(pos.income), coordinated_annual: r2(pos.coordAnnual), forecast_monthly: pos.forecast,
+        points: pos.points, pension_employee: r2(pos.pension), liability_low: r2(pos.lo), liability_high: r2(pos.hi),
+        need_low: r2(pos.needLo), need_high: r2(pos.needHi),
+        rate_low: pos.rateLo === null ? null : r2(pos.rateLo * 100), rate_high: pos.rateHi === null ? null : r2(pos.rateHi * 100) } });
+  if (!pensionCreditVerified()) unverify(f, NOTE_PENSION);
+  for (const u of pos.pointsUnverified) unverify(f, `ילד שנולד ב-${u.birth_year} (גיל ${u.age}): אין עדיין נתון מאומת לגיל הזה, ולא נספר.`);
+  out.findings.push(f);
+}
+
+// ── R04: תיאום מס שלא עודכן ──
+function r04(c, out, pos) {
+  const letters = c.coordination_letters.filter(l => num(l.rate) !== null && String(l.date || '').startsWith(String(c.year)))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (!letters.length) return;
+  const stopped = c.employers.filter(e => e.to && e.to < c.latest_month && yearOf(e.to) === c.year);
+  const brackets = TAX.income_tax_brackets[String(c.year)]?.brackets || [];
+  const lines = [], problems = [];
+  const data = { letters: [] };
+  for (const l of letters) {
+    const rate = num(l.rate), ceiling = num(l.ceiling), above = num(l.above);
+    const issues = [];
+    const stopBefore = stopped.filter(e => !l.date || e.to <= String(l.date).slice(0, 7));
+    if (above === null && rate >= 0.2 && stopBefore.length) {
+      issues.push(`שיעור קבוע של ${Math.round(rate * 100)}% כמו אצל מעסיק משני, למרות ש${stopBefore.map(e => e.name).join(', ')} הפסיק לשלם ב-${stopBefore[0].to}`);
+    }
+    if (ceiling !== null && above !== null) {
+      const idx = brackets.findIndex(b => Math.abs(b.rate - above) < 1e-9);
+      const bracketTop = idx > 0 ? brackets[idx - 1].up_to : null;
+      if (bracketTop) {
+        for (const e of stopped) {
+          const s = latestWith(slipsOf(c, e.name).filter(x => yearOf(x.month) === c.year), x => num(x.ytd?.taxable) !== null);
+          if (!s) continue;
+          const monthly = num(s.ytd.taxable) / monthOf(s.month);
+          const implied = bracketTop - ceiling;
+          if (Math.abs(implied - monthly * 12) / implied < 0.03) {
+            issues.push(`התקרה (${fmt(ceiling)} ₪) מחושבת כאילו ${e.name} ממשיך לשלם כל השנה: ${fmt(bracketTop)} − ${fmt(ceiling)} = ${fmt(implied)}, בערך ${fmt(monthly)} ₪ × 12`);
+          }
+        }
+      }
+      if (pos && !pos.missing && !pos.missing_forecast && (!l.employer || l.employer === pos.coordName) && ceiling < pos.coordAnnual) {
+        issues.push(`התקרה נמוכה מההכנסה הצפויה מ${pos.coordName} (כ-${fmt(pos.coordAnnual)} ₪), ולכן בחודשים האחרונים ינוכה ${Math.round(above * 100)}%`);
+      }
+    }
+    const entry = { id: l.id || null, date: l.date || null, rate, ceiling, above, issues };
+    if (pos && !pos.missing && !pos.missing_forecast) {
+      const t = coordinationTax(pos.coordAnnual, rate, ceiling ?? Infinity, above);
+      entry.annual_tax = r2(t);
+      entry.over_low = r2(t - pos.needHi);
+      entry.over_high = r2(t - pos.needLo);
+      if (entry.over_low > 1000 && !issues.length) issues.push(`לפי האישור ינוכה השנה כ-${fmt(t)} ₪, יותר מהנדרש`);
+    }
+    data.letters.push(entry);
+    const name = `אישור ${l.id || ''}${l.date ? ` (${l.date})` : ''}`.replace('  ', ' ');
+    const terms = above === null ? `${Math.round(rate * 100)}% קבוע` : `${Math.round(rate * 100)}% עד ${fmt(ceiling)} ₪ ו-${Math.round(above * 100)}% מעל`;
+    if (issues.length) {
+      problems.push(entry);
+      const over = entry.over_low !== undefined && entry.over_high > 0 ? ` צפוי ניכוי ביתר של ${fmtRange(Math.max(0, entry.over_low), entry.over_high)} בשנה.` : '';
+      lines.push(`${name}, ${terms}: ${issues.join('; ')}.${over}`);
+    }
+  }
+  if (!problems.length) {
+    out.ok.push({ rule: 'R04', title: 'אישור תיאום המס תואם להכנסות' });
+    return;
+  }
+  const last = problems[problems.length - 1];
+  const f = finding('R04', 'high', 'אישור תיאום המס לא משקף את ההכנסות בפועל', lines.join('\n'),
+    { recipient: 'tax', employer: pos?.coordName || letters[0].employer || null, data });
+  if (last.over_high !== undefined && last.over_high > 0) {
+    f.amount = { low: Math.max(0, last.over_low), high: last.over_high, period: 'year', label: 'ניכוי ביתר לפי האישור האחרון' };
+    if (!pensionCreditVerified()) unverify(f, NOTE_PENSION);
+  }
+  out.findings.push(f);
+}
+
+// ── R06: החזרי מס לשנים קודמות ──
+function r06(c, out) {
+  const years = Object.keys(c.forms_106).map(Number).filter(y => y < c.year && y >= c.year - 6).sort();
+  if (!years.length) return;
+  const agg = {};
+  for (const y of years) agg[y] = { income: 0, tax: 0, pension: 0, rows: 0, notes: [] };
+  for (const y of years) {
+    for (const r of c.forms_106[y]) {
+      const a = agg[y];
+      a.rows++;
+      a.income += (num(r.income) ?? 0) + (num(r.severance_taxable) ?? 0);
+      a.tax += (num(r.income_tax) ?? 0) + (num(r.severance_tax) ?? 0);
+      a.pension += num(r.pension_employee) ?? 0;
+      if (num(r.severance_taxable)) a.notes.push(`כולל ${fmt(r.severance_taxable)} ₪ חייבים ממענק פרישה`);
+      const d = r.prior_year_diff;
+      if (d && num(d.year) && (num(d.income) || num(d.income_tax))) {
+        a.income -= num(d.income) ?? 0;
+        a.tax -= num(d.income_tax) ?? 0;
+        if (agg[d.year]) {
+          agg[d.year].income += num(d.income) ?? 0;
+          agg[d.year].tax += num(d.income_tax) ?? 0;
+          agg[d.year].notes.push(`כולל ${fmt(d.income)} ₪ הפרשים ששולמו ב-${y}`);
+        }
+        a.notes.push(`הפרשים של ${fmt(d.income)} ₪ שויכו ל-${d.year}`);
+      }
+    }
+  }
+  const items = [], unverifiedKids = [];
+  let low = 0, high = 0;
+  for (const y of years) {
+    const a = agg[y];
+    if (!taxYears().includes(y) || !a.rows) continue;
+    const cp = creditPoints(c.person, y);
+    for (const u of cp.unverified) unverifiedKids.push(`${y}: ילד שנולד ב-${u.birth_year} לא נספר (אין נתון מאומת לגיל ${u.age}).`);
+    const [lo, hi] = liabilityRange(a.income, y, cp.points, a.pension);
+    const refLo = a.tax - hi, refHi = a.tax - lo;
+    const item = { year: y, income: r2(a.income), tax: r2(a.tax), points: cp.points,
+      liability_low: r2(lo), liability_high: r2(hi), refund_low: r2(Math.max(0, refLo)), refund_high: r2(refHi), notes: a.notes };
+    if (refHi > 100) { items.push(item); low += Math.max(0, refLo); high += refHi; }
+  }
+  if (!c.person.children_confirmed) {
+    out.needs_input.push({ rule: 'R06', field: 'children_birth_years', title: 'כדי לבדוק החזרי מס לשנים קודמות, צריך לאשר את שנות הלידה של הילדים' });
+    return;
+  }
+  if (!items.length) {
+    out.ok.push({ rule: 'R06', title: `לא נמצא מס ששולם ביתר בשנים ${years.join(', ')}` });
+    return;
+  }
+  const lines = items.map(i => `${i.year}: נוכו ${fmt(i.tax)} ₪, החבות ${fmtRange(i.liability_low, i.liability_high)}. החזר משוער ${fmtRange(i.refund_low, i.refund_high)}.${i.notes.length ? ' (' + i.notes.join('; ') + ')' : ''}`);
+  const f = finding('R06', 'medium', 'ייתכן שמגיע לך החזר מס על שנים קודמות',
+    lines.join('\n') + '\nאם חסר טופס 106 של מעסיק באחת השנים, השנה הזו לא נבדקה עד הסוף.',
+    { recipient: 'tax', amount: { low: r2(low), high: r2(high), period: 'once', label: 'החזר משוער' }, data: { years: items } });
+  if (!pensionCreditVerified()) unverify(f, NOTE_PENSION);
+  for (const u of unverifiedKids) unverify(f, u);
+  out.findings.push(f);
+}
+
+// ── R07: ניכוי חל"ת בתלוש שלילי ──
+const R07_RE = /חל["״']?ת|תשלום יתר/;
+function r07(c, out) {
+  const byEmp = {};
+  for (const s of c.payslips) {
+    const ded = (s.deductions || []).filter(d => R07_RE.test(d.name || '') && num(d.amount));
+    if (!ded.length && !(num(s.net) !== null && num(s.net) < 0)) continue;
+    (byEmp[s.employer] ||= []).push({ month: s.month, net: num(s.net), items: ded.map(d => ({ name: d.name, amount: num(d.amount) })) });
+  }
+  for (const [emp, months] of Object.entries(byEmp)) {
+    months.sort((a, b) => a.month.localeCompare(b.month));
+    const total = months.reduce((a, m) => a + m.items.reduce((x, d) => x + d.amount, 0), 0);
+    const last = months[months.length - 1];
+    const monthly = last.items.reduce((x, d) => x + d.amount, 0);
+    const names = [...new Set(months.flatMap(m => m.items.map(d => d.name)))];
+    const repeat = months.length >= 2;
+    const f = finding('R07', repeat ? 'high' : 'medium', `ניכוי בתלוש של ${emp} שכדאי לברר`,
+      (names.length ? `בתלוש מופיע ניכוי "${names.join('", "')}" של ${fmt(monthly)} ₪` : 'התלוש יוצא בנטו שלילי') +
+      (repeat ? ` בחודשים ${months.map(m => m.month).join(', ')}, כך שמצטבר חוב של ${fmt(total)} ₪.` : ` בחודש ${last.month}.`) +
+      ' אם בתקופה הזו יש לך ביטוח כשכיר אצל מעסיק אחר, כדאי לבקש מחשב השכר הסבר לניכוי.',
+      { recipient: 'payroll', employer: emp, to_clarify: true,
+        amount: monthly ? { low: r2(monthly), high: r2(monthly), period: 'month', label: 'ניכוי חודשי' } : null,
+        data: { months: months.map(m => m.month), monthly: r2(monthly), accumulated: r2(total) } });
+    unverify(f, NOTE_R07);
+    out.findings.push(f);
+  }
+}
+
+// ── R08: היקף משרה ובסיס שעות ──
+function r08(c, out) {
+  for (const emp of c.employers.filter(e => activeIn(e, c.latest_month))) {
+    const s = latestWith(slipsOf(c, emp.name), x => num(x.base_hours) && num(x.weekly_hours) && num(x.position_pct));
+    if (!s) continue;
+    const calc = num(s.weekly_hours) / num(s.base_hours) * 100;
+    const pct = num(s.position_pct);
+    const match = Math.abs(calc - pct) <= 0.05;
+    out.findings.push(finding('R08', match ? 'info' : 'medium',
+      match ? `היקף המשרה: ${pct}% (${emp.name})` : `היקף המשרה בתלוש לא תואם לשעות (${emp.name})`,
+      match ? `בתלוש ${s.month}: ${s.weekly_hours} שעות שבועיות מתוך בסיס של ${s.base_hours} = ${pct}%. החישוב תקין.`
+        : `בתלוש ${s.month}: ${s.weekly_hours} שעות מתוך בסיס ${s.base_hours} הן ${calc.toFixed(2)}%, אבל רשום ${pct}%.`,
+      { employer: emp.name, recipient: match ? null : 'payroll',
+        data: { weekly_hours: num(s.weekly_hours), base_hours: num(s.base_hours), position_pct: pct, calculated_pct: r2(calc) } }));
+  }
+}
+
+// ── R09: רכיבים שנעלמו ──
+const ONE_TIME = /הבראה|ביגוד|הפרש|מילוי מקום|מענק|חד.?פעמי|שי /;
+function r09(c, out) {
+  for (const emp of c.employers) {
+    const slips = slipsOf(c, emp.name).filter(s => (s.components || []).length);
+    if (slips.length < 2) continue;
+    const [prev, cur] = slips.slice(-2);
+    const curNames = new Set(cur.components.map(x => (x.name || '').trim()));
+    const gone = prev.components.filter(x => num(x.amount) > 0 && !ONE_TIME.test(x.name || '') && !curNames.has((x.name || '').trim()));
+    if (!gone.length) { out.ok.push({ rule: 'R09', title: `לא נעלמו רכיבים בין ${prev.month} ל-${cur.month} (${emp.name})` }); continue; }
+    out.findings.push(finding('R09', 'medium', `רכיבים שנעלמו מהתלוש (${emp.name})`,
+      `ב-${prev.month} הופיעו ${gone.map(g => `${g.name} (${fmt(g.amount)} ₪)`).join(', ')}, וב-${cur.month} הם לא מופיעים. אם התפקיד לא השתנה, כדאי לברר.`,
+      { recipient: 'payroll', employer: emp.name, data: { from: prev.month, to: cur.month, gone } }));
+  }
+}
+
+// ── R10: השוואת נטו ──
+function r10(c, out) {
+  for (const emp of c.employers) {
+    const slips = slipsOf(c, emp.name).filter(s => num(s.net) > 0 && num(s.gross) > 0);
+    if (slips.length < 2) continue;
+    const [a, b] = slips.slice(-2);
+    const parts = [
+      ['ברוטו', num(b.gross) - num(a.gross)],
+      ['מס הכנסה', -((num(b.income_tax) ?? 0) - (num(a.income_tax) ?? 0))],
+      ['ביטוח לאומי ובריאות', -(((num(b.ni) ?? 0) + (num(b.health) ?? 0)) - ((num(a.ni) ?? 0) + (num(a.health) ?? 0)))],
+    ];
+    const diff = num(b.net) - num(a.net);
+    if (Math.abs(diff) < 50) continue;
+    const main = [...parts].sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0];
+    out.findings.push(finding('R10', 'info', `למה הנטו השתנה (${emp.name})`,
+      `הנטו ${diff > 0 ? 'עלה' : 'ירד'} ב-${fmt(Math.abs(diff))} ₪ בין ${a.month} ל-${b.month}. ` +
+      parts.map(([n, v]) => `${n}: ${v >= 0 ? '+' : '−'}${fmt(Math.abs(v))}`).join(', ') + `. הגורם העיקרי: ${main[0]}.`,
+      { employer: emp.name, data: { from: a.month, to: b.month, net_diff: r2(diff), parts } }));
+  }
+}
+
+// ── R11: התראות לעתיד ──
+function r11(c, out) {
+  const y = c.year;
+  if (c.person.children_confirmed && c.person.gender) {
+    const now = creditPoints(c.person, y), next = creditPoints(c.person, y + 1);
+    const turning18 = c.person.children_birth_years.filter(b => y + 1 - b === 18);
+    if (next.points < now.points) {
+      out.findings.push(finding('R11', 'info', `בשנת ${y + 1} נקודות הזיכוי יורדות ל-${next.points}`,
+        (turning18.length ? `ילד שנולד ב-${turning18.join(', ')} מגיע לגיל 18 בשנת ${y + 1}. ` : '') +
+        `נקודות הזיכוי יורדות מ-${now.points} ל-${next.points}, והנטו ירד בהתאם. כדאי לוודא שהמעסיק מעדכן בינואר.`,
+        { data: { year: y + 1, from: now.points, to: next.points } }));
+    }
+  }
+  const birth = num(c.person.birth_year);
+  if (birth && [50, 55].includes(y + 1 - birth) && c.person.reform === 'oz') {
+    out.findings.push(finding('R11', 'info', `בשנת ${y + 1} גילך יהיה ${y + 1 - birth}`,
+      'בעוז לתמורה זה מעבר לטבלת שבוע עבודה מופחת. כדאי לוודא שהבסיס בתלוש מתעדכן.', { data: { age: y + 1 - birth } }));
+  }
+  if (c.coordination_letters.some(l => String(l.date || '').startsWith(String(y)))) {
+    const sole = c.employers.filter(e => activeIn(e, `${y}-12`)).length === 1;
+    out.findings.push(finding('R11', 'info', `אישור תיאום המס פג בסוף ${y}`,
+      sole ? `אם בשנת ${y + 1} יהיה לך מעסיק אחד בלבד, לא צריך תיאום מס. מספיק טופס 101 מעודכן.`
+        : `אם גם בשנת ${y + 1} יהיה לך יותר ממעסיק אחד, צריך להגיש תיאום מס חדש בתחילת השנה.`,
+      { data: { year: y } }));
+  }
+}
+
+const ORDER = { high: 0, medium: 1, info: 2 };
+
+/** מריץ את כל הכללים על תיק מנורמל. */
+export function runRules(c) {
+  const out = { findings: [], ok: [], needs_input: [], meta: {} };
+  if (!c.payslips.length) {
+    out.needs_input.push({ rule: null, field: 'payslip', title: 'לא נמצא תלוש שכר במסמכים שהועלו' });
+    return out;
+  }
+  r08(c, out);
+  r01(c, out);
+  r02(c, out);
+  r03(c, out);
+  const pos = yearPosition(c);
+  r04(c, out, pos);
+  r05(c, out, pos);
+  r07(c, out);
+  r09(c, out);
+  r06(c, out);
+  r10(c, out);
+  r11(c, out);
+  out.findings.sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+  out.meta = {
+    year: c.year,
+    latest_month: c.latest_month,
+    salary_tables_verified: SALARY._meta.verified === true,
+    pension_credit_verified: pensionCreditVerified(),
+  };
+  return out;
+}

@@ -10,6 +10,7 @@ import dotenv from 'dotenv';
 import fs from 'fs';
 import { calcMonthly } from './server/engine/index.js';
 import { SALARY } from './server/engine/data.js';
+import { anthropicCaller, extractDocuments, prefill, runCheck, PipelineError } from './server/pipeline/index.js';
 
 dotenv.config();
 
@@ -61,6 +62,8 @@ db.exec(`
     created_at INTEGER DEFAULT (unixepoch())
   );
 `);
+// שנות הלידה של הילדים שהמשתמש אישר (JSON). נדרש לבדיקת נקודות זיכוי (R02): שנות לידה, לא גילאים.
+try { db.exec('ALTER TABLE profiles ADD COLUMN children_birth_years TEXT'); } catch { /* העמודה כבר קיימת */ }
 
 app.use(cors({ origin: '*' }));
 app.use(express.json({ limit: '50mb' }));
@@ -128,13 +131,16 @@ app.get('/api/profile', auth, (req, res) => {
 
 app.post('/api/profile', auth, (req, res) => {
   const { contract,seniority,degree,subject,institution,hours,gender,kids,homeroom,role } = req.body;
-  const ex = db.prepare('SELECT user_id FROM profiles WHERE user_id=?').get(req.user.id);
+  const ex = db.prepare('SELECT user_id, children_birth_years FROM profiles WHERE user_id=?').get(req.user.id);
+  const by = Array.isArray(req.body.children_birth_years)
+    ? JSON.stringify(req.body.children_birth_years.map(Number).filter(y => Number.isInteger(y) && y > 1900 && y < 2100).slice(0, 20))
+    : (ex?.children_birth_years ?? null);
   if (ex) {
-    db.prepare('UPDATE profiles SET contract=?,seniority=?,degree=?,subject=?,institution=?,hours=?,gender=?,kids=?,homeroom=?,role=?,updated_at=unixepoch() WHERE user_id=?')
-      .run(contract,seniority,degree,subject,institution,hours,gender,kids,homeroom?1:0,role,req.user.id);
+    db.prepare('UPDATE profiles SET contract=?,seniority=?,degree=?,subject=?,institution=?,hours=?,gender=?,kids=?,homeroom=?,role=?,children_birth_years=?,updated_at=unixepoch() WHERE user_id=?')
+      .run(contract,seniority,degree,subject,institution,hours,gender,kids,homeroom?1:0,role,by,req.user.id);
   } else {
-    db.prepare('INSERT INTO profiles (user_id,contract,seniority,degree,subject,institution,hours,gender,kids,homeroom,role) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-      .run(req.user.id,contract,seniority,degree,subject,institution,hours,gender,kids,homeroom?1:0,role);
+    db.prepare('INSERT INTO profiles (user_id,contract,seniority,degree,subject,institution,hours,gender,kids,homeroom,role,children_birth_years) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(req.user.id,contract,seniority,degree,subject,institution,hours,gender,kids,homeroom?1:0,role,by);
   }
   res.json({ ok: true });
 });
@@ -199,82 +205,64 @@ app.post('/api/chat', auth, async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
-// ── ANALYZE ──
-app.post('/api/analyze', auth, async (req, res) => {
-  console.log('analyze called, user:', req.user?.id, 'key exists:', !!ANTHROPIC_KEY);
+// ── בדיקת תלוש ──
+// שלב 1: המודל מחלץ שדות מהמסמכים (בלי לחשב). השרת מחזיר את החילוץ ומה שאפשר למלא מראש בשלב האישור.
+app.post('/api/extract', auth, async (req, res) => {
   if (!ANTHROPIC_KEY) return res.status(500).json({ error: 'API Key לא מוגדר בשרת' });
-  const { messages, conversation_id, lang_instruction } = req.body;
-  const profile = db.prepare('SELECT * FROM profiles WHERE user_id=?').get(req.user.id);
-  const profStr = profileText(profile);
-  const langStr = lang_instruction || 'ענה בעברית בלבד.';
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{'Content-Type':'application/json','x-api-key':ANTHROPIC_KEY,'anthropic-version':'2023-06-01'},
-      body:JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:4000,
-        system:`אתה מנתח תלושי שכר מומחה לעובדי הוראה בישראל. ${profStr}
-נתח את התלוש: זהה חוזה/ותק/שכר, בדוק כל רכיב עם ✅/⚠️/❌, חשב פוטנציאל גבייה, תן צעדים לתיקון. ${langStr}`,
-        messages:(messages||[]).slice(-4) })
-    });
-    const data = await r.json();
-    if (data.error) return res.status(400).json({ error: data.error.message });
-    if (conversation_id) {
-      const conv = db.prepare('SELECT id FROM conversations WHERE id=? AND user_id=?').get(conversation_id, req.user.id);
-      if (conv && messages?.length) {
-        const last = messages[messages.length-1];
-        db.prepare('INSERT INTO messages (id,conversation_id,role,content) VALUES (?,?,?,?)').run(uuidv4(),conversation_id,last.role,JSON.stringify(last.content));
-        db.prepare('INSERT INTO messages (id,conversation_id,role,content) VALUES (?,?,?,?)').run(uuidv4(),conversation_id,'assistant',JSON.stringify(data.content?.[0]?.text||''));
-        db.prepare('UPDATE conversations SET updated_at=unixepoch() WHERE id=?').run(conversation_id);
-      }
-    }
-    res.json(data);
-  } catch(e) { res.status(500).json({ error: e.message }); }
+    const extraction = await extractDocuments(req.body?.files, anthropicCaller(ANTHROPIC_KEY));
+    res.json({ extraction, prefill: prefill(extraction) });
+  } catch (e) {
+    console.error('extract failed:', e.code || '', e.message);
+    res.status(e instanceof PipelineError ? e.status : 500)
+      .json({ error: e instanceof PipelineError ? e.message : 'שגיאה בקריאת המסמכים', code: e.code || null });
+  }
+});
+
+// שלב 2+3: הכללים R01–R11 רצים בקוד על החילוץ + מה שהמשתמש אישר; המודל רק מסביר את הממצאים.
+app.post('/api/check', auth, async (req, res) => {
+  const { extraction, confirmations, lang_instruction } = req.body || {};
+  if (!extraction || !Array.isArray(extraction.documents) || extraction.documents.length > 300)
+    return res.status(400).json({ error: 'חסרים נתוני מסמכים לבדיקה' });
+  try {
+    const result = await runCheck(extraction, confirmations || {}, ANTHROPIC_KEY ? anthropicCaller(ANTHROPIC_KEY) : null,
+      typeof lang_instruction === 'string' ? lang_instruction.slice(0, 300) : '');
+    const { findings, ok, needs_input, meta, explanation } = result;
+    db.prepare('INSERT INTO analysis_reports (id,user_id,report_json) VALUES (?,?,?)')
+      .run(uuidv4(), req.user.id, JSON.stringify({ findings, ok, needs_input, meta, explanation }));
+    res.json(result);
+  } catch (e) {
+    console.error('check failed:', e.message);
+    res.status(500).json({ error: 'שגיאה בהרצת הבדיקה' });
+  }
 });
 
 // ── LETTER ──
 app.post('/api/letter', auth, async (req, res) => {
   if (!ANTHROPIC_KEY) return res.status(500).json({ error: 'API Key לא מוגדר' });
-  const { letterType, issues, teacherProfile } = req.body;
-  const profile = db.prepare('SELECT * FROM profiles WHERE user_id=?').get(req.user.id);
+  const { letterType, issues } = req.body;
   const user = db.prepare('SELECT name FROM users WHERE id=?').get(req.user.id);
+  const call = anthropicCaller(ANTHROPIC_KEY);
+  const system = `כתוב מכתב עברי מקצועי וקצר בשם עובד הוראה, לגוף אחד בלבד.
+השתמש רק בעובדות ובמספרים שמופיעים בממצאים. אל תחשב ואל תוסיף סכומים, סעיפי חוק או פרטים שלא נמסרו.
+ממצא עם to_clarify: true הוא בקשת בירור, לא טענה שהניכוי שגוי. ממצא עם verified: false: כתוב שהסכום משוער.
+השאר [שם מלא] ו-[תעודת זהות] כמקום למילוי.`;
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{'Content-Type':'application/json','x-api-key':ANTHROPIC_KEY,'anthropic-version':'2023-06-01'},
-      body:JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1500,
-        system:'כתוב מכתב עברי מקצועי לעובד הוראה עם הפניות לסעיפי חוק.',
-        messages:[{role:'user',content:`סוג: ${letterType}\nשם: ${user?.name||''}\nפרופיל: ${JSON.stringify(profile||teacherProfile||{})}\nבעיות: ${JSON.stringify(issues||[])}`}] })
-    });
-    const data = await r.json();
-    res.json({ letter: data.content?.[0]?.text||'' });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+    // מכתב שנחתך באמצע (max_tokens) לא מוחזר: מנסים שוב עם תקרה גבוהה יותר
+    for (const max of [2500, 5000]) {
+      const data = await call({ model:'claude-sonnet-4-6', max_tokens:max, system,
+        messages:[{ role:'user', content:`גוף: ${String(letterType||'').slice(0,200)}\nשם: ${user?.name||'[שם מלא]'}\nממצאים: ${JSON.stringify(issues||[]).slice(0,20000)}` }] });
+      if (data.stop_reason === 'max_tokens') continue;
+      return res.json({ letter: (data.content||[]).filter(b => b.type==='text').map(b => b.text).join('') });
+    }
+    res.status(422).json({ error: 'המכתב יצא ארוך מדי. נסו שוב.' });
+  } catch(e) { res.status(e instanceof PipelineError ? e.status : 500).json({ error: e.message }); }
 });
-
-// הפרטים שהמשתמש אישר בשלב "אישור נתונים", בשפה שהמודל מבין. שדה ריק נשאר "לא ידוע".
-function profileText(p){
-  if (!p) return '';
-  const contract = { ofek:'אופק חדש', oz:'עוז לתמורה', old:'חוזה ישן' }[p.contract];
-  const degree = { diploma:'תעודת הוראה', b:'תואר ראשון', m:'תואר שני', d:'דוקטורט' }[p.degree];
-  const gender = { f:'אישה', m:'גבר' }[p.gender];
-  const has = v => v !== null && v !== undefined && v !== '';
-  const parts = [
-    `חוזה ${contract || 'לא ידוע'}`,
-    `ותק ${has(p.seniority) ? p.seniority + ' שנים' : 'לא ידוע'}`,
-    `תואר ${degree || 'לא ידוע'}`,
-    `שעות שבועיות ${has(p.hours) ? p.hours : 'לא ידוע'}`,
-    `מין ${gender || 'לא ידוע'}`,
-    `ילדים ${has(p.kids) ? p.kids : 'לא ידוע'}`
-  ];
-  return `פרופיל שהמשתמש אישר: ${parts.join(', ')}. אם התלוש סותר את הפרופיל, ציין את הפער.`;
-}
 
 function getSystem(){
   return `אתה "תלוש חכם" — סוכן AI מומחה לשכר וזכויות עובדי הוראה בישראל. אתה יועץ פעיל ויוזם.
-אופק חדש: 0-2→₪7,800 | 3-5→₪8,400 | 6-8→₪9,100 | 9-11→₪9,700 | 12-14→₪10,400 | 15-17→₪11,200 | 18-20→₪12,100 | 21-25→₪13,200 | 26-30→₪14,500 | 31+→₪16,200
-עוז לתמורה: 0-2→₪8,200 | 3-5→₪8,900 | 6-8→₪9,600 | 9-11→₪10,300 | 12-14→₪11,100 | 15-17→₪12,000 | 18-20→₪13,100 | 21-25→₪14,400 | 26-30→₪15,800 | 31+→₪17,500
-תוספות תואר אופק: ראשון+₪800 שני+₪1,600 דוקטורט+₪2,800
-תוספות תואר עוז: ראשון+₪900 שני+₪1,800 דוקטורט+₪3,200
-כיתת אם: אופק ₪820 | עוז ₪900 | פנסיה 20.83% | קרן השתלמות 10% | שעת מילוי מקום: אופק ₪72.5 | עוז ₪85
+אין לך טבלאות שכר מאומתות: אל תציין שכר בסיס, תוספות או סכומים לפי ותק. הפרשת העובד לפנסיה: 7%.
+אל תחשב מס, נקודות זיכוי, הפרשים או "פוטנציאל גבייה". לבדיקת תלוש הפנה לדף בדיקת התלוש באתר, שם החישובים רצים בקוד.
 כלל: ענה בעברית עם ₪ מדויקים. אל תשאל שוב על מידע שנמסר. לאחר ניתוח הצע מכתב.`;
 }
 
