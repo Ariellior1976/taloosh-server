@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>תלוש חכם – מכתב</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;600;700&display=swap">
+<style>
+body{margin:0;background:#F5F2EC}
+a{color:#1F6F66}a:hover{color:#164F49}
+.up{animation:up .8s cubic-bezier(.2,.7,.2,1) both}.d1{animation-delay:.12s}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.tab{transition:background-color .25s,color .25s,box-shadow .25s,transform .25s cubic-bezier(.2,.7,.2,1)}.tab:hover{transform:translateY(-1px)}
+.paper{transition:transform .6s cubic-bezier(.2,.7,.2,1)}.paper:hover{transform:rotateX(0) rotateY(0)}
+.btn{transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}.btn:hover{transform:translateY(-2px);box-shadow:0 14px 28px -14px rgba(31,111,102,.7)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="font-family: Heebo, system-ui, sans-serif; color: #1D2330; background: #F5F2EC; min-height: 100vh">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #ECE8E0">
+<div style="max-width: 1120px; margin: 0 auto; padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1D2330">
+<span style="width: 34px; height: 34px; border-radius: 10px; background: #1F6F66; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5F2EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>
+</span>
+<span style="font-family: Rubik, sans-serif; font-weight: 600; font-size: 19px">תלוש חכם</span>
+</a>
+<a href="Findings.dc.html" style="display: inline-flex; align-items: center; gap: 8px; font-size: 16px; text-decoration: none; padding: 10px 4px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+חזרה לממצאים
+</a>
+</div>
+</header>
+
+<main style="max-width: 1120px; margin: 0 auto; padding: 56px 32px 96px">
+<h1 class="up" style="margin: 0; font-family: Rubik, sans-serif; font-weight: 600; font-size: 42px; letter-spacing: -0.02em">המכתבים שלכם מוכנים</h1>
+<p class="up" style="margin: 14px 0 0; font-size: 19px; line-height: 1.7; color: #4A5160; max-width: 620px">מכתב נפרד לכל גוף. בחרו למי לשלוח, העתיקו והדביקו.</p>
+
+<div class="up d1" style="margin-top: 44px; display: flex; flex-wrap: wrap; gap: 36px; align-items: flex-start">
+
+<aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<div role="tablist" aria-label="נמען" style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ recipients }}" as="r" hint-placeholder-count="3">
+<button type="button" role="tab" class="tab" onClick="{{ r.pick }}" aria-selected="{{ r.sel }}" style="{{ r.style }}">
+<span style="display: flex; flex-direction: column; gap: 4px; text-align: right">
+<span style="font-size: 17px; font-weight: 700">{{ r.name }}</span>
+<span style="font-size: 14px; opacity: .78">{{ r.sub }}</span>
+</span>
+<span style="font-size: 13px; padding: 4px 10px; border-radius: 999px; background: {{ r.badgeBg }}; flex: none">{{ r.count }}</span>
+</button>
+</sc-for>
+</div>
+
+<sc-if value="{{ showVariant }}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFFFFF; border-radius: 20px; padding: 24px">
+<div style="font-size: 16px; font-weight: 700">איפה תשלחו?</div>
+<div style="margin-top: 14px; display: flex; background: #F2EFE8; border-radius: 14px; padding: 4px; gap: 4px">
+<button type="button" onClick="{{ setClean }}" style="{{ cleanStyle }}">באתר רשות המסים</button>
+<button type="button" onClick="{{ setEmail }}" style="{{ emailStyle }}">במייל</button>
+</div>
+<p style="margin: 14px 0 0; font-size: 14px; line-height: 1.65; color: #4A5160">{{ variantNote }}</p>
+</div>
+</sc-if>
+
+<div style="background: rgba(31,111,102,.07); border-radius: 20px; padding: 22px 24px; font-size: 15px; line-height: 1.7; color: #24413E">{{ channel }}</div>
+</aside>
+
+<section style="flex: 2 1 560px; min-width: 0; perspective: 1800px">
+<div class="paper" style="background: #FFFFFF; border-radius: 20px; padding: 48px 52px; box-shadow: 0 2px 0 rgba(29,35,48,.04), 0 50px 80px -50px rgba(29,35,48,.45), 0 0 0 1px #EEEAE2; transform: rotateX(4deg) rotateY(-3deg); transform-origin: center top">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap">
+<span style="font-size: 14px; color: #6B7280">{{ meta }}</span>
+<button type="button" class="btn" onClick="{{ copy }}" style="font-family: inherit; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; padding: 12px 20px; border-radius: 12px; border: 0; background: #1F6F66; color: #FFFFFF; min-height: 44px; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>
+{{ copyLabel }}
+</button>
+</div>
+<div style="margin-top: 28px; height: 1px; background: #F0ECE5"></div>
+<h2 style="margin: 28px 0 0; font-size: 19px; font-weight: 700; line-height: 1.5">{{ subject }}</h2>
+<div style="margin-top: 20px; font-size: 17px; line-height: 1.85; color: #2A303C; white-space: pre-line">{{ body }}</div>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { who: 'tax', variant: 'clean', copied: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const letters = {
+      tax: {
+        name: 'רשות המסים', sub: 'פקיד שומה גוש דן', count: 'תיאום מס',
+        channel: 'עדכון ההכנסה הצפויה במערכת תיאום המס המקוונת הוא הדרך הקצרה. אם אי אפשר, שלחו את המכתב בפנייה מקוונת או התקשרו לפקיד השומה.',
+        clean: {
+          subject: 'הנדון בקשה לעדכון התקרה באישור תיאום מס מספר 006 משנת 2026',
+          body: 'שלום רב,\n\nשיעור המס של 9 אחוז באישור תואם את מצבי, אך התקרה שנקבעה, 60232 שקל, נמוכה מהכנסתי הצפויה מאורט ישראל בשנת 2026.\n\nההכנסה החייבת המצטברת עד אוקטובר היא 45631 שקל, והשכר החודשי הצפוי הוא כ-15750 שקל. לכן ההכנסה הצפויה לכל השנה היא כ-77100 שקל.\n\nאבקש להעלות את התקרה ל-80000 שקל, ולהשאיר את שאר תנאי האישור ללא שינוי.\n\nבתודה,\n[שם מלא]'
+        },
+        email: {
+          subject: 'הנדון: בקשה לעדכון התקרה באישור תיאום מס 006/2026',
+          body: 'שלום רב,\n\nשיעור המס באישור (9%) תואם את מצבי, אך התקרה שנקבעה (60,232 ₪) נמוכה מהכנסתי הצפויה מאורט ישראל ב־2026.\n\nההכנסה החייבת המצטברת עד אוקטובר: 45,631 ₪. שכר חודשי צפוי: כ־15,750 ₪. הכנסה צפויה לכל השנה: כ־77,100 ₪.\n\nאבקש להעלות את התקרה ל־80,000 ₪ ולהשאיר את שאר תנאי האישור ללא שינוי.\n\nבתודה,\n[שם מלא]'
+        }
+      },
+      pay: {
+        name: 'מחלקת השכר באורט', sub: 'דרך מזכירות בית הספר', count: '3 נושאים',
+        channel: 'אין אפשרות פנייה בחילנט. שלחו במייל למחלקת השכר או דרך המזכירות, וצרפו את פירוט נתוני ההעסקה.',
+        email: {
+          subject: 'הנדון: בדיקת תלושי ספטמבר–אוקטובר 2026',
+          body: 'שלום רב,\n\nמ־1.9.2026 אורט היא המעסיק היחיד שלי. בבדיקת התלושים מצאתי שלושה נושאים:\n\n1. ותק: בתלוש רשום 10. לפי פירוט נתוני ההעסקה הוותק הוא 11 מ־1.9.2026. אבקש לעדכן ולשלם הפרשים.\n\n2. ביטוח לאומי בספטמבר חושב כמו למעסיק משני. אבקש לתקן בדיעבד ולהחזיר כ־608 ₪.\n\n3. מצורף אישור תיאום מס 006/2026. אבקש לחשב מחדש את המס מתחילת השנה.\n\nבתודה,\n[שם מלא]'
+        }
+      },
+      moe: {
+        name: 'משרד החינוך', sub: 'חשב השכר', count: 'לבירור',
+        channel: 'פנייה מקוונת בפורטל עובדי הוראה, או בטלפון ‎*6552 בימים א עד ה.',
+        email: {
+          subject: 'הנדון: ניכוי "ב.ל חל"ת" ותלוש שלילי',
+          body: 'שלום רב,\n\nמ־1.9.2026 אני בחל"ת. בתלושי ספטמבר ואוקטובר נוכו 526.46 ₪ בכל חודש בשם "ב.ל חל"ת", ונוצר חוב של 1,052.92 ₪.\n\nאני מועסק כשכיר במקום אחר ומבוטח שם. אבקש הסבר על הניכוי, ואם אין חובה לגבותו, את הפסקתו וביטול החוב.\n\nבתודה,\n[שם מלא]'
+        }
+      }
+    };
+    const pickStyle = (on) => 'font-family: inherit; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 18px 20px; border-radius: 18px; cursor: pointer; min-height: 44px; text-align: right; ' +
+      (on ? 'border: 0; background: #1D2330; color: #F5F2EC; box-shadow: 0 20px 36px -24px rgba(29,35,48,.8);' : 'border: 1px solid #E6E1D7; background: #FFFFFF; color: #1D2330;');
+    const segStyle = (on) => 'font-family: inherit; flex: 1; font-size: 15px; padding: 10px 12px; border-radius: 10px; border: 0; cursor: pointer; min-height: 44px; ' +
+      (on ? 'background: #FFFFFF; color: #1D2330; font-weight: 500; box-shadow: 0 2px 8px -2px rgba(29,35,48,.18);' : 'background: transparent; color: #4A5160;');
+    const recipients = ['tax', 'pay', 'moe'].map((k) => ({
+      ...letters[k], sel: s.who === k, style: pickStyle(s.who === k),
+      badgeBg: s.who === k ? 'rgba(255,255,255,.14)' : '#F2EFE8',
+      pick: () => this.setState({ who: k, copied: false })
+    }));
+    const L = letters[s.who];
+    const isTax = s.who === 'tax';
+    const doc = isTax ? L[s.variant] : L.email;
+    return {
+      recipients,
+      showVariant: isTax,
+      setClean: () => this.setState({ variant: 'clean', copied: false }),
+      setEmail: () => this.setState({ variant: 'email', copied: false }),
+      cleanStyle: segStyle(s.variant === 'clean'),
+      emailStyle: segStyle(s.variant === 'email'),
+      variantNote: s.variant === 'clean' ? 'בגרסה הזו אין גרשיים, סימן אחוז, ₪ או לוכסנים. האתר הממשלתי חוסם את התווים האלה.' : 'גרסה רגילה, עם כל הסימנים. מתאימה למייל.',
+      channel: L.channel,
+      meta: isTax ? (s.variant === 'clean' ? 'גרסה לאתר ממשלתי' : 'גרסה למייל') : 'גרסה למייל',
+      subject: doc.subject,
+      body: doc.body,
+      copy: () => this.setState({ copied: true }),
+      copyLabel: s.copied ? 'הועתק' : 'להעתיק'
+    };
+  }
+}
+</script>
+</body>
+</html>
