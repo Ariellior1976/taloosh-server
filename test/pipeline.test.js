@@ -46,6 +46,10 @@ test('case-001: כל ממצא צפוי מופיע באותה חומרה', async 
     assert.ok(got.some(f => f.severity === exp.severity), `${exp.rule}: צפוי ${exp.severity}, התקבל ${got.map(f => f.severity)}`);
   }
   assert.deepEqual(result.needs_input, []);
+  for (const exp of CASE.expected_not_relevant || []) {
+    assert.ok(!result.findings.some(f => f.rule === exp.rule), `${exp.rule}: לא אמור להיות ממצא`);
+    assert.equal(result.coverage.find(c => c.rule === exp.rule).status, 'not_relevant', exp.rule);
+  }
 });
 
 test('case-001: המספרים המרכזיים מחושבים בקוד', async () => {
@@ -55,9 +59,6 @@ test('case-001: המספרים המרכזיים מחושבים בקוד', async 
   assert.deepEqual([by('R01').data.on_slip, by('R01').data.expected], [10, 11]);
   assert.equal(by('R01').data.from, '2026-09-01');
 
-  assert.equal(by('R02').data.expected, 4.25);
-  assert.equal(by('R02').data.on_slip, 2.5);
-  assert.equal(by('R02').data.employer_record_points, 7.75);
 
   const r03 = by('R03');
   assert.equal(r03.data.month, '2026-09');
@@ -139,7 +140,9 @@ test('הסבר שנחתך או שממציא מספר לא מוצג; מוצג ס�
 
 test('בלי אישור שנות לידה, R02 ממתין לאישור ולא מחושב', async () => {
   const conf = { ...CONF, person: { ...CONF.person, children_confirmed: false } };
-  const result = runRules(normalize({ documents: FX.documents }, conf));
+  // בלי תיאום מס, כדי ש-R02 יהיה רלוונטי
+  const docs = FX.documents.filter(d => d.kind !== 'coordination_letter').map(d => d.kind === 'payslip' ? { ...d, coordination: null } : d);
+  const result = runRules(normalize({ documents: docs }, conf));
   assert.ok(!result.findings.some(f => f.rule === 'R02'));
   assert.ok(result.needs_input.some(n => n.rule === 'R02' && n.field === 'children_birth_years'));
   const ex = await explainFindings(result, null);

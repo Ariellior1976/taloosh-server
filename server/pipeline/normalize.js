@@ -5,6 +5,49 @@ const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) ? null : Number(v);
 const clean = v => String(v ?? '').replace(/\s+/g, ' ').trim();
 
+const monthOf = m => Number(String(m).slice(5, 7));
+const toMonth = d => { const m = clean(d).slice(0, 7); return MONTH_RE.test(m) ? m : null; };
+
+// ערכים בתלוש שכלל יכול להוציא עליהם ממצא (ומכתב). ערך מחוץ לטווח הסביר, או שהמחלץ לא היה בטוח בו,
+// לא משמש לממצא עד שהמשתמש מאשר אותו (confirmations.values).
+export const SLIP_FIELDS = {
+  credit_points: { label: 'נקודות זיכוי', min: 0, max: 15 },
+  seniority_on_slip: { label: 'ותק בתלוש', min: 0, max: 50 },
+  position_pct: { label: 'אחוז משרה', min: 0, max: 200 },
+  weekly_hours: { label: 'שעות שבועיות', min: 0, max: 60 },
+  base_hours: { label: 'בסיס שעות', min: 0, max: 60 },
+  gross: { label: 'ברוטו' },
+  gross_for_ni: { label: 'ברוטו לביטוח לאומי' },
+  taxable: { label: 'הכנסה חייבת במס החודש' },
+  ni: { label: 'ביטוח לאומי' },
+  health: { label: 'מס בריאות' },
+  income_tax: { label: 'מס הכנסה' },
+};
+export const valueKey = (employer, month, field) => `${clean(employer)}|${clean(month)}|${field}`;
+
+function suspectReason(field, value, lowConf) {
+  const spec = SLIP_FIELDS[field];
+  if (value === null || !spec) return null;
+  if ((spec.min !== undefined && value < spec.min) || (spec.max !== undefined && value > spec.max)) return 'implausible';
+  if (lowConf.includes(field)) return 'low_confidence';
+  return null;
+}
+
+/** הכנסה חייבת חודשית. אם השדה של החודש מכיל בעצם את המצטבר מתחילת השנה, מחשבים מ"ברוטו למס" או מהמצטבר חלקי החודשים. */
+export function monthlyTaxable(slip, fromMonth = null) {
+  const t = num(slip.taxable), g = num(slip.gross_for_tax), y = num(slip.ytd?.taxable), m = monthOf(slip.month);
+  const isYtd = v => v !== null && y !== null && m > 1 && Math.abs(v - y) <= Math.max(1, y * 0.01);
+  const tooBig = v => v !== null && num(slip.gross) > 0 && v > num(slip.gross) * 1.5;
+  if (t !== null && !isYtd(t) && !tooBig(t)) return { value: t, source: 'month' };
+  if (g !== null && !isYtd(g) && !tooBig(g)) return { value: g, source: 'gross_for_tax' };
+  if (y !== null) {
+    const startIdx = fromMonth && fromMonth.slice(0, 4) === slip.month.slice(0, 4) ? monthOf(fromMonth) : 1;
+    const months = Math.max(1, m - startIdx + 1);
+    return { value: Math.round(y / months), source: 'ytd_average', months };
+  }
+  return { value: null, source: null };
+}
+
 function yearsFromDates(dates) {
   return (dates || []).map(d => Number(String(d).slice(0, 4))).filter(y => Number.isInteger(y) && y > 1900);
 }
@@ -17,17 +60,38 @@ export function matchEmployer(name, names) {
   return names.find(x => x.includes(n) || n.includes(x)) || null;
 }
 
-function split(extraction) {
+function split(extraction, values = {}) {
   const docs = Array.isArray(extraction?.documents) ? extraction.documents : [];
-  const payslips = docs.filter(d => d.kind === 'payslip' && MONTH_RE.test(clean(d.month))).map(d => ({
-    ...d,
-    employer: clean(d.employer) || 'מעסיק לא מזוהה',
-    month: clean(d.month),
-    components: Array.isArray(d.components) ? d.components : [],
-    deductions: Array.isArray(d.deductions) ? d.deductions : [],
-    ytd: d.ytd || null,
-    employer_children_birth_years: yearsFromDates(d.employer_children_birth_dates),
-  }));
+  const payslips = docs.filter(d => d.kind === 'payslip' && MONTH_RE.test(clean(d.month))).map(d => {
+    const s = {
+      ...d,
+      employer: clean(d.employer) || 'מעסיק לא מזוהה',
+      month: clean(d.month),
+      components: Array.isArray(d.components) ? d.components : [],
+      deductions: Array.isArray(d.deductions) ? d.deductions : [],
+      ytd: d.ytd || null,
+      employer_children_birth_years: yearsFromDates(d.employer_children_birth_dates),
+      employment_start: toMonth(d.employment_start),
+      coordination_table: Array.isArray(d.coordination_table) ? d.coordination_table.filter(r => r && num(r.rate) !== null) : [],
+    };
+    // ערכים שהמשתמש אישר או תיקן גוברים על מה שנקרא
+    const lowConf = [...(Array.isArray(d.low_confidence_fields) ? d.low_confidence_fields : []),
+      ...(Array.isArray(d.unclear_fields) ? d.unclear_fields : [])].map(String);
+    s.suspect = {};
+    for (const f of Object.keys(SLIP_FIELDS)) {
+      const k = valueKey(s.employer, s.month, f);
+      if (Object.prototype.hasOwnProperty.call(values, k)) {
+        s[f] = num(values[k]);
+        const r = suspectReason(f, s[f], []);
+        if (r) s.suspect[f] = r;
+        continue;
+      }
+      const r = suspectReason(f, num(s[f]), lowConf);
+      if (r) s.suspect[f] = r;
+    }
+    if (lowConf.some(f => f === 'ytd' || f.startsWith('ytd.'))) s.suspect.ytd = 'low_confidence';
+    return s;
+  });
   const names = [...new Set(payslips.map(p => p.employer))];
   const employment_details = docs.filter(d => d.kind === 'employment_details');
   const coordination_letters = docs.filter(d => d.kind === 'coordination_letter' && num(d.rate) !== null).map(d => ({
@@ -35,7 +99,22 @@ function split(extraction) {
     date: clean(d.date) || null,
     employer: matchEmployer(d.employer, names),
     rate: num(d.rate), ceiling: num(d.ceiling), above: num(d.above),
+    source: 'letter',
   }));
+  // טבלת "אישורי פקיד שומה" בתלוש: משמשת כאישור כשאין אישור נפרד של אותו מעסיק לאותה שנה
+  const seen = new Set();
+  for (const s of [...payslips].sort((a, b) => b.month.localeCompare(a.month))) {
+    const year = s.month.slice(0, 4);
+    if (coordination_letters.some(l => l.source === 'letter' && l.employer === s.employer && String(l.date || '').startsWith(year))) continue;
+    for (const r of s.coordination_table) {
+      const date = clean(r.valid_from) || `${s.month}-01`;
+      const key = [s.employer, clean(r.id), num(r.rate), num(r.ceiling), num(r.above), date].join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      coordination_letters.push({ id: clean(r.id) || null, date, employer: s.employer,
+        rate: num(r.rate), ceiling: num(r.ceiling), above: num(r.above), source: 'payslip', valid_to: clean(r.valid_to) || null });
+    }
+  }
   const forms_106 = {};
   for (const d of docs.filter(x => x.kind === 'form_106' && Number.isInteger(num(x.year)))) {
     (forms_106[num(d.year)] ||= []).push({
@@ -49,14 +128,33 @@ function split(extraction) {
   return { payslips, names, employment_details, coordination_letters, forms_106 };
 }
 
-/** מעסיקים ותאריכים לפי התלושים. מעסיק שהתלושים האחרונים שלו בלי ברוטו חיובי (למשל חל"ת) נחשב כמי שהפסיק לשלם. */
+/** מעסיקים ותאריכים לפי התלושים. התחלה: "תחילת עבודה" מהתלוש, ולא לפני ינואר של שנת המס.
+ *  מעסיק שהתלושים האחרונים שלו בלי ברוטו חיובי (למשל חל"ת) נחשב כמי שהפסיק לשלם. */
 function guessEmployers(payslips, latestMonth) {
+  const jan = `${latestMonth.slice(0, 4)}-01`;
   return [...new Set(payslips.map(p => p.employer))].map(name => {
     const ms = payslips.filter(p => p.employer === name).sort((a, b) => a.month.localeCompare(b.month));
     const paid = ms.filter(p => num(p.gross) > 0);
     const lastPaid = paid.length ? paid[paid.length - 1].month : ms[ms.length - 1].month;
-    return { name, from: ms[0].month, to: lastPaid < latestMonth ? lastPaid : null };
+    const start = ms.map(p => p.employment_start).filter(Boolean).sort()[0] || null;
+    const from = start ? (start < jan ? jan : start) : ms[0].month;
+    return { name, from, to: lastPaid < latestMonth ? lastPaid : null };
   });
+}
+
+/** ערכים שכדאי שהמשתמש יאשר לפני הבדיקה: מחוץ לטווח הסביר, או שהמחלץ לא היה בטוח בהם. */
+function reviewList(payslips) {
+  const out = [];
+  for (const s of payslips) {
+    for (const [field, reason] of Object.entries(s.suspect || {})) {
+      if (!SLIP_FIELDS[field]) continue;
+      out.push({ key: valueKey(s.employer, s.month, field), employer: s.employer, month: s.month, field,
+        label: SLIP_FIELDS[field].label, value: num(s[field]), reason,
+        hint: field === 'credit_points' && reason === 'implausible'
+          ? 'זה לא ערך סביר לנקודות זיכוי. ייתכן שנקראו "יחידות מס". מה רשום בשדה "נקודות זיכוי"? אם אין שדה כזה, השאירו ריק.' : null });
+    }
+  }
+  return out;
 }
 
 function guessCoordinated(parts, employers, latestMonth) {
@@ -96,7 +194,10 @@ export function prefill(extraction) {
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).pop();
   const slipSen = [...bySlip].reverse().find(p => num(p.seniority_on_slip) !== null);
   const coordinated = latest ? guessCoordinated(parts, employers, latest) : null;
-  const coordSlip = [...bySlip].reverse().find(p => p.employer === coordinated && num(p.taxable) !== null);
+  const coordSlip = [...bySlip].reverse().find(p => p.employer === coordinated
+    && (num(p.taxable) !== null || num(p.gross_for_tax) !== null || num(p.ytd?.taxable) !== null));
+  const coordFrom = employers.find(e => e.name === coordinated)?.from || null;
+  const forecast = coordSlip ? monthlyTaxable(coordSlip, coordFrom) : { value: null, source: null };
   const empKids = [...bySlip].reverse().find(p => p.employer_children_birth_years.length);
   return {
     latest_month: latest,
@@ -107,7 +208,9 @@ export function prefill(extraction) {
     hours: [...bySlip].reverse().find(p => num(p.weekly_hours) !== null)?.weekly_hours ?? null,
     employers,
     coordinated_employer: coordinated,
-    forecast_monthly_taxable: coordSlip ? num(coordSlip.taxable) : null,
+    forecast_monthly_taxable: forecast.value,
+    forecast_source: forecast.source,
+    review: reviewList(parts.payslips),
     // רק להשוואה: לא ממלאים מזה את רשימת הילדים (R02: לא מסתמכים על רשומת המעסיק)
     employer_children_birth_years: empKids ? empKids.employer_children_birth_years : [],
     documents: documentsSummary(extraction),
@@ -130,7 +233,8 @@ export function prefill(extraction) {
  * }
  */
 export function normalize(extraction, confirmations = {}) {
-  const parts = split(extraction);
+  const values = confirmations.values && typeof confirmations.values === 'object' ? confirmations.values : {};
+  const parts = split(extraction, values);
   const latest = parts.payslips.map(p => p.month).sort().pop() || null;
   const p = confirmations.person || {};
 
@@ -139,6 +243,9 @@ export function normalize(extraction, confirmations = {}) {
         name: clean(e.name),
         from: MONTH_RE.test(clean(e.from)) ? clean(e.from) : null,
         to: MONTH_RE.test(clean(e.to)) ? clean(e.to) : null,
+        // מעסיק שהמשתמש הוסיף ידנית (למשל בחל"ת, בלי תלוש עדכני): הכנסה חודשית משוערת
+        monthly_estimate: num(e.monthly_estimate) !== null && num(e.monthly_estimate) >= 0 ? num(e.monthly_estimate) : null,
+        manual: e.manual === true,
       })).filter(e => e.name)
     : (latest ? guessEmployers(parts.payslips, latest) : []);
 
@@ -148,6 +255,12 @@ export function normalize(extraction, confirmations = {}) {
   for (const l of parts.coordination_letters) if (l.employer) l.employer = matchEmployer(l.employer, names) || l.employer;
   for (const name of new Set(parts.payslips.map(s => s.employer))) {
     if (!names.includes(name)) employers.push({ name, from: null, to: null });
+  }
+  // הכנסה חודשית אמיתית לכל תלוש (לא המצטבר)
+  for (const s of parts.payslips) {
+    const mt = monthlyTaxable(s, employers.find(e => e.name === s.employer)?.from || null);
+    s.monthly_taxable = mt.value;
+    s.monthly_taxable_source = mt.source;
   }
 
   const gender = { m: 'male', male: 'male', f: 'female', female: 'female' }[p.gender] || null;

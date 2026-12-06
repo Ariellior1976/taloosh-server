@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { RULE_NAMES } from './engine/rules.js';
 
 const RULES = Object.keys(RULE_NAMES);
-const FIELDS = ['payslip', 'payslip_previous', 'employment_details', 'coordination_letter', 'form_106', 'children_birth_years', 'employers'];
+const FIELDS = ['payslip', 'payslip_previous', 'employment_details', 'coordination_letter', 'form_106', 'children_birth_years', 'employers', 'slip_value'];
 const oneOf = list => v => list.includes(v);
 const rule = v => v === null || RULES.includes(v);
 
