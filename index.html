@@ -2500,7 +2500,8 @@ function doLogout(){
   localStorage.removeItem('tc_token');
   updateUserUI();
   document.getElementById('msgs').innerHTML = '';
-  document.getElementById('chatHistory').innerHTML = '';
+  const hist = document.getElementById('chatHistory');
+  if(hist) hist.innerHTML = '';
   showAuth();
   closeUserMenu();
   toast('התנתקת בהצלחה', 'tok');
@@ -2831,7 +2832,7 @@ async function sendPayslipToServer(fileData){
   try{
     const langInst2 = LANGS[currentLang]?.bot_lang_instruction || 'ענה בעברית בלבד.';
     const data = await apiPost('/api/analyze', {
-      messages: msgs_hist.slice(-4),
+      messages: (h => h.slice(Math.max(0, h.findIndex(m => m.role==='user'))))(msgs_hist.slice(-4)),
       conversation_id: currentConvId,
       lang_instruction: langInst2
     });
