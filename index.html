@@ -979,6 +979,18 @@ body.home-mode #pg-az{padding-top:0}
 #pg-az .ck-cov-ic{width:20px;display:flex;justify-content:center;flex:none}
 #pg-az .ck-cov-m{width:14px;height:14px;border-radius:50%;border:2px solid #D3CCBF;box-sizing:border-box}
 #pg-az .ck-cov-m.f{border:0;background:#E0A04A}
+#pg-az .ck-cov-m.n{border:0;background:#D3CCBF;width:12px;height:2px;border-radius:1px}
+/* ערכים לאישור ומעסיק שנוסף ידנית */
+#pg-az .ck-rev{display:flex;flex-direction:column;gap:4px;padding:16px 12px;border-top:1px solid #F0ECE5}
+#pg-az .ck-rev:first-child{border-top:0}
+#pg-az .ck-rev-h{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#pg-az .ck-rev-h b{font-size:17px;font-weight:500}
+#pg-az .ck-rev small{font-size:14px;line-height:1.6;color:#6B7280}
+#pg-az .ck-rev .ck-check{margin-top:8px;font-size:15px}
+#pg-az .ck-emp.manual{align-items:flex-end}
+#pg-az .ck-emp.manual .ck-emp-d label{flex-direction:column;align-items:flex-start;gap:4px}
+#pg-az .ck-emp-x{background:none;border:0;color:#6B7280;font:inherit;font-size:14px;cursor:pointer;min-height:44px;padding:0 6px;text-decoration:underline}
+#pg-az .ck-emp-x:hover{color:#1D2330}
 #pg-az .ck-cov-tx{flex:1;min-width:0}
 #pg-az .ck-cov-tx b{display:block;font-size:16px;font-weight:500}
 #pg-az .ck-cov-tx small{display:block;margin-top:3px;font-size:14px;line-height:1.6;color:#6B7280}
@@ -2002,6 +2014,11 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
                 <select id="ckGender" class="ck-in"><option value="">לא נבחר</option><option value="f">נקבה</option><option value="m">זכר</option></select></div>
             </div>
           </section>
+          <section class="ck-card" id="ckReviewCard" hidden>
+            <div class="ck-sec-hd"><h2>ערכים שכדאי לאשר</h2><span>מול התלוש</span></div>
+            <p class="ck-hint">את הערכים האלה קראנו בלי ביטחון מלא, או שהם לא סבירים. בדיקה שתלויה בהם לא תוציא ממצא עד שתאשרו. שדה ריק = הערך לא מופיע בתלוש.</p>
+            <div id="ckReview"></div>
+          </section>
           <section class="ck-card">
             <div class="ck-sec-hd"><h2>ילדים ושנות לידה</h2><span>קובעים את נקודות הזיכוי</span></div>
             <p class="ck-hint">שנת הלידה של כל ילד, לא הגיל. כדאי לבדוק מול תעודת הזהות: אצל מעסיקים נמצאו לא פעם תאריכים שגויים.</p>
@@ -2014,6 +2031,8 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
             <div class="ck-sec-hd"><h2>מעסיקים השנה</h2><span>לבדיקת תיאום מס וביטוח לאומי</span></div>
             <p class="ck-hint">לפי התלושים. אם מעסיק הפסיק לשלם (למשל בחל"ת), חודש הסיום הוא החודש האחרון שבו קיבלת ממנו שכר.</p>
             <div class="ck-rows" id="ckEmps"></div>
+            <button type="button" class="ck-add" onclick="ckAddEmp()">+ להוסיף מעסיק</button>
+            <p class="ck-hint" style="margin-top:8px">למשל מעסיק שיצאת אצלו לחל"ת, ולכן אין ממנו תלוש עדכני.</p>
             <div class="ck-row"><label for="ckForecast">הכנסה חייבת צפויה בחודש, עד סוף השנה<small>אצל המעסיק המתואם. לשנות רק אם צפוי שינוי בהיקף המשרה.</small></label>
               <input id="ckForecast" class="ck-in" type="number" min="0" step="1" inputmode="decimal"></div>
           </section>
@@ -3675,29 +3694,28 @@ function ckFillConfirm(){
   ckSrcTag('ckContractSrc', P.contract ? P.contract_source : null);
   ckSrcTag('ckSenSrc', P.seniority !== null && P.seniority !== undefined ? P.seniority_source : null);
 
-  // ילדים: מהפרופיל השמור. לא ממלאים מרשומת המעסיק.
+  // ילדים: מה שכבר אושר בבדיקה הזו, ואם אין, מהפרופיל השמור. לא ממלאים מרשומת המעסיק.
+  const confKids = ck.conf?.person?.children_confirmed ? ck.conf.person.children_birth_years : null;
   const saved = Array.isArray(profile.children_birth_years) ? profile.children_birth_years : [];
-  const kids = saved.length ? saved : Array(Math.max(0, parseInt(profile.kids, 10) || 0)).fill('');
+  const kids = confKids || (saved.length ? saved : Array(Math.max(0, parseInt(profile.kids, 10) || 0)).fill(''));
   document.getElementById('ckKids').innerHTML = '';
   kids.forEach(y => ckAddKid(y, true));
-  document.getElementById('ckKidsOk').checked = false;
+  document.getElementById('ckKidsOk').checked = !!confKids;
   const emp = P.employer_children_birth_years || [];
   document.getElementById('ckEmpKidsTx').textContent = emp.length
     ? 'אצל המעסיק רשומות שנות הלידה ' + emp.join(', ') + '. אל תעתיקו מכאן: אם זה לא תואם למה שכתבתם, הבדיקה תציג את זה כממצא.' : '';
   ckShow('ckEmpKids', emp.length > 0);
 
-  // מעסיקים השנה
-  const emps = P.employers || [];
-  document.getElementById('ckEmps').innerHTML = emps.map((e, i) => `
-    <div class="ck-row ck-emp" data-name="${ckEsc(e.name)}">
-      <span class="ck-emp-n">${ckEsc(e.name)}</span>
-      <span class="ck-emp-d">
-        <label>מ־<input class="ck-in ck-in-m" type="month" id="ckEmpFrom${i}" value="${ckEsc(e.from || '')}" aria-label="${ckEsc(e.name)}: חודש התחלה"></label>
-        <label>עד <input class="ck-in ck-in-m" type="month" id="ckEmpTo${i}" value="${ckEsc(e.to || '')}" aria-label="${ckEsc(e.name)}: חודש סיום (ריק אם עדיין עובדים שם)"></label>
-      </span>
-    </div>`).join('');
-  document.getElementById('ckForecast').value = P.forecast_monthly_taxable ?? '';
-  ckShow('ckEmpCard', emps.length > 0);
+  // מעסיקים השנה: מה שכבר אושר (כולל מעסיק שנוסף ידנית) גובר על מה שנקרא מהתלושים
+  const prevConf = ck.conf || null;
+  const same = (a, b) => a === b || a.includes(b) || b.includes(a);
+  const confirmed = (prevConf?.employers || []).filter(x => x.manual || (P.employers || []).some(p => same(p.name, x.name)));
+  const emps = [...confirmed, ...(P.employers || []).filter(p => !confirmed.some(x => same(x.name, p.name)))];
+  document.getElementById('ckEmps').innerHTML = '';
+  emps.forEach(e => e.manual ? ckAddEmp(e, true) : ckEmpRow(e));
+  document.getElementById('ckForecast').value = prevConf?.forecast_monthly_taxable ?? P.forecast_monthly_taxable ?? '';
+  ckShow('ckEmpCard', true);
+  ckRenderReview(P.review || [], prevConf?.values || {});
 
   ckRenderFound(P);
   document.getElementById('ckDocList').innerHTML = ck.files.map(f =>
@@ -3787,12 +3805,72 @@ function ckCheckMissing(){
   document.getElementById('ckRunBtn').disabled = miss.length > 0;
 }
 
+function ckEmpRow(e){
+  const row = document.createElement('div');
+  row.className = 'ck-row ck-emp';
+  row.dataset.name = e.name;
+  row.innerHTML = `
+      <span class="ck-emp-n">${ckEsc(e.name)}</span>
+      <span class="ck-emp-d">
+        <label>מ־<input class="ck-in ck-in-m ck-emp-from" type="month" value="${ckEsc(e.from || '')}" aria-label="${ckEsc(e.name)}: חודש התחלה"></label>
+        <label>עד <input class="ck-in ck-in-m ck-emp-to" type="month" value="${ckEsc(e.to || '')}" aria-label="${ckEsc(e.name)}: חודש סיום (ריק אם עדיין עובדים שם)"></label>
+      </span>`;
+  document.getElementById('ckEmps').appendChild(row);
+}
+
+// מעסיק שאין ממנו תלוש עדכני (למשל בחל"ת): שם, חודשים והכנסה חודשית משוערת
+function ckAddEmp(e = {}, silent){
+  const row = document.createElement('div');
+  row.className = 'ck-row ck-emp manual';
+  row.innerHTML = `
+      <span class="ck-emp-d">
+        <label>שם המעסיק<input class="ck-in ck-emp-name" type="text" maxlength="60" value="${ckEsc(e.name || '')}"></label>
+        <label>מחודש<input class="ck-in ck-in-m ck-emp-from" type="month" value="${ckEsc(e.from || '')}"></label>
+        <label>עד חודש<input class="ck-in ck-in-m ck-emp-to" type="month" value="${ckEsc(e.to || '')}"></label>
+        <label>הכנסה חודשית משוערת<input class="ck-in ck-in-m ck-emp-est" type="number" min="0" step="1" inputmode="decimal" value="${e.monthly_estimate ?? ''}"></label>
+      </span>
+      <button type="button" class="ck-emp-x" onclick="this.closest('.ck-emp').remove()">להסיר</button>`;
+  document.getElementById('ckEmps').appendChild(row);
+  if(!silent) row.querySelector('.ck-emp-name').focus();
+}
+
+function ckRenderReview(list, values){
+  const box = document.getElementById('ckReview');
+  box.innerHTML = list.map(r => {
+    const has = Object.prototype.hasOwnProperty.call(values, r.key);
+    const v = has ? values[r.key] : (r.reason === 'implausible' ? null : r.value);
+    const why = r.hint ? `נקרא ${r.value}.` : r.reason === 'implausible' ? `נקרא ${r.value}, ערך לא סביר.` : `נקרא ${r.value}, לא בביטחון מלא.`;
+    return `<div class="ck-rev" data-key="${ckEsc(r.key)}">
+      <div class="ck-rev-h"><b>${ckEsc(r.label)} · ${ckEsc(r.employer)} ${ckEsc(ckMonthHe(r.month))}</b>
+        <input class="ck-in ck-in-m ck-rev-v" type="number" step="any" inputmode="decimal" value="${v ?? ''}" aria-label="${ckEsc(r.label)}"></div>
+      <small>${ckEsc(why)}${r.hint ? ' ' + ckEsc(r.hint) : ''}</small>
+      <label class="ck-check"><input type="checkbox" class="ck-rev-ok"${has ? ' checked' : ''}><span>בדקתי מול התלוש</span></label>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('.ck-rev-v').forEach(el => el.addEventListener('input', () => { el.closest('.ck-rev').querySelector('.ck-rev-ok').checked = true; }));
+  ckShow('ckReviewCard', list.length > 0);
+}
+
 function ckConfirmations(){
   const val = id => document.getElementById(id).value;
   const int = id => { const v = val(id); return v === '' ? null : parseInt(v, 10); };
-  const employers = [...document.querySelectorAll('#ckEmps .ck-emp')].map((row, i) => ({
-    name: row.dataset.name, from: val('ckEmpFrom'+i) || null, to: val('ckEmpTo'+i) || null
-  }));
+  const q = (row, c) => row.querySelector(c)?.value || '';
+  const employers = [...document.querySelectorAll('#ckEmps .ck-emp')].map(row => {
+    const manual = row.classList.contains('manual');
+    const est = q(row, '.ck-emp-est');
+    return {
+      name: manual ? q(row, '.ck-emp-name').trim() : row.dataset.name,
+      from: q(row, '.ck-emp-from') || null, to: q(row, '.ck-emp-to') || null,
+      ...(manual ? { manual: true, monthly_estimate: est === '' ? null : Number(est) } : {})
+    };
+  }).filter(e => e.name);
+  // ערכים שהמשתמש בדק מול התלוש; שדה ריק = הערך לא מופיע בתלוש
+  const values = {};
+  document.querySelectorAll('#ckReview .ck-rev').forEach(row => {
+    if(!row.querySelector('.ck-rev-ok').checked) return;
+    const v = row.querySelector('.ck-rev-v').value;
+    values[row.dataset.key] = v === '' ? null : Number(v);
+  });
   const fc = val('ckForecast');
   return {
     person: {
@@ -3807,6 +3885,7 @@ function ckConfirmations(){
       seniority: int('ckSen')
     },
     employers,
+    values,
     forecast_monthly_taxable: fc === '' ? null : Number(fc)
   };
 }
@@ -3923,7 +4002,7 @@ function ckRenderFindings(){
 const CK_ACTION = {
   payslip: 'להעלות תלוש', payslip_previous: 'להעלות את התלוש הקודם', employment_details: 'להעלות פירוט נתוני העסקה',
   coordination_letter: 'להעלות אישור תיאום מס', form_106: 'להעלות טפסי 106',
-  children_birth_years: 'להשלים שנות לידה', employers: 'לבדוק תאריכי מעסיקים',
+  children_birth_years: 'להשלים שנות לידה', employers: 'לבדוק תאריכי מעסיקים', slip_value: 'לאשר את הערך',
 };
 function ckRenderCoverage(R){
   const cov = R.coverage || [];
@@ -3938,9 +4017,12 @@ function ckRenderCoverage(R){
     else if(c.status === 'ok'){
       mark = tick;
       tx = R.ok.find(o => o.rule === c.rule)?.title || R.findings.find(f => f.rule === c.rule)?.title || 'נבדק';
+    } else if(c.status === 'not_relevant'){
+      mark = '<span class="ck-cov-m n" aria-hidden="true"></span>';
+      tx = c.title;
     } else {
       mark = '<span class="ck-cov-m" aria-hidden="true"></span>';
-      tx = 'לא נבדק: ' + c.title;
+      tx = /^לא נבדק/.test(c.title) ? c.title : 'לא נבדק: ' + c.title;
       btn = `<button type="button" class="ck-cov-b" onclick="ckCovAction(${i})">${CK_ACTION[c.field] || (c.action === 'upload' ? 'להעלות' : 'להשלים')}</button>`;
     }
     return `<li class="ck-cov-${c.status}"><span class="ck-cov-ic">${mark}</span><span class="ck-cov-tx"><b>${ckEsc(c.name)}</b><small>${ckEsc(tx)}</small></span>${btn}</li>`;
@@ -3955,7 +4037,7 @@ function ckCovAction(i){
   if(c.action === 'upload'){ document.getElementById('ckMoreFile').click(); return; }
   ckGo('confirm');
   setTimeout(() => {
-    const el = document.getElementById(c.field === 'employers' ? 'ckEmpCard' : 'ckKids');
+    const el = document.getElementById({ employers: 'ckEmpCard', slip_value: 'ckReviewCard' }[c.field] || 'ckKids');
     el?.scrollIntoView({ behavior:'smooth', block:'center' });
     el?.querySelector('input')?.focus({ preventScroll:true });
   }, 400);

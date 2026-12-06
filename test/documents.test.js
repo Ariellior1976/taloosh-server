@@ -15,6 +15,8 @@ const CONF = FX._meta.confirmations;
 const slips = FX.documents.filter(d => d.kind === 'payslip').sort((a, b) => a.month.localeCompare(b.month));
 const latestOrt = slips.filter(d => d.employer === 'רשת אורט').pop();
 const cov = (r, rule) => r.coverage.find(c => c.rule === rule);
+// אותו מקרה בלי תיאום מס, כדי לבדוק את R02 אצל מעסיק שמחשב מס רגיל
+const NO_COORD = FX.documents.filter(d => d.kind !== 'coordination_letter').map(d => d.kind === 'payslip' ? { ...d, coordination: null } : d);
 
 test('case-001 עם תלוש אחד בלבד: R05 "לא נבדק" ואין חבות מומצאת', () => {
   // כמו בממשק: המעסיקים שאושרו הם רק אלה שמופיעים במסמך שהועלה
@@ -52,7 +54,7 @@ test('לכל אחד מ-R01–R11 יש מצב, ולכל "לא נבדק" יש מה
   const r = runRules(normalize({ documents: [latestOrt] }, CONF));
   assert.deepEqual(r.coverage.map(c => c.rule), Object.keys(RULE_NAMES));
   for (const c of r.coverage) {
-    assert.ok(['finding', 'ok', 'needs_input', 'not_checked'].includes(c.status), `${c.rule}: ${c.status}`);
+    assert.ok(['finding', 'ok', 'needs_input', 'not_checked', 'not_relevant'].includes(c.status), `${c.rule}: ${c.status}`);
     if (c.status === 'needs_input' || c.status === 'not_checked') {
       assert.ok(c.field && c.title, `${c.rule}: חסר field או title`);
       assert.ok(['upload', 'complete'].includes(c.action), c.rule);
@@ -62,19 +64,22 @@ test('לכל אחד מ-R01–R11 יש מצב, ולכל "לא נבדק" יש מה
   assert.equal(cov(r, 'R09').field, 'payslip_previous');
   assert.equal(cov(r, 'R10').field, 'payslip_previous');
   assert.equal(cov(r, 'R06').field, 'form_106');
-  assert.equal(cov(r, 'R01').status, 'finding');
+  // בלי פירוט נתוני העסקה, הוותק שבתלוש לא נבדק מול עצמו
+  assert.equal(cov(r, 'R01').status, 'needs_input');
+  assert.equal(cov(r, 'R01').field, 'employment_details');
 });
 
 test('כל המסמכים של case-001: רוב הכללים רצים, ושום כלל לא נשאר בלי מצב', () => {
   const r = runRules(normalize({ documents: FX.documents }, CONF));
   const by = Object.fromEntries(r.coverage.map(c => [c.rule, c.status]));
-  for (const rule of ['R01', 'R02', 'R04', 'R05', 'R06', 'R07']) assert.equal(by[rule], 'finding', rule);
+  for (const rule of ['R01', 'R04', 'R05', 'R06', 'R07']) assert.equal(by[rule], 'finding', rule);
+  assert.equal(by.R02, 'not_relevant', 'המס ברשת מחושב לפי תיאום');
   assert.ok(!Object.values(by).includes('needs_input'));
 });
 
 test('בלי אישור שנות לידה: R02 ו-R11 מבקשים להשלים, לא להעלות', () => {
   const conf = { ...CONF, person: { ...CONF.person, children_confirmed: false } };
-  const r = runRules(normalize({ documents: FX.documents }, conf));
+  const r = runRules(normalize({ documents: NO_COORD }, conf));
   for (const rule of ['R02', 'R11']) {
     assert.equal(cov(r, rule).status, 'needs_input', rule);
     assert.equal(cov(r, rule).action, 'complete', rule);

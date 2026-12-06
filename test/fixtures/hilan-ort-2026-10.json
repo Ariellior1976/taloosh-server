@@ -1,0 +1,41 @@
+{
+  "_meta": {
+    "description": "תלוש אוקטובר 2026 של הרשת (מערכת Hilan), כפי שהמחלץ המתוקן אמור לרשום אותו, בלי פרטים מזהים. מהבדיקה החיה בדצמבר 2026: בתלוש 'יחידות מס' 25 לחודש (250 מצטבר) ואין שדה 'נקודות זיכוי'; המס 'מתואם פקיד שומה' ובתלוש טבלת אישורי פקיד שומה. הסכומים מ-case-001.",
+    "misread": "מה שהמחלץ הישן החזיר: יחידות המס כנקודות זיכוי, והמצטבר מתחילת השנה כהכנסה החודשית",
+    "misread_fields": { "credit_points": 25, "taxable": 45631, "tax_method": null, "coordination": null, "coordination_table": [] }
+  },
+  "documents": [
+    {
+      "kind": "payslip",
+      "employer": "רשת אורט",
+      "month": "2026-10",
+      "reform": "oz",
+      "seniority_on_slip": 10,
+      "base_hours": 36,
+      "weekly_hours": 34.95,
+      "position_pct": 97.08,
+      "gross": 14882.54,
+      "gross_for_ni": 14882.54,
+      "gross_for_tax": 14857,
+      "taxable": 14857,
+      "ni": 583,
+      "health": 620,
+      "income_tax": 2697,
+      "net": 9325.87,
+      "credit_points": null,
+      "tax_units": 25,
+      "tax_method": "מתואם פקיד שומה",
+      "employment_start": "2025-09-01",
+      "pension_employee": 420,
+      "coordination": { "rate": 0.23, "ceiling": 198000, "above": null },
+      "coordination_table": [
+        { "id": "004", "rate": 0.23, "ceiling": 198000, "above": null, "valid_from": "2026-10-14", "valid_to": "2026-12-31" }
+      ],
+      "ytd": { "taxable": 45631, "income_tax": 10495, "pension_employee": 2650 },
+      "components": [],
+      "deductions": [],
+      "unclear_fields": [],
+      "low_confidence_fields": []
+    }
+  ]
+}

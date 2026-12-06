@@ -29,17 +29,30 @@ export const EXTRACT_TOOL = {
             position_pct: { ...n, description: 'אחוז משרה כמספר אחוזים, למשל 97.08' },
             gross: { ...n, description: 'סה"כ תשלומים / ברוטו' },
             gross_for_ni: { ...n, description: 'ברוטו לביטוח לאומי' },
-            taxable: { ...n, description: 'הכנסה חייבת במס החודש' },
+            taxable: { ...n, description: 'הכנסה חייבת במס של החודש הזה בלבד (בדרך כלל "ברוטו למס"). לא הסכום המצטבר מתחילת השנה: המצטבר נרשם ב-ytd.taxable' },
+            gross_for_tax: { ...n, description: '"ברוטו למס" של החודש, כפי שכתוב בתלוש' },
             ni: { ...n, description: 'ניכוי ביטוח לאומי החודש' },
             health: { ...n, description: 'ניכוי מס בריאות החודש' },
             income_tax: { ...n, description: 'מס הכנסה שנוכה (בתלוש: החודש; בטופס 106: כל השנה, שדה 042)' },
             net: { ...n, description: 'נטו לתשלום (יכול להיות שלילי)' },
-            credit_points: { ...n, description: 'נקודות זיכוי. אם רשום "יחידות מס", חלק ב-10' },
+            credit_points: { ...n, description: 'נקודות זיכוי, רק משדה שכתוב בו במפורש "נקודות זיכוי". "יחידות מס" אינן נקודות זיכוי ולא נרשמות כאן. אם אין בתלוש שדה "נקודות זיכוי": null' },
+            tax_units: { ...n, description: '"יחידות מס" של החודש, אם רשומות. זה לא שדה נקודות הזיכוי' },
+            tax_method: { ...s, description: 'אופן חישוב מס ההכנסה כפי שכתוב בתלוש, למשל "מתואם פקיד שומה", "שיעור קבוע", "רגיל". null אם לא כתוב' },
+            employment_start: { ...s, description: 'תאריך "תחילת עבודה" אצל המעסיק כפי שרשום בתלוש, YYYY-MM-DD' },
             pension_employee: { ...n, description: 'ניכוי עובד לקרן פנסיה (בתלוש: החודש; בטופס 106: כל השנה, שדות 045/086)' },
             coordination: {
               type: ['object', 'null'],
               properties: { rate: n, ceiling: n, above: n },
               description: 'תיאום מס שמופיע בתלוש. אחוזים כשבר עשרוני: 23% = 0.23',
+            },
+            coordination_table: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: { id: s, rate: n, ceiling: n, above: n, valid_from: s, valid_to: s },
+                required: ['rate'],
+              },
+              description: 'טבלת "אישורי פקיד שומה" בתלוש, שורה לכל אישור: מספר, שיעור (שבר עשרוני), תקרה, שיעור מעל התקרה, ותאריכי תוקף YYYY-MM-DD',
             },
             ytd: {
               type: ['object', 'null'],
@@ -73,6 +86,10 @@ export const EXTRACT_TOOL = {
             severance_taxable: { ...n, description: 'מענק פרישה חייב, שדה 258/272' },
             severance_tax: { ...n, description: 'מס על מענק הפרישה' },
             unclear_fields: { type: 'array', items: { type: 'string' }, description: 'שדות שלא היו קריאים' },
+            low_confidence_fields: {
+              type: 'array', items: { type: 'string' },
+              description: 'שדות שנרשם בהם ערך, אבל לא בביטחון מלא: הספרות לא ברורות, או שלא ברור לאיזה שדה בתלוש הערך שייך. בשמות השדות של הכלי, למשל credit_points',
+            },
           },
           required: ['kind'],
         },
@@ -85,4 +102,6 @@ export const EXTRACT_TOOL = {
 export const EXTRACT_SYSTEM = `אתה מחלץ נתונים ממסמכי שכר של עובדי הוראה בישראל: תלושים, פירוט נתוני העסקה, אישורי תיאום מס וטפסי 106.
 קרא לכלי record_documents פעם אחת, עם רשומה לכל מסמך (תלוש של כל חודש הוא רשומה נפרדת).
 העתק ערכים כפי שהם מופיעים. אל תחשב, אל תעגל, אל תשלים ואל תנחש. ערך שלא מופיע או לא קריא: null, והוסף את שמו ל-unclear_fields.
-שיעורי מס כשבר עשרוני (23% = 0.23). אחוז משרה כמספר אחוזים (97.08). סכומים במספרים בלבד, בלי ₪ ובלי פסיקים.`;
+שיעורי מס כשבר עשרוני (23% = 0.23). אחוז משרה כמספר אחוזים (97.08). סכומים במספרים בלבד, בלי ₪ ובלי פסיקים.
+ערך נרשם רק בשדה שהכותרת שלו בתלוש מתאימה לו. נקודות זיכוי רק משדה "נקודות זיכוי"; "יחידות מס" נרשמות ב-tax_units בלבד. הכנסה של החודש ב-taxable, ומצטבר מתחילת השנה ב-ytd.
+אם לא בטוחים בערך, או לאיזה שדה הוא שייך, רושמים את שם השדה ב-low_confidence_fields.`;

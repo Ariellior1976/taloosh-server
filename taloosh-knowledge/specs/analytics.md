@@ -39,7 +39,7 @@ CREATE INDEX idx_events_name_ts ON events(name, ts);
 | `letter_generated` | הפקת מכתב | `template` (T01–T06), `variant` (clean/email) |
 | `letter_copied` / `letter_downloaded` | העתקה או הורדה | `template` |
 | `feedback` | משוב אחרי ניתוח | `useful` (yes/no), `outcome` (fixed/pending/rejected) |
-| `needs_input_shown` | כל כלל שהוצג בדוח כ"לא נבדק" או "חסר מידע" | `rule` (R01–R11), `field` (payslip/payslip_previous/employment_details/coordination_letter/form_106/children_birth_years/employers), `status` (needs_input/not_checked) |
+| `needs_input_shown` | כל כלל שהוצג בדוח כ"לא נבדק" או "חסר מידע" | `rule` (R01–R11), `field` (payslip/payslip_previous/employment_details/coordination_letter/form_106/children_birth_years/employers/slip_value), `status` (needs_input/not_checked) |
 | `needs_input_completed` | הבדיקה רצה שוב אחרי שהמשתמש העלה מסמך או השלים נתון בעקבות "חסר X" | `rule`, `field`, `resolved` (true/false: האם הכלל רץ הפעם) |
 
 אסור לשמור ב־props: סכומים, שמות, מספרי זהות, תאריכי לידה, שמות בתי ספר, או טקסט חופשי. בדיקה אוטומטית בקוד צריכה לדחות כל מפתח שלא מופיע בטבלה.
