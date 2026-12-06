@@ -713,32 +713,6 @@ nav.sh{box-shadow:0 4px 40px rgba(0,0,0,.5)}
   .ltype-grid{grid-template-columns:1fr}
 }
 
-/* ── API KEY MODAL ── */
-.key-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;
-  display:flex;align-items:center;justify-content:center;padding:1.2rem;
-  backdrop-filter:blur(8px)}
-.key-modal{background:var(--deep);border:1px solid var(--border);border-radius:20px;
-  max-width:480px;width:100%;padding:2rem}
-.key-modal h2{font-size:1.2rem;font-weight:800;margin-bottom:.5rem}
-.key-modal p{font-size:.83rem;color:var(--muted);line-height:1.6;margin-bottom:1.2rem}
-.key-inp{width:100%;background:rgba(0,200,232,.05);border:1px solid var(--border);
-  color:var(--white);padding:.75rem 1rem;border-radius:10px;
-  font-family:var(--font);font-size:.85rem;outline:none;
-  direction:ltr;letter-spacing:.05em;margin-bottom:.8rem}
-.key-inp:focus{border-color:var(--teal)}
-.key-inp::placeholder{color:var(--muted);letter-spacing:0}
-.key-submit{width:100%;background:linear-gradient(135deg,var(--teal),var(--teal2));
-  color:var(--bg);border:none;padding:.85rem;border-radius:10px;
-  font-weight:900;font-size:.95rem;cursor:pointer;font-family:var(--font);
-  transition:.2s;margin-bottom:.6rem}
-.key-submit:hover{box-shadow:0 0 20px rgba(0,200,232,.4)}
-.key-note{font-size:.72rem;color:var(--muted);text-align:center;line-height:1.5}
-.key-note a{color:var(--teal)}
-.key-bar{display:flex;align-items:center;gap:.6rem;background:var(--teal-glow);
-  border:1px solid var(--border);border-radius:10px;padding:.6rem 1rem;
-  margin-bottom:.8rem;font-size:.78rem;cursor:pointer}
-.key-bar-txt{flex:1;color:var(--muted)}
-.key-bar-status{color:var(--green);font-weight:700}
 
 /* ── PAYSLIP UPLOAD IN CHAT ── */
 .upload-modal{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:700;
@@ -1456,7 +1430,7 @@ body.home-mode #nav,body.home-mode #ptcl,body.home-mode .sbar{display:none}
 <div class="pg" id="pg-az">
   <div class="az-inner">
     <div class="ph"><div class="sbadge">📄 ניתוח</div><h2>ניתוח <em>תלוש מלא</em></h2><p>העלה תלוש וקבל דוח מקיף תוך שניות</p></div>
-    <div class="drop-z" id="dz" ondragover="dzOver(event)" ondrop="dzDrop(event)">
+    <div class="drop-z" id="dz" ondragover="dzOver(event)" ondrop="azDropRedirect(event)">
       <input type="file" id="azfi" accept=".pdf,.jpg,.jpeg,.png" onchange="azRedirect(event)">
       <div class="dz-ic">📤</div>
       <div class="dz-t">גרור תלוש לכאן, או לחץ לבחירה</div>
@@ -1660,23 +1634,6 @@ function openPro(){
   document.getElementById('provl').classList.add('op');
   document.body.style.overflow='hidden';
 }
-function saveProfile(){
-  profile={
-    name:document.getElementById('pName').value,
-    contract:document.getElementById('pContract').value,
-    seniority:parseInt(document.getElementById('pSen').value),
-    degree:document.getElementById('pDegree').value,
-    subject:document.getElementById('pSubject').value,
-    institution:document.getElementById('pInst').value,
-    hours:parseInt(document.getElementById('pHours').value),
-    gender:document.getElementById('pGender').value,
-    kids:parseInt(document.getElementById('pKids').value)
-  };
-  localStorage.setItem('tcp',JSON.stringify(profile));
-  loadProfile();
-  closeProDirect();
-  toast('פרופיל נשמר בהצלחה ✓','tok');
-}
 function closeProD(e){if(e.target===document.getElementById('provl'))closeProDirect();}
 function closeProDirect(){document.getElementById('provl').classList.remove('op');document.body.style.overflow='';}
 
@@ -1684,8 +1641,6 @@ function closeProDirect(){document.getElementById('provl').classList.remove('op'
    CHAT ENGINE
 ═══════════════════════════════════════ */
 let mode='general',msgs_hist=[],upFile=null,ctx={contract:null,sen:null};
-// API endpoint — in production, use '/api/chat'. For local testing, call Anthropic directly.
-const API='/api/chat';
 
 function setMode(m,btn){
   mode=m;
@@ -2624,8 +2579,6 @@ async function saveProfileToServer(){
   }catch(e){ console.error('Profile save error:', e); }
 }
 
-// Override saveProfile to also save to server
-const _origSaveProfile = saveProfile;
 function saveProfile(){
   // Get values from form
   profile = {
@@ -2788,135 +2741,153 @@ async function doSend(txt){
 }
 
 /* ════════════════════════════════════════
-   OVERRIDE directUploadAndAnalyze TO USE SERVER
+   PAYSLIP ANALYSIS — רק דרך השרת (/api/analyze). מפתח ה-API קיים רק בשרת.
+   כל נקודות ההעלאה (📎 בצ'אט, חלון ההעלאה, דף הניתוח) מגיעות לכאן.
 ════════════════════════════════════════ */
-const _origDirectUpload = directUploadAndAnalyze;
-async function directUploadAndAnalyze(e){
-  if(!authToken){ 
-    showAuth(); 
+function payslipMediaType(name, type){
+  if(type) return type;
+  const ext = (name.split('.').pop()||'').toLowerCase();
+  return {pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'}[ext]||'image/jpeg';
+}
+
+// fileData: {name, type, data} כאשר data הוא data URL מ-FileReader
+async function sendPayslipToServer(fileData){
+  if(!authToken){
+    showAuth();
     toast('יש להתחבר קודם כדי להעלות תלוש','twarn');
-    return; 
+    return;
+  }
+  const fileType = payslipMediaType(fileData.name, fileData.type);
+  let base64 = fileData.data.split(',')[1];
+
+  go('chat');
+  await new Promise(r=>setTimeout(r,300));
+  if(!document.getElementById('msgs').children.length){ initChat(); await new Promise(r=>setTimeout(r,1200)); }
+  if(!currentConvId){
+    try{ const c = await apiPost('/api/conversations',{title:'ניתוח תלוש - '+fileData.name}); currentConvId=c.id; }
+    catch(e){ console.error(e); }
+  }
+
+  addUM('📎 '+fileData.name);
+
+  // Show typing indicator IMMEDIATELY
+  const typingId = 'typ_' + Date.now();
+  const typDiv = document.createElement('div');
+  typDiv.className = 'typwrap';
+  typDiv.id = typingId;
+
+  const av = document.createElement('div');
+  av.className = 'mav';
+  av.style.cssText = 'width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--teal),var(--teal2));display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--bg);font-size:.85rem';
+  av.textContent = 'ת';
+
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;flex-direction:column;gap:.4rem';
+
+  const bub = document.createElement('div');
+  bub.className = 'typbub';
+  bub.innerHTML = '<div class="td"></div><div class="td"></div><div class="td"></div>';
+
+  const timerEl = document.createElement('div');
+  timerEl.id = typingId + '_timer';
+  timerEl.style.cssText = 'font-size:.68rem;color:var(--muted);padding-right:.3rem';
+  timerEl.textContent = '🔍 מנתח תלוש... 0 שניות';
+
+  wrap.appendChild(bub);
+  wrap.appendChild(timerEl);
+  typDiv.appendChild(av);
+  typDiv.appendChild(wrap);
+  document.getElementById('msgs').appendChild(typDiv);
+  scroll_();
+
+  // Start timer - update toast every second
+  let secs = 0;
+  const toastEl = document.getElementById('toast');
+  const timerInterval = setInterval(() => {
+    secs++;
+    if(toastEl){
+      toastEl.textContent = '🔍 מנתח תלוש... ' + secs + ' שניות';
+      toastEl.className = 'toast tok show';
+    }
+  }, 1000);
+  if(toastEl){
+    toastEl.textContent = '🔍 מנתח תלוש... 0 שניות';
+    toastEl.className = 'toast tok show';
+  }
+
+  let msgContent;
+  if(fileType==='application/pdf'){
+    msgContent = [{type:'document',source:{type:'base64',media_type:'application/pdf',data:base64}},{type:'text',text:'נתח את תלוש המשכורת שלי לעומק.'}];
+  } else {
+    // תמונות מוקטנות לפני השליחה (תמונת טלפון יכולה לעבור את מגבלת הגודל של ה-API)
+    const small = await compressImage(base64, fileType);
+    let imgType = fileType;
+    if(small){ base64 = small; imgType = fileType==='image/png'?'image/png':'image/jpeg'; }
+    msgContent = [{type:'image',source:{type:'base64',media_type:imgType,data:base64}},{type:'text',text:'נתח את תלוש המשכורת שלי לעומק.'}];
+  }
+
+  msgs_hist.push({role:'user', content:msgContent});
+
+  try{
+    const langInst2 = LANGS[currentLang]?.bot_lang_instruction || 'ענה בעברית בלבד.';
+    const data = await apiPost('/api/analyze', {
+      messages: msgs_hist.slice(-4),
+      conversation_id: currentConvId,
+      lang_instruction: langInst2
+    });
+
+    clearInterval(timerInterval);
+    document.getElementById(typingId)?.remove();
+    const t=document.getElementById('toast');
+    if(t) t.classList.remove('show');
+
+    if(data.error) throw new Error(data.error);
+    const reply = data.content?.[0]?.text||'לא הצלחתי לנתח.';
+    msgs_hist.push({role:'assistant', content:reply});
+    updCtx(reply);
+    await addBot(md2html(reply),['כתוב לי מכתב','מה לעשות קודם?','חשב הפרשים שנתיים']);
+    // Add PDF download button after analysis
+    setTimeout(()=>{
+      const lastMsg = document.querySelector('#msgs .msg.b:last-child .mwrap');
+      if(lastMsg && !lastMsg.querySelector('.pdf-btn')){
+        const pdfBtn = document.createElement('button');
+        pdfBtn.className = 'pdf-btn';
+        pdfBtn.innerHTML = '📄 הורד דוח PDF';
+        pdfBtn.onclick = downloadPDF;
+        pdfBtn.style.marginTop = '.6rem';
+        lastMsg.appendChild(pdfBtn);
+      }
+    }, 500);
+    toast('ניתוח הושלם ✓ ('+secs+' שניות)','tok');
+    loadConversations();
+  }catch(err){
+    clearInterval(timerInterval);
+    document.getElementById(typingId)?.remove();
+    const t2=document.getElementById('toast');
+    if(t2) t2.classList.remove('show');
+    console.error(err);
+    msgs_hist.pop();
+    await addBot('שגיאה: '+err.message+'. נסה שוב.');
+  }
+}
+
+// כפתור 📎 בצ'אט
+function directUploadAndAnalyze(e){
+  if(!authToken){
+    showAuth();
+    toast('יש להתחבר קודם כדי להעלות תלוש','twarn');
+    return;
   }
   const file = e.target.files[0];
   if(!file){ toast('לא נבחר קובץ','twarn'); return; }
 
-  let fileType = file.type;
-  if(!fileType){
-    const ext = file.name.split('.').pop().toLowerCase();
-    const map = {pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
-    fileType = map[ext]||'image/jpeg';
-  }
-
   toast('טוען קובץ...','tok');
   const reader = new FileReader();
-  reader.onload = async function(ev){
-    const base64 = ev.target.result.split(',')[1];
+  reader.onload = function(ev){
     e.target.value = '';
-
-    go('chat');
-    await new Promise(r=>setTimeout(r,300));
-    if(!document.getElementById('msgs').children.length){ initChat(); await new Promise(r=>setTimeout(r,1200)); }
-    if(!currentConvId){
-      try{ const c = await apiPost('/api/conversations',{title:'ניתוח תלוש - '+file.name}); currentConvId=c.id; }
-      catch(e){ console.error(e); }
-    }
-
-    addUM('📎 '+file.name);
-    
-    // Show typing indicator IMMEDIATELY
-    const typingId = 'typ_' + Date.now();
-    const typDiv = document.createElement('div');
-    typDiv.className = 'typwrap';
-    typDiv.id = typingId;
-    
-    const av = document.createElement('div');
-    av.className = 'mav';
-    av.style.cssText = 'width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--teal),var(--teal2));display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--bg);font-size:.85rem';
-    av.textContent = 'ת';
-    
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'display:flex;flex-direction:column;gap:.4rem';
-    
-    const bub = document.createElement('div');
-    bub.className = 'typbub';
-    bub.innerHTML = '<div class="td"></div><div class="td"></div><div class="td"></div>';
-    
-    const timerEl = document.createElement('div');
-    timerEl.id = typingId + '_timer';
-    timerEl.style.cssText = 'font-size:.68rem;color:var(--muted);padding-right:.3rem';
-    timerEl.textContent = '🔍 מנתח תלוש... 0 שניות';
-    
-    wrap.appendChild(bub);
-    wrap.appendChild(timerEl);
-    typDiv.appendChild(av);
-    typDiv.appendChild(wrap);
-    document.getElementById('msgs').appendChild(typDiv);
-    scroll_();
-    
-    // Start timer - update toast every second
-    let secs = 0;
-    const toastEl = document.getElementById('toast');
-    const timerInterval = setInterval(() => {
-      secs++;
-      if(toastEl){
-        toastEl.textContent = '🔍 מנתח תלוש... ' + secs + ' שניות';
-        toastEl.className = 'toast tok show';
-      }
-    }, 1000);
-    // Show first toast immediately
-    if(toastEl){
-      toastEl.textContent = '🔍 מנתח תלוש... 0 שניות';
-      toastEl.className = 'toast tok show';
-    }
-
-    const msgContent = fileType==='application/pdf'
-      ? [{type:'document',source:{type:'base64',media_type:'application/pdf',data:base64}},{type:'text',text:'נתח את תלוש המשכורת שלי לעומק.'}]
-      : [{type:'image',source:{type:'base64',media_type:fileType,data:base64}},{type:'text',text:'נתח את תלוש המשכורת שלי לעומק.'}];
-
-    msgs_hist.push({role:'user', content:msgContent});
-
-    try{
-      const langInst2 = LANGS[currentLang]?.bot_lang_instruction || 'ענה בעברית בלבד.';
-      const data = await apiPost('/api/analyze', {
-        messages: msgs_hist.slice(-4),
-        conversation_id: currentConvId,
-        lang_instruction: langInst2
-      });
-
-      clearInterval(timerInterval);
-      document.getElementById(typingId)?.remove();
-      const t=document.getElementById('toast');
-      if(t) t.classList.remove('show');
-      
-      if(data.error) throw new Error(data.error);
-      const reply = data.content?.[0]?.text||'לא הצלחתי לנתח.';
-      msgs_hist.push({role:'assistant', content:reply});
-      updCtx(reply);
-      await addBot(md2html(reply),['כתוב לי מכתב','מה לעשות קודם?','חשב הפרשים שנתיים']);
-      // Add PDF download button after analysis
-      setTimeout(()=>{
-        const lastMsg = document.querySelector('#msgs .msg.b:last-child .mwrap');
-        if(lastMsg && !lastMsg.querySelector('.pdf-btn')){
-          const pdfBtn = document.createElement('button');
-          pdfBtn.className = 'pdf-btn';
-          pdfBtn.innerHTML = '📄 הורד דוח PDF';
-          pdfBtn.onclick = downloadPDF;
-          pdfBtn.style.marginTop = '.6rem';
-          lastMsg.appendChild(pdfBtn);
-        }
-      }, 500);
-      toast('ניתוח הושלם ✓ ('+secs+' שניות)','tok');
-      loadConversations();
-    }catch(err){
-      clearInterval(timerInterval);
-      document.getElementById(typingId)?.remove();
-      const t2=document.getElementById('toast');
-      if(t2) t2.classList.remove('show');
-      console.error(err);
-      msgs_hist.pop();
-      await addBot('שגיאה: '+err.message+'. נסה שוב.');
-    }
+    sendPayslipToServer({name:file.name, type:file.type, data:ev.target.result});
   };
+  reader.onerror = function(){ toast('שגיאה בקריאת הקובץ','terr'); };
   reader.readAsDataURL(file);
 }
 
@@ -2947,31 +2918,6 @@ async function initApp(){
   }
 }
 
-
-/* ── API KEY MANAGEMENT ── */
-function initKey(){ /* server handles auth */ }
-function showKeyModal(){
-  // Disabled - server handles auth via JWT
-  // If not logged in, show auth modal instead
-  if(!authToken) showAuth();
-}
-function saveKey(){
-  const k=document.getElementById('keyInput').value.trim();
-  if(!k||!k.startsWith('sk-ant')){
-    toast('מפתח לא תקין — חייב להתחיל ב-sk-ant','terr');return;
-  }
-  localStorage.setItem('tc_akey',k);
-  document.getElementById('keyOverlay').style.display='none';
-  document.body.style.overflow='';
-  toast('מפתח נשמר ✓ הבוט מוכן!','tok');
-  if(document.getElementById('pg-chat').classList.contains('on')&&
-     document.getElementById('msgs').children.length===0) initChat();
-}
-function skipKey(){
-  document.getElementById('keyOverlay').style.display='none';
-  document.body.style.overflow='';
-  toast('מצב הדגמה — הבוט לא יענה ללא מפתח','twarn');
-}
 
 /* ── PAYSLIP UPLOAD ── */
 let payslipFileData=null;
@@ -3060,146 +3006,14 @@ function processPayslipFile(file){
 }
 
 async function analyzePayslip(){
-  console.log('analyzePayslip called, payslipFileData:', payslipFileData);
   if(!payslipFileData || !payslipFileData.data){
     toast('אנא בחר קובץ תחילה','twarn');
-    console.error('payslipFileData is null or missing data');
     return;
   }
+  const fileData = payslipFileData;   // closeUploadModal מאפס את payslipFileData
   closeUploadModal();
-
-  // Always go to chat - analysis happens IN the chat
-  go('chat');
-  await new Promise(r=>setTimeout(r,300));
-  if(document.getElementById('msgs').children.length===0){
-    initChat();
-    await new Promise(r=>setTimeout(r,1200));
-  }
-
-  // API key handled by server
-
-  // Show user message with file name
-  addUM(`📎 מעלה לניתוח: **${payslipFileData.name}**`);
-
-  const sys=`אתה סוכן AI מומחה לשכר וזכויות עובדי הוראה בישראל — פלטפורמת "תלוש חכם".
-יש לך יכולת מלאה לראות ולנתח תמונות ומסמכי PDF. כאשר מועלה תלוש — קרא אותו ישירות.
-${profile.contract?`פרופיל המורה: חוזה ${profile.contract}, ותק ${profile.seniority} שנים, תואר ${profile.degree||'לא ידוע'}.`:''}
-${ctx.contract?`הקשר שיחה: חוזה ${ctx.contract}${ctx.sen?', ותק '+ctx.sen:''}.`:''}
-
-נתח את תלוש המשכורת שהועלה. עבור על כל שורה בתלוש וספק:
-
-**שלב 1 — זיהוי:**
-- סוג החוזה (אופק חדש / עוז לתמורה / אחר)
-- שנות ותק
-- שכר ברוטו ונטו
-
-**שלב 2 — בדיקת כל רכיב:**
-לכל רכיב בתלוש — ציין ✅ תקין / ⚠️ לבדיקה / ❌ שגוי עם הסכום הנכון:
-- שכר בסיס (לפי ותק וחוזה)
-- תוספות תואר
-- שעות מילוי מקום ותמחורן
-- תוספת כיתת אם (אם יש)
-- קרן פנסיה (צריך 20.83%)
-- קרן השתלמות (צריך 7.5% מעסיק)
-- ניכויי מס הכנסה
-
-**שלב 3 — סיכום ממצאים:**
-- מה תקין
-- מה שגוי ובכמה
-- פוטנציאל גבייה חודשי ושנתי
-- צעדים מומלצים
-
-אחרי הניתוח — המשך לשוחח עם המורה על ממצאים, שאל שאלות הבהרה, וכתוב מכתבים לפי הצורך.
-ענה בעברית ברורה ומפורטת.`;
-
-  // Build message content with file
-  const base64=payslipFileData.data.split(',')[1];
-  const mediaType=payslipFileData.type||'image/jpeg';
-  const isImage=mediaType.startsWith('image/');
-  const isPDF=mediaType==='application/pdf';
-  
-  let msgContent;
-  if(isPDF){
-    // PDF as document block
-    msgContent=[
-      {
-        type:'document',
-        source:{type:'base64',media_type:'application/pdf',data:base64}
-      },
-      {
-        type:'text',
-        text:'זהו תלוש המשכורת שלי בפורמט PDF. אנא נתח אותו לפי ההוראות — בדוק כל רכיב ואמור לי מה נכון ומה לא.'
-      }
-    ];
-  } else {
-    // Image (JPG/PNG/WEBP)
-    msgContent=[
-      {
-        type:'image',
-        source:{
-          type:'base64',
-          media_type:mediaType,
-          data:base64
-        }
-      },
-      {
-        type:'text',
-        text:'זהו תלוש המשכורת שלי. אנא נתח אותו לפי ההוראות — בדוק כל רכיב ואמור לי מה נכון ומה לא.'
-      }
-    ];
-  }
-
-  // Add to shared chat history
-  msgs_hist.push({role:'user',content:msgContent});
-
-  try{
-    const r=await fetch('https://api.anthropic.com/v1/messages',{
-      method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'x-api-key':akey,
-        'anthropic-version':'2023-06-01',
-        'anthropic-dangerous-direct-browser-access':'true'
-      },
-      body:JSON.stringify({
-        model:'claude-sonnet-4-6',
-        max_tokens:4000,
-        system:sys,
-        messages:msgs_hist.slice(-6)
-      })
-    });
-
-    if(!r.ok){
-      const e=await r.json();
-      throw new Error(e.error?.message||'שגיאת API');
-    }
-
-    const d=await r.json();
-    const reply=d.content?.[0]?.text||'לא הצלחתי לנתח את התלוש. נסה שוב.';
-    
-    // Add to shared history — now bot knows the payslip content for future questions
-    msgs_hist.push({role:'assistant',content:reply});
-    
-    // Update context from analysis
-    updCtx(reply);
-    
-    await addBot(md2html(reply),[
-      'כתוב לי מכתב לאחראי שכר',
-      'מה לעשות קודם?',
-      'חשב כמה מגיע לי השנה'
-    ]);
-    
-    toast('ניתוח הושלם ✓','tok');
-    
-  }catch(err){
-    console.error('Analyze error:',err);
-    msgs_hist.pop(); // Remove failed message
-    await addBot(`שגיאה בניתוח: ${err.message}. נסה שוב.`);
-  }
+  await sendPayslipToServer(fileData);
 }
-
-
-
 
 
 /* ── IMAGE COMPRESSION ── */
@@ -3215,127 +3029,9 @@ async function compressImage(base64, mimeType, maxWidth=1200){
       const compressed = canvas.toDataURL(mimeType==='image/png'?'image/png':'image/jpeg', 0.82);
       resolve(compressed.split(',')[1]);
     };
+    img.onerror = () => resolve(null);
     img.src = `data:${mimeType};base64,${base64}`;
   });
-}
-
-/* ── DIRECT UPLOAD FROM CHAT ── */
-function directUploadAndAnalyze(e){
-  const file = e.target.files[0];
-  if(!file){ toast('לא נבחר קובץ','twarn'); return; }
-  
-  console.log('Direct upload:', file.name, file.type, file.size);
-  toast('טוען קובץ...','tok');
-  
-  // Detect mime type
-  let fileType = file.type;
-  if(!fileType || fileType === ''){
-    const ext = file.name.split('.').pop().toLowerCase();
-    const map = {pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
-    fileType = map[ext] || 'image/jpeg';
-  }
-  
-  const reader = new FileReader();
-  reader.onload = async function(ev){
-    const fileData = {
-      name: file.name,
-      size: file.size,
-      type: fileType,
-      data: ev.target.result
-    };
-    console.log('File loaded OK:', fileData.name, 'data length:', fileData.data.length);
-    
-    // Reset input for next use
-    e.target.value = '';
-    
-    // Go to chat
-    go('chat');
-    await new Promise(r => setTimeout(r, 300));
-    if(document.getElementById('msgs').children.length === 0){
-      initChat();
-      await new Promise(r => setTimeout(r, 1200));
-    }
-    
-    const akey = localStorage.getItem('tc_akey') || '';
-    // API key handled by server
-    
-    // Show user message
-    addUM('📎 ' + fileData.name + ' — מנתח...');
-    
-    const sys = `אתה סוכן AI מומחה לשכר וזכויות עובדי הוראה בישראל.
-יש לך יכולת מלאה לראות תמונות ומסמכי PDF.
-${profile.contract ? 'פרופיל: חוזה ' + profile.contract + ', ותק ' + profile.seniority + ' שנים.' : ''}
-נתח את תלוש המשכורת לעומק:
-1. זהה חוזה, ותק, שכר בסיס
-2. בדוק כל רכיב — שכר, תוספות, הפרשות, מס
-3. השווה לטבלאות: אופק חדש ₪7,800-₪16,200 / עוז לתמורה ₪8,200-₪17,500
-4. ציין ✅ תקין / ❌ שגוי עם הסכומים הנכונים
-5. חשב פוטנציאל גבייה
-ענה בשפה: ${LANGS[currentLang]?.bot_lang_instruction || 'ענה בעברית.'}.`;
-
-    // Build content with file — compress images for speed
-    let base64 = fileData.data.split(',')[1];
-    let msgContent;
-    if(fileData.type === 'application/pdf'){
-      msgContent = [
-        {type:'document', source:{type:'base64', media_type:'application/pdf', data:base64}},
-        {type:'text', text:'זהו תלוש המשכורת שלי. נתח אותו לעומק.'}
-      ];
-    } else {
-      // Compress image before sending
-      try{ base64 = await compressImage(base64, fileData.type); }
-      catch(e){ console.log('Compression skipped:', e); }
-      msgContent = [
-        {type:'image', source:{type:'base64', media_type:'image/jpeg', data:base64}},
-        {type:'text', text:'זהו תלוש המשכורת שלי. נתח אותו לעומק.'}
-      ];
-    }
-    
-    msgs_hist.push({role:'user', content:msgContent});
-    console.log('Sending to API, msgs_hist length:', msgs_hist.length);
-    
-    try{
-      const r = await fetch('https://api.anthropic.com/v1/messages',{
-        method:'POST',
-        headers:{
-          'Content-Type':'application/json',
-          'x-api-key': akey,
-          'anthropic-version':'2023-06-01',
-          'anthropic-dangerous-direct-browser-access':'true'
-        },
-        body: JSON.stringify({
-          model:'claude-sonnet-4-6',
-          max_tokens:4000,
-          system:sys,
-          messages:msgs_hist.slice(-4)
-        })
-      });
-      
-      console.log('API response status:', r.status);
-      const d = await r.json();
-      console.log('API response:', d);
-      
-      if(d.error){ throw new Error(d.error.message); }
-      
-      const reply = d.content?.[0]?.text || 'לא הצלחתי לנתח. נסה שוב.';
-      msgs_hist.push({role:'assistant', content:reply});
-      updCtx(reply);
-      await addBot(md2html(reply), ['כתוב לי מכתב','מה לעשות קודם?','חשב הפרשים שנתיים']);
-      toast('ניתוח הושלם ✓','tok');
-      
-    } catch(err){
-      console.error('API Error:', err);
-      msgs_hist.pop();
-      await addBot('שגיאה: ' + err.message + '. בדוק שה-API Key תקין ונסה שוב.');
-    }
-  };
-  
-  reader.onerror = function(err){
-    console.error('FileReader error:', err);
-    toast('שגיאה בקריאת הקובץ','terr');
-  };
-  
-  reader.readAsDataURL(file);
 }
 
 function azDropRedirect(e){
@@ -3371,29 +3067,6 @@ function initChatPromise(){
 }
 
 </script>
-
-<!-- API KEY MODAL - DISABLED -->
-<div class="key-overlay" id="keyOverlay" style="display:none!important">
-  <div class="key-modal">
-    <div style="font-size:2rem;margin-bottom:.8rem">🔑</div>
-    <h2>הכנס את מפתח ה-API שלך</h2>
-    <p>כדי להפעיל את הבוט החכם, נדרש מפתח API של Anthropic.<br>
-    המפתח נשמר <strong>רק בדפדפן שלך</strong> ולא עובר לשום שרת.</p>
-    <div class="key-bar" onclick="window.open('https://console.anthropic.com/settings/keys','_blank')">
-      <span>🔗</span>
-      <span class="key-bar-txt">קבל מפתח חינמי מ-console.anthropic.com</span>
-      <span>←</span>
-    </div>
-    <input class="key-inp" id="keyInput" type="password" 
-      placeholder="sk-ant-api03-..." 
-      onkeydown="if(event.key==='Enter')saveKey()">
-    <button class="key-submit" onclick="saveKey()">⚡ התחל להשתמש</button>
-    <div class="key-note">
-      המפתח נשמר רק ב-localStorage של הדפדפן שלך.<br>
-      לא נשלח לשרתים. <a href="#" onclick="skipKey()">דלג (מצב הדגמה)</a>
-    </div>
-  </div>
-</div>
 
 <!-- PAYSLIP UPLOAD MODAL -->
 <div class="upload-modal" id="uploadModal">
