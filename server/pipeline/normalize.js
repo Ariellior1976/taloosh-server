@@ -71,6 +71,20 @@ function guessCoordinated(parts, employers, latestMonth) {
   return null;
 }
 
+/** מה זוהה בכל מסמך, כדי שהמשתמש יראה אם משהו חסר או זוהה לא נכון. בלי סכומים. */
+export function documentsSummary(extraction) {
+  const docs = Array.isArray(extraction?.documents) ? extraction.documents : [];
+  return docs.map(d => {
+    const kind = ['payslip', 'employment_details', 'coordination_letter', 'form_106'].includes(d.kind) ? d.kind : 'other';
+    const out = { kind, employer: clean(d.employer) || null };
+    if (kind === 'payslip') out.month = MONTH_RE.test(clean(d.month)) ? clean(d.month) : null;
+    if (kind === 'form_106') out.year = Number.isInteger(num(d.year)) ? num(d.year) : null;
+    if (kind === 'coordination_letter') { out.id = clean(d.letter_id) || null; out.date = clean(d.date) || null; }
+    if (kind === 'employment_details') out.date = clean(d.date) || null;
+    return out;
+  });
+}
+
 /** מה להציג מראש בשלב האישור. */
 export function prefill(extraction) {
   const parts = split(extraction);
@@ -96,6 +110,7 @@ export function prefill(extraction) {
     forecast_monthly_taxable: coordSlip ? num(coordSlip.taxable) : null,
     // רק להשוואה: לא ממלאים מזה את רשימת הילדים (R02: לא מסתמכים על רשומת המעסיק)
     employer_children_birth_years: empKids ? empKids.employer_children_birth_years : [],
+    documents: documentsSummary(extraction),
     counts: {
       payslips: parts.payslips.length,
       employment_details: parts.employment_details.length,

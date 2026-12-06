@@ -170,12 +170,19 @@ function yearPosition(c) {
   const coordAnnual = num(coordSlip.ytd.taxable) + (stillPaying ? forecast * remaining : 0);
   const coordPension = (num(coordSlip.ytd.pension_employee) ?? 0) + (stillPaying ? (num(coordSlip.pension_employee) ?? 0) * remaining : 0);
 
+  // תיאום מס (באישור או בתלוש) אומר שיש עוד מעסיק. בלי המסמכים שלו אי אפשר לחשב חבות שנתית.
+  const known = c.employers.filter(e => e.name !== coordName);
+  const coordinated = c.coordination_letters.some(l => String(l.date || '').startsWith(String(y)))
+    || c.payslips.some(s => yearOf(s.month) === y && num(s.coordination?.rate) !== null);
+  if (coordinated && !known.length) return { missing_other: true };
+
   const others = [];
   for (const e of c.employers) {
     if (e.name === coordName) continue;
     const s = latestWith(slipsOf(c, e.name).filter(x => yearOf(x.month) === y), x => num(x.ytd?.taxable) !== null);
     if (!s) {
-      if (activeIn(e, `${y}-01`) || activeIn(e, c.latest_month)) return { missing: e.name };
+      if (activeIn(e, `${y}-01`) || activeIn(e, c.latest_month))
+        return { missing: e.name, no_ytd: slipsOf(c, e.name).some(x => yearOf(x.month) === y) };
       continue;
     }
     const empStillPaying = !e.to || e.to >= `${y}-12`;
@@ -200,7 +207,13 @@ function yearPosition(c) {
 function r05(c, out, pos) {
   if (!pos) return;
   if (pos.missing) {
-    out.needs_input.push({ rule: 'R05', field: 'payslip', title: `כדי לחשב את חבות המס השנתית, צריך תלוש אחרון של ${pos.missing} משנת ${c.year}` });
+    out.needs_input.push({ rule: 'R05', field: 'payslip', title: pos.no_ytd
+      ? `בתלוש של ${pos.missing} שהועלה לא מופיעים סכומים מצטברים מתחילת ${c.year}. כדי לחשב חבות שנתית צריך תלוש שלו שבו הם מופיעים (בדרך כלל בתחתית התלוש)`
+      : `כדי לחשב את חבות המס השנתית, צריך תלוש אחרון של ${pos.missing} משנת ${c.year}` });
+    return;
+  }
+  if (pos.missing_other) {
+    out.needs_input.push({ rule: 'R05', field: 'payslip', title: `כדי לחשב את חבות המס השנתית, צריך גם תלוש אחרון של המעסיק השני משנת ${c.year} (בתלוש רשום תיאום מס)` });
     return;
   }
   if (pos.missing_forecast) {
@@ -258,12 +271,12 @@ function r04(c, out, pos) {
           }
         }
       }
-      if (pos && !pos.missing && !pos.missing_forecast && (!l.employer || l.employer === pos.coordName) && ceiling < pos.coordAnnual) {
+      if (pos && !pos.missing && !pos.missing_other && !pos.missing_forecast && (!l.employer || l.employer === pos.coordName) && ceiling < pos.coordAnnual) {
         issues.push(`התקרה נמוכה מההכנסה הצפויה מ${pos.coordName} (כ-${fmt(pos.coordAnnual)} ₪), ולכן בחודשים האחרונים ינוכה ${Math.round(above * 100)}%`);
       }
     }
     const entry = { id: l.id || null, date: l.date || null, rate, ceiling, above, issues };
-    if (pos && !pos.missing && !pos.missing_forecast) {
+    if (pos && !pos.missing && !pos.missing_other && !pos.missing_forecast) {
       const t = coordinationTax(pos.coordAnnual, rate, ceiling ?? Infinity, above);
       entry.annual_tax = r2(t);
       entry.over_low = r2(t - pos.needHi);
@@ -359,6 +372,7 @@ function r07(c, out) {
     if (!ded.length && !(num(s.net) !== null && num(s.net) < 0)) continue;
     (byEmp[s.employer] ||= []).push({ month: s.month, net: num(s.net), items: ded.map(d => ({ name: d.name, amount: num(d.amount) })) });
   }
+  if (!Object.keys(byEmp).length) out.ok.push({ rule: 'R07', title: 'לא נמצאו ניכוי חל"ת או נטו שלילי' });
   for (const [emp, months] of Object.entries(byEmp)) {
     months.sort((a, b) => a.month.localeCompare(b.month));
     const total = months.reduce((a, m) => a + m.items.reduce((x, d) => x + d.amount, 0), 0);
@@ -423,7 +437,7 @@ function r10(c, out) {
       ['ביטוח לאומי ובריאות', -(((num(b.ni) ?? 0) + (num(b.health) ?? 0)) - ((num(a.ni) ?? 0) + (num(a.health) ?? 0)))],
     ];
     const diff = num(b.net) - num(a.net);
-    if (Math.abs(diff) < 50) continue;
+    if (Math.abs(diff) < 50) { out.ok.push({ rule: 'R10', title: `הנטו כמעט לא השתנה בין ${a.month} ל-${b.month} (${emp.name})` }); continue; }
     const main = [...parts].sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0];
     out.findings.push(finding('R10', 'info', `למה הנטו השתנה (${emp.name})`,
       `הנטו ${diff > 0 ? 'עלה' : 'ירד'} ב-${fmt(Math.abs(diff))} ₪ בין ${a.month} ל-${b.month}. ` +
@@ -435,7 +449,10 @@ function r10(c, out) {
 // ── R11: התראות לעתיד ──
 function r11(c, out) {
   const y = c.year;
-  if (c.person.children_confirmed && c.person.gender) {
+  const before = out.findings.length;
+  if (!c.person.children_confirmed || !c.person.gender) {
+    out.needs_input.push({ rule: 'R11', field: 'children_birth_years', title: 'כדי לבדוק שינויים בנקודות הזיכוי בשנה הבאה, צריך לאשר את שנות הלידה של הילדים' });
+  } else {
     const now = creditPoints(c.person, y), next = creditPoints(c.person, y + 1);
     const turning18 = c.person.children_birth_years.filter(b => y + 1 - b === 18);
     if (next.points < now.points) {
@@ -457,15 +474,55 @@ function r11(c, out) {
         : `אם גם בשנת ${y + 1} יהיה לך יותר ממעסיק אחד, צריך להגיש תיאום מס חדש בתחילת השנה.`,
       { data: { year: y } }));
   }
+  if (out.findings.length === before && c.person.children_confirmed && c.person.gender)
+    out.ok.push({ rule: 'R11', title: `לא צפויים שינויים בנקודות הזיכוי בשנת ${y + 1}` });
+}
+
+// ── מצב כל כלל: נמצא ממצא, תקין, חסר מידע, או לא נבדק ומה חסר ──
+export const RULE_NAMES = {
+  R01: 'ותק', R02: 'נקודות זיכוי', R03: 'ביטוח לאומי ובריאות', R04: 'אישור תיאום מס',
+  R05: 'חבות מס שנתית', R06: 'החזרי מס לשנים קודמות', R07: 'ניכוי חל"ת ונטו שלילי',
+  R08: 'היקף משרה', R09: 'רכיבים שנעלמו', R10: 'שינוי בנטו', R11: 'התראות לשנה הבאה',
+};
+// field: מסמך שאפשר להעלות, או נתון שאפשר להשלים
+export const UPLOAD_FIELDS = ['payslip', 'payslip_previous', 'employment_details', 'coordination_letter', 'form_106'];
+const NOT_CHECKED = {
+  R01: { field: 'employment_details', title: 'חסר ותק בתלוש, או פירוט נתוני העסקה מהפורטל' },
+  R02: { field: 'payslip', title: 'לא מצאנו נקודות זיכוי בתלוש האחרון' },
+  R03: { field: 'payslip', title: 'חסר חודש שבו היה מעסיק אחד בלבד, עם ברוטו וניכויי ביטוח לאומי בתלוש' },
+  R04: { field: 'coordination_letter', title: 'לא הועלה אישור תיאום מס מהשנה הנוכחית' },
+  R05: { field: 'coordination_letter', title: 'חבות שנתית נבדקת כשיש תיאום מס בין מעסיקים. חסר אישור תיאום מס, או תלוש שבו רשום תיאום' },
+  R06: { field: 'form_106', title: 'חסרים טפסי 106 לשנים קודמות' },
+  R07: { field: 'payslip', title: 'לא נמצא תלוש לבדיקה' },
+  R08: { field: 'payslip', title: 'בתלוש לא מופיעים שעות שבועיות, בסיס שעות והיקף משרה' },
+  R09: { field: 'payslip_previous', title: 'צריך גם את התלוש של החודש הקודם מאותו מעסיק' },
+  R10: { field: 'payslip_previous', title: 'צריך גם את התלוש של החודש הקודם מאותו מעסיק' },
+  R11: { field: 'children_birth_years', title: 'צריך לאשר את שנות הלידה של הילדים' },
+};
+
+export function coverage(out) {
+  return Object.keys(RULE_NAMES).map(rule => {
+    const base = { rule, name: RULE_NAMES[rule] };
+    const f = out.findings.filter(x => x.rule === rule);
+    if (f.some(x => x.severity !== 'info')) return { ...base, status: 'finding' };
+    const need = out.needs_input.find(n => n.rule === rule);
+    if (need) return { ...base, status: 'needs_input', field: need.field, title: need.title,
+      action: UPLOAD_FIELDS.includes(need.field) ? 'upload' : 'complete' };
+    if (f.length || out.ok.some(o => o.rule === rule)) return { ...base, status: 'ok' };
+    const nc = NOT_CHECKED[rule];
+    return { ...base, status: 'not_checked', field: nc.field, title: nc.title,
+      action: UPLOAD_FIELDS.includes(nc.field) ? 'upload' : 'complete' };
+  });
 }
 
 const ORDER = { high: 0, medium: 1, info: 2 };
 
 /** מריץ את כל הכללים על תיק מנורמל. */
 export function runRules(c) {
-  const out = { findings: [], ok: [], needs_input: [], meta: {} };
+  const out = { findings: [], ok: [], needs_input: [], coverage: [], meta: {} };
   if (!c.payslips.length) {
     out.needs_input.push({ rule: null, field: 'payslip', title: 'לא נמצא תלוש שכר במסמכים שהועלו' });
+    out.coverage = coverage(out);
     return out;
   }
   r08(c, out);
@@ -481,6 +538,7 @@ export function runRules(c) {
   r10(c, out);
   r11(c, out);
   out.findings.sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+  out.coverage = coverage(out);
   out.meta = {
     year: c.year,
     latest_month: c.latest_month,
