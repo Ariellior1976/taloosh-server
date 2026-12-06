@@ -4061,13 +4061,15 @@ function ckRenderReview(list, values){
   const box = document.getElementById('ckReview');
   box.innerHTML = list.map(r => {
     const has = Object.prototype.hasOwnProperty.call(values, r.key);
-    const v = has ? values[r.key] : (r.reason === 'implausible' ? null : r.value);
-    const why = r.hint ? `נקרא ${r.value}.` : r.reason === 'implausible' ? `נקרא ${r.value}, ערך לא סביר.` : `נקרא ${r.value}, לא בביטחון מלא.`;
+    const v = has ? values[r.key] : (r.reason === 'implausible' || r.reason === 'missing' || (r.reason === 'equals_pension' && r.field === 'f106_income_tax') ? null : r.value);
+    const why = r.reason === 'missing' ? 'לא נקרא מהתלוש.'
+      : r.hint ? `נקרא ${r.value}.` : r.reason === 'implausible' ? `נקרא ${r.value}, ערך לא סביר.` : `נקרא ${r.value}, לא בביטחון מלא.`;
+    const doc = r.period ? 'המסמך' : 'התלוש';
     return `<div class="ck-rev" data-key="${ckEsc(r.key)}">
-      <div class="ck-rev-h"><b>${ckEsc(r.label)} · ${ckEsc(r.employer)} ${ckEsc(ckMonthHe(r.month))}</b>
+      <div class="ck-rev-h"><b>${ckEsc(r.label)} · ${ckEsc(r.employer)} ${ckEsc(r.period || ckMonthHe(r.month))}</b>
         <input class="ck-in ck-in-m ck-rev-v" type="number" step="any" inputmode="decimal" value="${v ?? ''}" aria-label="${ckEsc(r.label)}"></div>
       <small>${ckEsc(why)}${r.hint ? ' ' + ckEsc(r.hint) : ''}</small>
-      <label class="ck-check"><input type="checkbox" class="ck-rev-ok"${has ? ' checked' : ''}><span>בדקתי מול התלוש</span></label>
+      <label class="ck-check"><input type="checkbox" class="ck-rev-ok"${has ? ' checked' : ''}><span>בדקתי מול ${doc}</span></label>
     </div>`;
   }).join('');
   box.querySelectorAll('.ck-rev-v').forEach(el => el.addEventListener('input', () => { el.closest('.ck-rev').querySelector('.ck-rev-ok').checked = true; }));
@@ -4208,7 +4210,27 @@ function ckFindingHtml(f, i){
       ${canLetter ? `<button type="button" class="ck-go" onclick="ckOpenLetters('${rcp}')">${CK_RCP[rcp].link}${arrow}</button>` : ''}
     </article>`;
 }
+// בדיקה בלבד (?debug=1): הורדת מה שהמחלץ החזיר, כדי להריץ אותו כבדיקת אינטגרציה. בלי תאריכי לידה של ילדים.
+function ckDebugExport(){
+  if(!/[?&]debug=1\b/.test(location.search) || !ck.extraction) return;
+  let btn = document.getElementById('ckDebugDl');
+  if(!btn){
+    btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'ckDebugDl';
+    btn.textContent = 'הורדת נתוני החילוץ (JSON, לבדיקה)';
+    btn.style.cssText = 'margin:18px auto 0;display:block;min-height:44px;padding:8px 16px;border-radius:12px;border:1px dashed #1F6F66;background:transparent;color:#1F6F66;font:500 15px Heebo,sans-serif;cursor:pointer';
+    btn.onclick = () => {
+      const docs = (ck.extraction.documents || []).map(d => { const { employer_children_birth_dates, _file, ...rest } = d; return rest; });
+      const blob = new Blob([JSON.stringify({ documents: docs }, null, 1)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'extraction.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    document.getElementById('ckFList').parentElement.appendChild(btn);
+  }
+}
 function ckRenderFindings(){
+  ckDebugExport();
   const R = ck.result;
   const F = R.findings.filter(f => f.severity !== 'info'), info = R.findings.filter(f => f.severity === 'info');
   const high = F.filter(f => f.severity === 'high').length;
