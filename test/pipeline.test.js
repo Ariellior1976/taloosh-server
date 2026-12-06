@@ -109,7 +109,10 @@ test('החילוץ: tool_choice כפוי, המסמך נשלח, ואין חישו
   const ex = calls[0];
   assert.equal(ex.model, MODELS.extract);
   assert.deepEqual(ex.tool_choice, { type: 'tool', name: 'record_documents' });
-  assert.equal(ex.messages[0].content[0].type, 'document');
+  // לפני כל קובץ כותרת "קובץ N: שם", כדי שכל רשומה תציין מאיזה קובץ היא
+  assert.equal(ex.messages[0].content[0].type, 'text');
+  assert.match(ex.messages[0].content[0].text, /^קובץ 1: /);
+  assert.equal(ex.messages[0].content[1].type, 'document');
   const explain = calls[1];
   assert.equal(explain.tools, undefined);
   const sent = JSON.parse(explain.messages[0].content);

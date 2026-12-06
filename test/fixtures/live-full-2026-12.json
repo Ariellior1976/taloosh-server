@@ -1,0 +1,219 @@
+{
+  "_meta": {
+    "description": "בדיקה חיה מלאה, דצמבר 2026 (בלי פרטים מזהים): 2 תלושי אורט, תלוש משרד החינוך 10/2026 (חל\"ת), פירוט נתוני העסקה עם ותק לשכר 11 וותק בפועל 10, אישור תיאום 006 בשם אחר של אותו מעסיק (אותו תיק ניכויים), וטפסי 106 2021-2025 בלי הטופס של אורט ל-2025. הסכומים מ-case-001.",
+    "confirmations": {
+      "person": {
+        "gender": "m",
+        "children_birth_years": [
+          2006,
+          2009,
+          2016
+        ],
+        "children_confirmed": true,
+        "degree": "m",
+        "degree_completed_year": 2022,
+        "contract": "oz",
+        "seniority": 11,
+        "birth_year": 1976
+      },
+      "employers": [
+        {
+          "name": "משרד החינוך",
+          "from": "2024-09",
+          "to": "2026-08"
+        },
+        {
+          "name": "רשת אורט",
+          "from": "2025-09",
+          "to": null
+        }
+      ],
+      "forecast_monthly_taxable": 15750
+    }
+  },
+  "documents": [
+    {
+      "kind": "payslip",
+      "employer": "משרד החינוך",
+      "month": "2026-10",
+      "gross": 0,
+      "net": -526.46,
+      "components": [],
+      "deductions": [
+        {
+          "name": "ב.ל חל\"ת",
+          "amount": 526.46
+        }
+      ]
+    },
+    {
+      "kind": "payslip",
+      "employer": "אורט ישראל מפעל 8701",
+      "month": "2026-09",
+      "gross": 14882.54,
+      "gross_for_ni": 14882.54,
+      "taxable": 14857,
+      "ni": 1042,
+      "health": 769,
+      "components": [],
+      "deductions": [],
+      "deductions_file": "930001508",
+      "employment_start": "2025-09-01"
+    },
+    {
+      "kind": "payslip",
+      "employer": "אורט ישראל מפעל 8701",
+      "month": "2026-10",
+      "reform": "oz",
+      "seniority_on_slip": 10,
+      "base_hours": 36,
+      "weekly_hours": 34.95,
+      "position_pct": 97.08,
+      "gross": 14882.54,
+      "gross_for_ni": 14882.54,
+      "taxable": 14857,
+      "ni": 583,
+      "health": 620,
+      "income_tax": 2697,
+      "net": 9325.87,
+      "credit_points": 2.5,
+      "pension_employee": 420,
+      "coordination": {
+        "rate": 0.23,
+        "ceiling": 198000,
+        "above": null
+      },
+      "ytd": {
+        "taxable": 45631,
+        "income_tax": 10495,
+        "pension_employee": 2650
+      },
+      "components": [],
+      "deductions": [],
+      "employer_children_birth_dates": [
+        "2006-01-01",
+        "2009-01-01",
+        "2025-03-28"
+      ],
+      "deductions_file": "930001508",
+      "employment_start": "2025-09-01"
+    },
+    {
+      "kind": "employment_details",
+      "date": "2026-11-18",
+      "seniority_from": "2026-09-01",
+      "seniority_for_pay": 11,
+      "seniority_actual": 10
+    },
+    {
+      "kind": "coordination_letter",
+      "employer": "אורט ישראל (חל\"צ)",
+      "letter_id": "004",
+      "date": "2026-10-14",
+      "rate": 0.23,
+      "ceiling": 198000,
+      "above": null,
+      "deductions_file": "930001508"
+    },
+    {
+      "kind": "coordination_letter",
+      "employer": "אורט ישראל (חל\"צ)",
+      "letter_id": "005",
+      "date": "2026-11-17",
+      "rate": 0.19,
+      "ceiling": 60232,
+      "above": 0.31,
+      "deductions_file": "930001508"
+    },
+    {
+      "kind": "coordination_letter",
+      "employer": "אורט ישראל (חל\"צ)",
+      "letter_id": "006",
+      "date": "2026-11-19",
+      "rate": 0.09,
+      "ceiling": 60232,
+      "above": 0.31,
+      "deductions_file": "930001508"
+    },
+    {
+      "kind": "form_106",
+      "year": 2021,
+      "employer": "משרד החינוך",
+      "income": 122186,
+      "income_tax": 0,
+      "pension_employee": 7612,
+      "credit_points": 4.75
+    },
+    {
+      "kind": "form_106",
+      "year": 2022,
+      "employer": "משרד החינוך",
+      "income": 123715,
+      "income_tax": 3612,
+      "pension_employee": 7484,
+      "credit_points": 3.25
+    },
+    {
+      "kind": "form_106",
+      "year": 2022,
+      "employer": "רשות מקומית",
+      "income": 10484,
+      "income_tax": 2411,
+      "pension_employee": 606
+    },
+    {
+      "kind": "form_106",
+      "year": 2023,
+      "employer": "משרד החינוך",
+      "income": 82663,
+      "income_tax": 798,
+      "pension_employee": 5889,
+      "credit_points": 3.75,
+      "months": "1-8"
+    },
+    {
+      "kind": "form_106",
+      "year": 2023,
+      "employer": "רשות מקומית",
+      "income": 70429,
+      "income_tax": 9535,
+      "pension_employee": 3934,
+      "months": "1-12"
+    },
+    {
+      "kind": "form_106",
+      "year": 2024,
+      "employer": "רשות מקומית",
+      "income": 113429,
+      "income_tax": 5485,
+      "pension_employee": 6391,
+      "months": "1-8",
+      "prior_year_diff": {
+        "year": 2023,
+        "income": 2586,
+        "income_tax": 517
+      },
+      "severance_taxable": 7787,
+      "severance_tax": 1557
+    },
+    {
+      "kind": "form_106",
+      "year": 2024,
+      "employer": "משרד החינוך",
+      "income": 55421,
+      "income_tax": 2484,
+      "pension_employee": 3315,
+      "credit_points": 4.25,
+      "months": "9-12"
+    },
+    {
+      "kind": "form_106",
+      "year": 2025,
+      "employer": "משרד החינוך",
+      "income": 169446,
+      "income_tax": 8248,
+      "pension_employee": 10271,
+      "credit_points": 4.25
+    }
+  ]
+}

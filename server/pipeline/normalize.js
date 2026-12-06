@@ -62,6 +62,40 @@ export function matchEmployer(name, names) {
   return names.find(x => x.includes(n) || n.includes(x)) || null;
 }
 
+// ── זיהוי מעסיק: אותו מעסיק מופיע במסמכים שונים בשמות שונים ("אורט ישראל (חל"צ)" / "אורט ישראל מפעל 8701").
+// קודם לפי מספר תיק ניכויים; בלעדיו לפי השם, אחרי שמסירים סוגריים, חל"צ, ע"ר, בע"מ ו"מפעל NNNN".
+export function employerKey(name) {
+  return clean(name).replace(/\([^)]*\)/g, ' ')
+    .replace(/מפעל\s*\d+/g, ' ')
+    .replace(/חל["״'׳]?צ|ע["״'׳]?ר|בע["״'׳]?מ/g, ' ')
+    .replace(/["״'׳.,:;\-–—]/g, ' ').replace(/\d{5,}/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const fileKey = v => { const d = String(v ?? '').replace(/\D/g, ''); return d.length >= 6 ? d : null; };
+const nameMatch = (a, b) => !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 3 && (a.includes(b) || b.includes(a))));
+
+/** מקבץ את השמות ממסמכים שונים למעסיק אחד. resolve(name, file) → השם הקנוני (כמו בתלוש, אם יש). */
+export function employerIndex(docs) {
+  const items = docs.filter(d => clean(d.employer) || fileKey(d.deductions_file))
+    .map(d => ({ name: clean(d.employer) || null, key: employerKey(d.employer), file: fileKey(d.deductions_file), slip: d.kind === 'payslip', month: clean(d.month) }));
+  const parent = items.map((_, i) => i);
+  const find = i => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const same = (a, b) => (a.file && b.file) ? a.file === b.file : nameMatch(a.key, b.key);
+  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) if (same(items[i], items[j])) parent[find(i)] = find(j);
+  const canon = {};
+  for (const [i, it] of items.entries()) {
+    const r = find(i), cur = canon[r];
+    // שם מהתלוש האחרון גובר; אחריו השם הראשון שנמצא
+    if (it.name && (!cur || (it.slip && (!cur.slip || it.month > cur.month)))) canon[r] = it;
+  }
+  return function resolve(name, file) {
+    const q = { key: employerKey(name), file: fileKey(file) };
+    let i = q.file ? items.findIndex(it => it.file === q.file) : -1;
+    if (i < 0) i = items.findIndex(it => it.key && it.key === q.key);
+    if (i < 0) i = items.findIndex(it => (!q.file || !it.file) && nameMatch(it.key, q.key));
+    return i < 0 ? (clean(name) || null) : (canon[find(i)]?.name || clean(name) || null);
+  };
+}
+
 // שדות שהמחלץ לא היה בטוח בהם או שלא היו קריאים
 function lowConfOf(d) {
   return [...(Array.isArray(d.low_confidence_fields) ? d.low_confidence_fields : []),
@@ -70,10 +104,12 @@ function lowConfOf(d) {
 
 export function split(extraction, values = {}) {
   const docs = Array.isArray(extraction?.documents) ? extraction.documents : [];
+  const resolve = employerIndex(docs);
   const payslips = docs.filter(d => d.kind === 'payslip' && MONTH_RE.test(clean(d.month))).map(d => {
     const s = {
       ...d,
-      employer: clean(d.employer) || 'מעסיק לא מזוהה',
+      employer: resolve(d.employer, d.deductions_file) || 'מעסיק לא מזוהה',
+      deductions_file: fileKey(d.deductions_file),
       month: clean(d.month),
       components: Array.isArray(d.components) ? d.components : [],
       deductions: Array.isArray(d.deductions) ? d.deductions : [],
@@ -105,12 +141,18 @@ export function split(extraction, values = {}) {
     return s;
   });
   const names = [...new Set(payslips.map(p => p.employer))];
-  const employment_details = docs.filter(d => d.kind === 'employment_details');
+  // ותק לשכר ("ותק בהוראה לשכר"), לא ותק בפועל. seniority_for_salary: שם השדה בחילוצים ישנים
+  const employment_details = docs.filter(d => d.kind === 'employment_details').map(d => ({
+    ...d,
+    seniority_for_pay: num(d.seniority_for_pay) ?? num(d.seniority_for_salary),
+    seniority_actual: num(d.seniority_actual),
+  }));
   const coordination_letters = docs.filter(d => d.kind === 'coordination_letter' && num(d.rate) !== null).map(d => ({
     id: clean(d.letter_id) || null,
     date: clean(d.date) || null,
-    employer: matchEmployer(d.employer, names),
-    employer_raw: clean(d.employer) || null,
+    // אחרי האיחוד השם הקנוני של המעסיק זהה לשם בתלוש; שם אחר = מעסיק בלי תלוש (או תיק ניכויים אחר)
+    employer: names.includes(resolve(d.employer, d.deductions_file)) ? resolve(d.employer, d.deductions_file) : null,
+    employer_raw: resolve(d.employer, d.deductions_file),
     rate: num(d.rate), ceiling: num(d.ceiling), above: num(d.above),
     source: 'letter',
     low_conf: lowConfOf(d),
@@ -132,7 +174,7 @@ export function split(extraction, values = {}) {
   const forms_106 = {};
   for (const d of docs.filter(x => x.kind === 'form_106' && Number.isInteger(num(x.year)))) {
     (forms_106[num(d.year)] ||= []).push({
-      employer: clean(d.employer) || null,
+      employer: resolve(d.employer, d.deductions_file),
       income: num(d.income), income_tax: num(d.income_tax), pension_employee: num(d.pension_employee),
       points: num(d.credit_points), months: d.months || null,
       prior_year_diff: d.prior_year_diff && num(d.prior_year_diff.year) ? d.prior_year_diff : null,
@@ -210,7 +252,7 @@ export function prefill(extraction) {
   const employers = latest ? guessEmployers(parts.payslips, latest) : [];
   const bySlip = [...parts.payslips].sort((a, b) => a.month.localeCompare(b.month));
   const reform = [...bySlip].reverse().find(p => ['oz', 'ofek', 'old'].includes(p.reform))?.reform || null;
-  const det = [...parts.employment_details].filter(d => num(d.seniority_for_salary) !== null)
+  const det = [...parts.employment_details].filter(d => d.seniority_for_pay !== null)
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).pop();
   const slipSen = [...bySlip].reverse().find(p => num(p.seniority_on_slip) !== null);
   const coordinated = latest ? guessCoordinated(parts, employers, latest) : null;
@@ -223,7 +265,7 @@ export function prefill(extraction) {
     latest_month: latest,
     contract: reform,
     contract_source: reform ? 'payslip' : null,
-    seniority: det ? num(det.seniority_for_salary) : (slipSen ? num(slipSen.seniority_on_slip) : null),
+    seniority: det ? det.seniority_for_pay : (slipSen ? num(slipSen.seniority_on_slip) : null),
     seniority_source: det ? 'employment_details' : (slipSen ? 'payslip' : null),
     hours: [...bySlip].reverse().find(p => num(p.weekly_hours) !== null)?.weekly_hours ?? null,
     employers,

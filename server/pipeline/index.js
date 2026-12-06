@@ -55,9 +55,16 @@ function validExtraction(input) {
   return { documents: input.documents.filter(d => d && typeof d === 'object' && typeof d.kind === 'string') };
 }
 
-/** שלב 1: חילוץ. אם התשובה נחתכה (max_tokens), מנסים שוב עם תקרה גבוהה יותר; אם גם זה נחתך, נכשלים במפורש. */
+const KIND_HINT = { payslip: 'תלוש שכר', employment_details: 'פירוט נתוני העסקה', coordination_letter: 'אישור תיאום מס', form_106: 'טופס 106' };
+const label = (f, i) => `קובץ ${i + 1}: ${String(f?.name || '').replace(/\s+/g, ' ').slice(0, 120)}`
+  + (KIND_HINT[f?.kind_hint] ? `. המשתמש ציין שזה ${KIND_HINT[f.kind_hint]}` : '');
+
+/** שלב 1: חילוץ. אם התשובה נחתכה (max_tokens), מנסים שוב עם תקרה גבוהה יותר; אם גם זה נחתך, נכשלים במפורש.
+ *  לפני כל קובץ: "קובץ N: שם", כדי שכל רשומה תציין מאיזה קובץ היא (source_file), וקובץ שלא זוהה יוצג למשתמש. */
 export async function extractDocuments(files, callModel) {
-  const content = [...fileBlocks(files), { type: 'text', text: 'רשום את הנתונים מכל המסמכים המצורפים.' }];
+  const blocks = fileBlocks(files);
+  const content = [...blocks.flatMap((b, i) => [{ type: 'text', text: label(files[i], i) }, b]),
+    { type: 'text', text: 'רשום את הנתונים מכל המסמכים המצורפים.' }];
   for (const max of EXTRACT_MAX_TOKENS) {
     const data = await callModel({
       model: MODELS.extract,
@@ -72,6 +79,10 @@ export async function extractDocuments(files, callModel) {
     const block = (data.content || []).find(b => b.type === 'tool_use' && b.name === EXTRACT_TOOL.name);
     const ex = validExtraction(block?.input);
     if (!ex) throw new PipelineError('no_extraction', 'לא הצלחנו לקרוא נתונים מהמסמכים', 422);
+    for (const d of ex.documents) {
+      const n = Number(d.source_file);
+      d.source_file = Number.isInteger(n) && n >= 1 && n <= files.length ? n : null;
+    }
     return ex;
   }
   throw new PipelineError('too_long', 'יש יותר מדי מסמכים לבדיקה אחת. נסו להעלות פחות קבצים בכל פעם.', 422);
@@ -84,7 +95,17 @@ const EXPLAIN_SYSTEM = `אתה מסביר לעובד הוראה את תוצאו�
 - אל תחשב דבר ואל תוסיף מספר שלא מופיע בממצאים. אם צריך סכום, העתק אותו כמו שהוא.
 - ממצא עם to_clarify: true הוא בירור, לא טעות. אל תכתוב שהניכוי שגוי.
 - ממצא עם verified: false: ציין שהנתון עדיין לא אומת.
-- בלי כותרות, בלי רשימות ובלי טבלאות. פנייה בלשון ניטרלית.`;
+- בלי כותרות, בלי רשימות ובלי טבלאות. פנייה בלשון ניטרלית.
+- בלי קו מפריד ארוך (— או –). במקומו נקודה או פסיק.`;
+
+/** מסיר קו מפריד ארוך מהטקסט: בין מספרים הוא טווח (מקף רגיל), ובכל מקום אחר פסיק. */
+export function stripDashes(text) {
+  return String(text)
+    .replace(/(\d)\s*[—–]\s*(\d)/g, '$1-$2')
+    .replace(/\s*[—–]\s*/g, ', ')
+    .replace(/,\s*([.,])/g, '$1')
+    .replace(/^,\s*/, '');
+}
 
 const NUM_RE = /\d[\d,]*(?:\.\d+)?/g;
 function numbersIn(text) {
@@ -135,7 +156,7 @@ export async function explainFindings(result, callModel, langInstruction = '') {
       system: EXPLAIN_SYSTEM + (langInstruction ? `\n${langInstruction}` : ''),
       messages: [{ role: 'user', content: JSON.stringify(payload) }],
     });
-    const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+    const text = stripDashes((data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim());
     if (data.stop_reason !== 'end_turn' || !text) return fallback;       // נחתך או ריק: מציגים את הסיכום מהקוד
     if (!numbersAreGrounded(text, payload)) return { ...fallback, rejected: 'ungrounded_numbers' };
     return { text, source: 'model' };

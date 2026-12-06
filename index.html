@@ -970,6 +970,15 @@ body.home-mode #pg-az{padding-top:0}
 #pg-az .ck-found + .ck-warn + .ck-doclist{margin-top:18px}
 #pg-az .ck-doclist li{font-size:15px;padding:10px 14px}
 #pg-az .ck-req + .ck-doclist{margin-top:18px}
+#pg-az .ck-unrec{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+#pg-az .ck-unrec li{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#FBF1E1}
+#pg-az .ck-unrec li svg{flex:none;margin-top:4px}
+#pg-az .ck-unrec-tx{flex:1;min-width:0}
+#pg-az .ck-unrec-tx b{display:block;font-size:16px;font-weight:500;color:#1D2330;overflow-wrap:anywhere;text-align:right}
+#pg-az .ck-unrec-tx b i{font-style:normal;font-size:12px;font-weight:600;color:#6A3A08;background:#F3DFC0;border-radius:6px;padding:1px 6px;margin-inline-start:6px;vertical-align:2px;unicode-bidi:isolate}
+#pg-az .ck-unrec-tx small{display:block;margin-top:2px;font-size:14px;line-height:1.55;color:#6A3A08}
+#pg-az .ck-unrec-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+#pg-az .ck-unrec-k{width:auto;min-width:180px;min-height:44px}
 /* מסמכי החובה לבדיקה */
 #pg-az .ck-req{margin-top:22px;border-top:1px solid #EEEAE2;padding-top:22px}
 #pg-az .ck-req-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -2021,6 +2030,7 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
             <div class="ck-sec-hd"><h2>מה זיהינו במסמכים</h2><a href="#" onclick="ckGo('upload');return false" style="font-size:15px">להוסיף או להסיר קבצים</a></div>
             <p class="ck-hint" style="margin-bottom:0">אם משהו חסר או זוהה לא נכון, אפשר להוסיף קבצים. רק הקבצים החדשים ייקראו.</p>
             <ul class="ck-found" id="ckFound"></ul>
+            <ul class="ck-unrec" id="ckUnrec" hidden></ul>
             <div class="ck-req" id="ckReqBox" hidden>
               <div class="ck-req-hd"><h3>מסמכי החובה לבדיקה</h3><span id="ckReqGoals"></span></div>
               <p class="ck-hint" id="ckReqLead" aria-live="polite"></p>
@@ -3677,7 +3687,7 @@ async function ckFileBlocks(files){
       const small = await compressImage(b64, t);
       if(small){ b64 = small; t = t === 'image/png' ? 'image/png' : 'image/jpeg'; }
     }
-    out.push({ name:f.name, media_type:t, data:b64 });
+    out.push(Object.assign({ name:f.name, media_type:t, data:b64 }, f.kind_hint ? { kind_hint:f.kind_hint } : {}));
   }
   return out;
 }
@@ -3695,7 +3705,9 @@ async function ckExtractCore(force){
   if(fresh.length) body.files = await ckFileBlocks(fresh);
   const d = await apiPost('/api/extract', body);
   if(d.error) throw new Error(d.error);
-  ck.batches = fresh.length ? [...kept, { ids: fresh.map(f => f.id), documents: d.new_documents || [] }] : kept;
+  // כל רשומה מציינת מאיזה קובץ היא (source_file, לפי הסדר שנשלח), כדי שקובץ שלא זוהה יוצג בשמו
+  const docs = (d.new_documents || []).map(x => fresh[x.source_file - 1] ? Object.assign({}, x, { _file: fresh[x.source_file - 1].id }) : x);
+  ck.batches = fresh.length ? [...kept, { ids: fresh.map(f => f.id), documents: docs }] : kept;
   ck.extraction = d.extraction; ck.prefill = d.prefill;
   return true;
 }
@@ -3778,6 +3790,7 @@ function ckFillConfirm(){
   ckRenderReview(P.review || [], prevConf?.values || {});
 
   ckRenderFound(P);
+  ckRenderUnrec();
   ck.draft = null;
   ckRenderReq();
   document.getElementById('ckDocList').innerHTML = ck.files.map(f =>
@@ -3817,6 +3830,58 @@ function ckRenderFound(P){
   const q = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A4B0C" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6M12 17h.01"/></svg>';
   document.getElementById('ckFound').innerHTML = ckFoundLines(docs)
     .map(([k, t]) => `<li class="${k === 'other' ? 'warn' : ''}">${k === 'other' ? q : tick}<span>${ckEsc(t)}</span></li>`).join('');
+}
+
+/* ── קבצים שלא זוהו: שם הקובץ, ובחירה ידנית של סוג המסמך ── */
+const CK_KINDS = [['payslip','תלוש שכר'],['employment_details','פירוט נתוני העסקה'],['coordination_letter','אישור תיאום מס'],['form_106','טופס 106']];
+function ckDocProblem(d){
+  if(d.kind === 'payslip') return /^\d{4}-(0[1-9]|1[0-2])$/.test(d.month || '') ? null : 'זוהה כתלוש, אבל לא נקרא חודש התלוש';
+  if(d.kind === 'form_106') return Number.isInteger(Number(d.year)) && d.year ? null : 'זוהה כטופס 106, אבל לא נקראה שנת המס';
+  if(d.kind === 'coordination_letter') return d.rate !== null && d.rate !== undefined && d.rate !== '' ? null : 'זוהה כאישור תיאום, אבל לא נקרא שיעור המס';
+  if(d.kind === 'employment_details') return null;
+  return 'לא זיהינו את סוג המסמך';
+}
+function ckUnrecList(){
+  const out = [];
+  for(const b of ck.batches){
+    if(!b.documents.some(d => d._file)) continue;   // קריאה בלי מספרי קבצים: אין דרך לדעת איזה קובץ לא זוהה
+    for(const id of b.ids){
+      const f = ck.files.find(x => x.id === id);
+      if(!f) continue;
+      const docs = b.documents.filter(d => d._file === id);
+      const problems = docs.map(ckDocProblem);
+      if(docs.length && problems.some(p => !p)) continue;
+      out.push({ id, name: f.name, why: docs.length ? problems[0] : 'לא נמצא בקובץ מסמך שכר', hint: f.kind_hint || '' });
+    }
+  }
+  return out;
+}
+function ckRenderUnrec(){
+  const list = ckUnrecList();
+  const box = document.getElementById('ckUnrec');
+  const q = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A4B0C" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6M12 17h.01"/></svg>';
+  box.innerHTML = list.map(u => `<li data-id="${ckEsc(u.id)}">${q}<span class="ck-unrec-tx"><b><bdi>${ckEsc(u.name.replace(/\.[a-z0-9]{2,5}$/i, ''))}</bdi><i>${ckEsc((u.name.match(/\.([a-z0-9]{2,5})$/i) || ['', ''])[1].toUpperCase())}</i></b><small>${ckEsc(u.why)}. אם זה מסמך שכר, אפשר לבחור את הסוג ולקרוא אותו שוב.</small>
+      <span class="ck-unrec-acts"><select class="ck-in ck-unrec-k" aria-label="סוג המסמך ${ckEsc(u.name)}"><option value="">סוג המסמך</option>${CK_KINDS.map(([k, t]) => `<option value="${k}"${u.hint === k ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <button type="button" class="ck-req-b" data-act="reread">לקרוא שוב</button></span></span></li>`).join('');
+  box.onclick = e => {
+    const b = e.target.closest('button[data-act="reread"]');
+    if(!b) return;
+    const li = b.closest('li'), kind = li.querySelector('select').value;
+    if(!kind){ li.querySelector('select').focus(); toast('צריך לבחור את סוג המסמך', 'twarn'); return; }
+    ckReread(li.dataset.id, kind);
+  };
+  ckShow('ckUnrec', list.length > 0);
+}
+// קורא שוב קובץ אחד, עם הסוג שהמשתמש בחר. מה שכבר מולא במסך נשאר.
+async function ckReread(id, kind){
+  if(ck.busy) return;
+  const f = ck.files.find(x => x.id === id);
+  if(!f) return;
+  f.kind_hint = kind;
+  ck.batches = ck.batches.map(b => ({ ids: b.ids.filter(x => x !== id), documents: b.documents.filter(d => d._file !== id) })).filter(b => b.ids.length);
+  const snap = ckConfirmations();
+  ck.conf = snap; ck.draft = snap.person;
+  await ckExtract(false);
 }
 
 /* ── מסמכי החובה: זוהה / חסר, "אין לי את זה", ואיך משיגים ── */
@@ -4152,8 +4217,13 @@ function ckRenderFindings(){
     ? (F.length === 1 ? 'מצאנו נושא אחד שכדאי לטפל בו' : 'מצאנו ' + ckHebCount(F.length) + ' שכדאי לטפל בהם')
     : (R.needs_input.length ? 'חלק מהבדיקות עוד לא רצו' : 'לא מצאנו בעיות בתלוש');
   document.getElementById('ckFLead').textContent = R.explanation?.text || '';
-  document.getElementById('ckSumV').textContent = String(high);
-  document.getElementById('ckSumR').textContent = (F.length - high) + ' בינוניים · ' + R.ok.length + ' נבדקו ותקינים';
+  // אותו מספר כמו בכותרת: כל הממצאים לטיפול, ופירוט לפי חומרה
+  const cov = R.coverage || [];
+  const notRun = cov.filter(c => c.status === 'needs_input' || c.status === 'not_checked').length;
+  const okRules = cov.filter(c => c.status === 'ok').length;
+  document.getElementById('ckSumV').textContent = String(F.length);
+  document.getElementById('ckSumR').textContent = [high + ' חשובים', (F.length - high) + ' בינוניים', okRules + ' תקינים']
+    .concat(notRun ? [notRun + ' לא נבדקו'] : []).join(' · ');
   document.getElementById('ckFList').innerHTML = F.map(ckFindingHtml).join('');
   ckShow('ckFList', F.length > 0);
   document.getElementById('ckInfoList').innerHTML = info.map((f, i) => ckFindingHtml(f, i)).join('');

@@ -31,6 +31,44 @@ export function taxYearEmployers(c) {
   return names;
 }
 
+const LEAVE_RE = /חל["״']?ת/;
+export const leaveSlip = s => (num(s.net) !== null && num(s.net) <= 0) || (s.deductions || []).some(d => LEAVE_RE.test(d.name || '') && num(d.amount));
+const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) ? null : Number(v);
+const monthsRange = m => { const x = String(m || '').match(/(\d{1,2})\s*[-–]\s*(\d{1,2})/); return x ? [Number(x[1]), Number(x[2])] : null; };
+
+/**
+ * טופס 106 לכל שנה ולכל מעסיק שידוע שעבדת אצלו באותה שנה, מהשנה הראשונה שהועלה בה טופס 106.
+ * ידוע = יש לו טופס לאותה שנה; או שהעבודה אצלו התחילה עד אותה שנה (לפי "תחילת עבודה" בתלוש),
+ * או שהטופס הקודם שלו נמשך עד דצמבר; וגם יש עדות שהמשיך אחריה (טופס בשנה מאוחרת, או תלוש מהשנה הנוכחית).
+ */
+export function expected106(c) {
+  const y = c.year;
+  const years = Object.keys(c.forms_106).map(Number).filter(v => v < y && v >= y - 6);
+  if (!years.length) return [];
+  const from = Math.min(...years);
+  const emps = [];
+  const add = n => { if (n && !emps.some(e => same(e, n))) emps.push(n); };
+  years.forEach(v => c.forms_106[v].forEach(r => add(r.employer)));
+  c.payslips.forEach(s => add(s.employer));
+  const rowOf = (emp, v) => (c.forms_106[v] || []).find(r => same(r.employer, emp));
+  const out = [];
+  for (const emp of emps) {
+    const own = years.filter(v => rowOf(emp, v)).sort();
+    const slips = c.payslips.filter(s => same(s.employer, emp));
+    const start = slips.map(s => Number(String(s.employment_start || '').slice(0, 4))).filter(Boolean).sort()[0] || null;
+    const current = slips.some(s => s.month.startsWith(String(y)));
+    for (let v = from; v < y; v++) {
+      if (rowOf(emp, v)) { out.push({ year: v, employer: emp, found: true }); continue; }
+      const prev = own.filter(x => x < v).pop();
+      const pr = prev ? monthsRange(rowOf(emp, prev).months) : null;
+      const before = (start !== null && start <= v) || (prev !== undefined && (!pr || pr[1] === 12));
+      const after = own.some(x => x > v) || current;
+      if (before && after) out.push({ year: v, employer: emp, found: false });
+    }
+  }
+  return out.sort((a, b) => a.year - b.year || a.employer.localeCompare(b.employer));
+}
+
 /** רשימת מסמכי החובה של מטרה אחת, וליד כל מסמך: זוהה או חסר. */
 export function goalRequirements(c, goal) {
   if (!c.latest_month) return [];
@@ -41,7 +79,9 @@ export function goalRequirements(c, goal) {
   }
   if (goal === 'monthly') {
     const pm = prevMonth(latest);
-    const emps = [...new Set(slips.filter(s => s.month === latest).map(s => s.employer))];
+    // לא דורשים תלוש קודם ממעסיק שהעבודה אצלו התחילה החודש, או שהחל"ת אצלו התחיל החודש
+    const fresh = s => s.employment_start === latest || leaveSlip(s);
+    const emps = [...new Set(slips.filter(s => s.month === latest && !fresh(s)).map(s => s.employer))];
     return [latestSlip, ...emps.map(emp => item('payslip_previous', `payslip_previous|${emp}`,
       `התלוש של ${heMonth(pm)} של ${emp}`, slips.some(s => s.employer === emp && s.month === pm), { employer: emp, month: pm }))];
   }
@@ -56,27 +96,10 @@ export function goalRequirements(c, goal) {
     return out;
   }
   if (goal === 'refund') {
-    const years = Object.keys(c.forms_106).map(Number).filter(v => v < y && v >= y - 6).sort();
-    if (!years.length) return [item('form_106', 'form_106', 'טופסי 106 לשנים קודמות', false)];
-    // לכל מעסיק: השנים שבין טופס 106 הראשון שלו לאחרון. מעסיק שעדיין משלם השנה: עד השנה האחרונה שנבדקת.
-    // שנה לפני הטופס הראשון נדרשת רק אם בתלוש רשום שהעבודה שם התחילה קודם.
-    const emps = [];
-    for (const v of years) for (const r of c.forms_106[v]) if (r.employer && !emps.some(e => same(e.name, r.employer))) emps.push({ name: r.employer, years: [] });
-    for (const e of emps) {
-      e.years = years.filter(v => c.forms_106[v].some(r => same(r.employer, e.name)));
-      const slips = c.payslips.filter(s => same(s.employer, e.name));
-      const start = slips.map(s => Number(String(s.employment_start || '').slice(0, 4))).filter(Boolean).sort()[0];
-      e.first = Math.max(years[0], Math.min(e.years[0], start || Infinity));
-      e.last = slips.some(s => s.month.startsWith(String(y))) ? years[years.length - 1] : e.years[e.years.length - 1];
-    }
-    const out = [];
-    for (let v = years[0]; v <= years[years.length - 1]; v++) {
-      for (const e of emps.filter(x => v >= x.first && v <= x.last)) {
-        out.push(item('form_106', `form_106|${v}|${e.name}`, `טופס 106 של ${e.name} לשנת ${v}`,
-          e.years.includes(v), { employer: e.name, year: v, can_skip: true }));
-      }
-    }
-    return out;
+    const exp = expected106(c);
+    if (!exp.length) return [item('form_106', 'form_106', 'טופסי 106 לשנים קודמות', false)];
+    return exp.map(e => item('form_106', `form_106|${e.year}|${e.employer}`, `טופס 106 של ${e.employer} לשנת ${e.year}`,
+      e.found, { employer: e.employer, year: e.year, can_skip: true }));
   }
   return [];
 }
@@ -106,16 +129,15 @@ export function requirementsFor(c, goals = [], marks = {}) {
   return { goals, items, ready: missing.length === 0, missing: missing.map(i => i.key) };
 }
 
-/** לפני הכללים: מסמכים שסומנו "אין לי את זה" → אילו כללים לא רצים, ואילו שנים יוצאות מ-R06. */
+/** לפני הכללים: מסמכים שסומנו "אין לי את זה" → אילו כללים לא רצים. טופס 106 של שנה מסוימת: R06 מטפל בשנה בעצמו. */
 export function unavailablePlan(c) {
   const req = requirementsFor(c, c.goals || [], c.doc_marks || {});
   const blocked = {};   // rule → [labels]
-  const dropYears = {}; // year → [labels]
   for (const it of req.items.filter(i => i.status === 'unavailable')) {
-    if (it.kind === 'form_106' && it.year) { (dropYears[it.year] ||= []).push(it.label); continue; }
+    if (it.kind === 'form_106' && it.year) continue;
     for (const r of BLOCKS[it.kind] || []) (blocked[r] ||= []).push({ label: it.label, kind: it.kind });
   }
-  return { req, blocked, dropYears };
+  return { req, blocked };
 }
 
 // ── מכתב: רק על ממצא שכל מסמכי החובה שלו הועלו וכל השדות שלו נקראו בביטחון ──
@@ -166,7 +188,7 @@ export function letterCheck(c, f) {
       + (REVIEWABLE.includes(bad) ? ' אפשר לאשר את הערך מול התלוש בשלב האישור, בכרטיס "ערכים שכדאי לאשר".' : ' אפשר להעלות צילום ברור יותר של התלוש.') };
   }
   const docLow = {
-    R01: () => c.employment_details.some(d => lowIn(d.low_confidence_fields, 'seniority_for_salary') || lowIn(d.unclear_fields, 'seniority_for_salary')) && 'פירוט נתוני ההעסקה',
+    R01: () => c.employment_details.some(d => ['seniority_for_pay', 'seniority_for_salary'].some(x => lowIn(d.low_confidence_fields, x) || lowIn(d.unclear_fields, x))) && 'פירוט נתוני ההעסקה',
     R04: () => c.coordination_letters.some(l => l.source === 'letter' && l.low_conf?.length) && 'אישור תיאום המס',
     R05: () => c.coordination_letters.some(l => l.source === 'letter' && l.low_conf?.length) && 'אישור תיאום המס',
     R06: () => (f.data?.years || []).some(i => (c.forms_106[i.year] || []).some(r => r.low_conf?.length)) && 'טופס 106',

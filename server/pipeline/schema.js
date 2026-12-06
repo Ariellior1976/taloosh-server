@@ -20,6 +20,8 @@ export const EXTRACT_TOOL = {
           properties: {
             kind: { type: 'string', enum: ['payslip', 'employment_details', 'coordination_letter', 'form_106', 'other'] },
             employer: { ...s, description: 'שם המעסיק כפי שמופיע במסמך' },
+            deductions_file: { ...s, description: 'מספר תיק ניכויים של המעסיק, כפי שמופיע במסמך (בתלוש, באישור תיאום ובטופס 106). ספרות בלבד' },
+            source_file: { type: ['integer', 'null'], description: 'מספר הקובץ שממנו נלקח המסמך, לפי הכותרת "קובץ N" שלפניו' },
             // תלוש
             month: { ...month, description: 'חודש התלוש, YYYY-MM' },
             reform: { type: ['string', 'null'], enum: ['oz', 'ofek', 'old', null], description: 'עוז לתמורה / אופק חדש / אחר, רק אם כתוב בתלוש' },
@@ -67,7 +69,8 @@ export const EXTRACT_TOOL = {
             },
             // פירוט נתוני העסקה
             date: { ...s, description: 'תאריך המסמך, YYYY-MM-DD' },
-            seniority_for_salary: { ...n, description: 'ותק בהוראה לשכר (פירוט נתוני העסקה)' },
+            seniority_for_pay: { ...n, description: 'ותק לשכר בפירוט נתוני העסקה: השדה "ותק בהוראה לשכר" בלבד. לא "ותק הוראה בפועל"' },
+            seniority_actual: { ...n, description: 'השדה "ותק הוראה בפועל" בפירוט נתוני העסקה, אם מופיע. לא ותק לשכר' },
             seniority_from: { ...s, description: 'הוותק החל מתאריך, YYYY-MM-DD' },
             // אישור תיאום מס
             letter_id: { ...s, description: 'מספר אישור התיאום, למשל 004' },
@@ -104,4 +107,7 @@ export const EXTRACT_SYSTEM = `אתה מחלץ נתונים ממסמכי שכר 
 העתק ערכים כפי שהם מופיעים. אל תחשב, אל תעגל, אל תשלים ואל תנחש. ערך שלא מופיע או לא קריא: null, והוסף את שמו ל-unclear_fields.
 שיעורי מס כשבר עשרוני (23% = 0.23). אחוז משרה כמספר אחוזים (97.08). סכומים במספרים בלבד, בלי ₪ ובלי פסיקים.
 ערך נרשם רק בשדה שהכותרת שלו בתלוש מתאימה לו. נקודות זיכוי רק משדה "נקודות זיכוי"; "יחידות מס" נרשמות ב-tax_units בלבד. הכנסה של החודש ב-taxable, ומצטבר מתחילת השנה ב-ytd.
-אם לא בטוחים בערך, או לאיזה שדה הוא שייך, רושמים את שם השדה ב-low_confidence_fields.`;
+אם לא בטוחים בערך, או לאיזה שדה הוא שייך, רושמים את שם השדה ב-low_confidence_fields.
+לפני כל קובץ מופיעה הכותרת "קובץ N: שם". בכל רשומה רושמים את N ב-source_file. כל קובץ מקבל לפחות רשומה אחת; קובץ שאינו מסמך שכר נרשם כ-other. אם כתוב בכותרת מה סוג המסמך, זה הסוג שהמשתמש בחר.
+בפירוט נתוני העסקה יש שני ותקים: "ותק בהוראה לשכר" נרשם ב-seniority_for_pay, ו"ותק הוראה בפועל" ב-seniority_actual. לא מחליפים ביניהם.
+מספר תיק ניכויים של המעסיק נרשם ב-deductions_file בכל סוג מסמך שהוא מופיע בו.`;

@@ -7,7 +7,7 @@ import { creditPoints } from './creditPoints.js';
 import { niHealth, niYears } from './nationalInsurance.js';
 import { coordinationTax } from './coordination.js';
 import { liabilityRange, pensionCreditVerified } from './liability.js';
-import { unavailablePlan, letterCheck } from './documents.js';
+import { unavailablePlan, letterCheck, expected106, leaveSlip } from './documents.js';
 
 const NOTE_PENSION = 'תקרת זיכוי הפנסיה עדיין לא אומתה, ולכן הסכום מוצג כטווח.';
 const NOTE_SALARY = 'טבלאות השכר לפי ותק עדיין לא אומתו, ולכן לא חושב סכום.';
@@ -76,7 +76,7 @@ function unverify(f, reason) {
 
 // ── R01: ותק בתלוש מול ותק מוכר ──
 function r01(c, out) {
-  const details = [...c.employment_details].filter(d => num(d.seniority_for_salary) !== null)
+  const details = [...c.employment_details].filter(d => num(d.seniority_for_pay) !== null)
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).pop();
   // הוותק בתלוש לא יכול לשמש מקור לבדיקה של עצמו: בלי פירוט נתוני העסקה הכלל לא נבדק
   const slips = c.employers.map(emp => latestWith(slipsOf(c, emp.name), s => num(s.seniority_on_slip) !== null)).filter(Boolean);
@@ -91,7 +91,7 @@ function r01(c, out) {
     if (!slip) continue;
     let expected = null, source = '';
     if (!details.seniority_from || slip.month >= String(details.seniority_from).slice(0, 7)) {
-      expected = num(details.seniority_for_salary);
+      expected = num(details.seniority_for_pay);
       source = `פירוט נתוני ההעסקה${details.seniority_from ? `: ${expected} החל מ-${details.seniority_from}` : ''}`;
     }
     if (expected === null) continue;
@@ -376,8 +376,18 @@ function r04(c, out, pos) {
 
 // ── R06: החזרי מס לשנים קודמות ──
 function r06(c, out) {
-  const years = Object.keys(c.forms_106).map(Number).filter(y => y < c.year && y >= c.year - 6).sort();
-  if (!years.length) return;
+  // שנה שידוע שעבדת בה אצל מעסיק ואין ממנו טופס 106: לא נבדקת ולא מקבלת סכום
+  const gaps = {};
+  for (const e of expected106(c)) {
+    if (!e.found && (c.doc_marks || {})[`form_106|${e.year}|${e.employer}`] !== 'not_applicable') (gaps[e.year] ||= []).push(e.employer);
+  }
+  const gapText = Object.entries(gaps).map(([y, emps]) => `חסר טופס 106 של ${emps.join(' ושל ')} ל-${y}`).join('; ');
+  const years = Object.keys(c.forms_106).map(Number).filter(y => y < c.year && y >= c.year - 6 && !gaps[y]).sort();
+  if (!years.length) {
+    if (gapText) out.needs_input.push({ rule: 'R06', field: 'form_106', title: `לא נבדק: ${gapText}` });
+    return;
+  }
+  if (gapText) out.partial.push({ rule: 'R06', title: `לא נבדקו: ${gapText}` });
   const agg = {};
   for (const y of years) agg[y] = { income: 0, tax: 0, pension: 0, rows: 0, notes: [] };
   for (const y of years) {
@@ -480,12 +490,33 @@ function r08(c, out) {
 }
 
 // ── R09: רכיבים שנעלמו ──
+// שני התלושים האחרונים של מעסיק שהם חודשים עוקבים, או null
+function consecutive(slips) {
+  for (let i = slips.length - 1; i > 0; i--) {
+    const [y, m] = slips[i].month.split('-').map(Number);
+    const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+    if (slips[i - 1].month === prev) return [slips[i - 1], slips[i]];
+  }
+  return null;
+}
+const mmYYYY = m => m.split('-').reverse().join('/');
+// יש שני חודשים עוקבים, אבל באחד מהם לא נקרא הנתון הדרוש: אומרים בדיוק מה חסר, במקום "צריך תלוש קודם"
+function unreadPair(c, emp, ok, what, rule, out) {
+  const pair = consecutive(slipsOf(c, emp.name));
+  if (!pair || pair.some(leaveSlip)) return;   // חודש חל"ת: אין מה להשוות, וזה לא "לא נקרא"
+  const bad = pair.filter(s => !ok(s)).map(s => mmYYYY(s.month));
+  const title = bad.length > 1
+    ? `לא נבדק: בתלושים של ${bad.join(' ושל ')} של ${emp.name} לא קראנו ${what}. אפשר להעלות אותם שוב, ברורים יותר`
+    : `לא נבדק: בתלוש של ${bad[0]} של ${emp.name} לא קראנו ${what}. אפשר להעלות אותו שוב, ברור יותר`;
+  (out.unread ||= []).push({ rule, title });
+}
 const ONE_TIME = /הבראה|ביגוד|הפרש|מילוי מקום|מענק|חד.?פעמי|שי /;
 function r09(c, out) {
   for (const emp of c.employers) {
-    const slips = slipsOf(c, emp.name).filter(s => (s.components || []).length);
-    if (slips.length < 2) continue;
-    const [prev, cur] = slips.slice(-2);
+    const hasComps = s => (s.components || []).length > 0;
+    const pair = consecutive(slipsOf(c, emp.name).filter(hasComps));
+    if (!pair) { unreadPair(c, emp, hasComps, 'את רכיבי השכר', 'R09', out); continue; }
+    const [prev, cur] = pair;
     const curNames = new Set(cur.components.map(x => (x.name || '').trim()));
     const gone = prev.components.filter(x => num(x.amount) > 0 && !ONE_TIME.test(x.name || '') && !curNames.has((x.name || '').trim()));
     if (!gone.length) { out.ok.push({ rule: 'R09', title: `לא נעלמו רכיבים בין ${prev.month} ל-${cur.month} (${emp.name})` }); continue; }
@@ -498,9 +529,10 @@ function r09(c, out) {
 // ── R10: השוואת נטו ──
 function r10(c, out) {
   for (const emp of c.employers) {
-    const slips = slipsOf(c, emp.name).filter(s => num(s.net) > 0 && num(s.gross) > 0);
-    if (slips.length < 2) continue;
-    const [a, b] = slips.slice(-2);
+    const hasNet = s => num(s.net) > 0 && num(s.gross) > 0;
+    const pair = consecutive(slipsOf(c, emp.name).filter(hasNet));
+    if (!pair) { unreadPair(c, emp, hasNet, 'את הברוטו והנטו', 'R10', out); continue; }
+    const [a, b] = pair;
     const parts = [
       ['ברוטו', num(b.gross) - num(a.gross)],
       ['מס הכנסה', -((num(b.income_tax) ?? 0) - (num(a.income_tax) ?? 0))],
@@ -586,6 +618,8 @@ export function coverage(out) {
     if (f.length || out.ok.some(o => o.rule === rule)) return { ...base, status: 'ok' };
     const nr = out.not_relevant.find(n => n.rule === rule);
     if (nr) return { ...base, status: 'not_relevant', title: nr.title };
+    const ur = (out.unread || []).find(u => u.rule === rule);
+    if (ur) return { ...base, status: 'not_checked', field: 'payslip', title: ur.title, action: 'upload' };
     const nc = NOT_CHECKED[rule];
     return { ...base, status: 'not_checked', field: nc.field, title: nc.title,
       action: UPLOAD_FIELDS.includes(nc.field) ? 'upload' : 'complete' };
@@ -602,16 +636,8 @@ export function runRules(c) {
     out.coverage = coverage(out);
     return out;
   }
-  // מסמכים שסומנו "אין לי את זה": שנים בלי טופס 106 יוצאות מ-R06, והכללים שתלויים במסמך לא רצים
-  const plan = c.goals ? unavailablePlan(c) : { req: null, blocked: {}, dropYears: {} };
-  const dropped = Object.keys(plan.dropYears).map(Number).filter(y => c.forms_106[y]);
-  if (dropped.length) {
-    const kept = Object.keys(c.forms_106).map(Number).filter(y => y < c.year && y >= c.year - 6 && !dropped.includes(y));
-    const labels = dropped.sort().flatMap(y => plan.dropYears[y]);
-    if (kept.length) out.partial.push({ rule: 'R06', title: `לא נבדקו השנים ${dropped.join(', ')}: חסר ${labels.join(', ')}` });
-    else plan.blocked.R06 = labels.map(label => ({ label, kind: 'form_106' }));
-    c = { ...c, forms_106: Object.fromEntries(Object.entries(c.forms_106).filter(([y]) => !dropped.includes(Number(y)))) };
-  }
+  // מסמכים שסומנו "אין לי את זה": הכללים שתלויים במסמך לא רצים
+  const plan = c.goals ? unavailablePlan(c) : { req: null, blocked: {} };
   r08(c, out);
   r01(c, out);
   r02(c, out);
