@@ -8,6 +8,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import fs from 'fs';
+import crypto from 'crypto';
 import { calcMonthly } from './server/engine/index.js';
 import { SALARY } from './server/engine/data.js';
 import { anthropicCaller, extractDocuments, prefill, runCheck, PipelineError } from './server/pipeline/index.js';
@@ -18,12 +19,25 @@ dotenv.config();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'taloosh-secret-2025';
+// בלי JWT_SECRET בסביבת פרודקשן השרת לא עולה: ברירת מחדל בקוד ציבורי מאפשרת לכל אחד לזייף התחברות.
+// בפיתוח מקומי: סוד אקראי לכל הפעלה (החיבורים מתבטלים כשהשרת עולה מחדש).
+const PRODUCTION = process.env.NODE_ENV === 'production' || !!process.env.RAILWAY_ENVIRONMENT;
+if (!process.env.JWT_SECRET && PRODUCTION) {
+  console.error('JWT_SECRET לא מוגדר. השרת לא יעלה בלי סוד חתימה.');
+  process.exit(1);
+}
+const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY || '';
 
 // ── DATABASE ──
-fs.mkdirSync(path.join(__dirname, 'data'), { recursive: true });
-const db = new Database(path.join(__dirname, 'data', 'taloosh.db'));
+// מסד הנתונים חייב לשבת על דיסק קבוע. ב-Railway: Volume (המשתנה RAILWAY_VOLUME_MOUNT_PATH נקבע אוטומטית כשמחברים Volume),
+// או DB_PATH מפורש. בלי זה הקובץ נמחק בכל פריסה, ואיתו כל המשתמשים.
+const DB_PATH = process.env.DB_PATH
+  || (process.env.RAILWAY_VOLUME_MOUNT_PATH ? path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH, 'taloosh.db') : path.join(__dirname, 'data', 'taloosh.db'));
+if (PRODUCTION && !process.env.DB_PATH && !process.env.RAILWAY_VOLUME_MOUNT_PATH)
+  console.warn('⚠️ מסד הנתונים על דיסק זמני: המשתמשים יימחקו בפריסה הבאה. צריך לחבר Volume או להגדיר DB_PATH.');
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+const db = new Database(DB_PATH);
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
@@ -322,5 +336,6 @@ app.get('*', (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.listen(PORT, () => {
   console.log(`✅ תלוש חכם רץ על פורט ${PORT}`);
   console.log(`🔑 API Key: ${ANTHROPIC_KEY ? '✓ מוגדר' : '✗ חסר!'}`);
-  console.log(`🔐 JWT Secret: ${JWT_SECRET ? '✓ מוגדר' : '✗ חסר!'}`);
+  console.log(`🔐 JWT Secret: ${process.env.JWT_SECRET ? '✓ מוגדר' : '⚠️ סוד זמני לפיתוח מקומי'}`);
+  console.log(`🗄️ DB: ${DB_PATH}`);
 });

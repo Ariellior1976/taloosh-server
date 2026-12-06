@@ -85,7 +85,7 @@ test('החזר לשנים קודמות: טופס 106 לכל שנה ולכל מע
   assert.ok(!req.items.some(i => i.key === 'form_106|2021|רשת אורט'));
   const conf = { ...CASE._meta.confirmations, goals: ['refund'] };
   const r = runRules(normalize(ex, { ...conf, doc_marks: { 'form_106|2023|משרד החינוך': 'unavailable' } }));
-  assert.match(cov(r, 'R06').note, /לא נבדקו השנים 2023/);
+  assert.match(cov(r, 'R06').note, /לא נבדקו: חסר טופס 106 של משרד החינוך ל-2023/);
   const f = r.findings.find(x => x.rule === 'R06');
   if (f) assert.ok(!f.data.years.some(y => y.year === 2023));
   // "לא עבדתי שם בשנה הזו": השנה נבדקת כרגיל
@@ -105,12 +105,13 @@ test('כפתור מכתב: רק כשכל מסמכי החובה הועלו וכל
   const r04 = low.findings.find(x => x.rule === 'R04');
   assert.equal(r04.letter.ok, false);
   assert.match(r04.letter.reason, /לא בטוח שקראנו נכון את הסכומים המצטברים בתלוש של רשת אורט/);
-  // R06 בלי טופס 106 של אחת השנים, כשאין מטרת החזר: הממצא מוצג בלי מכתב
+  // R06 בלי טופס 106 של אחת השנים: השנה הזו לא נכנסת לסכום, והמכתב מתבסס רק על השנים שנבדקו עד הסוף
   const no106 = CASE.documents.filter(d => !(d.kind === 'form_106' && d.employer === 'משרד החינוך' && d.year === 2023));
-  const r06 = runRules(normalize({ documents: no106 }, { ...CASE._meta.confirmations })).findings.find(f => f.rule === 'R06');
-  assert.ok(r06.data.years.some(y => y.year === 2023));
-  assert.equal(r06.letter.ok, false);
-  assert.match(r06.letter.reason, /טופס 106 של משרד החינוך לשנת 2023/);
+  const r06r = runRules(normalize({ documents: no106 }, { ...CASE._meta.confirmations }));
+  const r06 = r06r.findings.find(f => f.rule === 'R06');
+  assert.ok(!r06.data.years.some(y => y.year === 2023));
+  assert.match(cov(r06r, 'R06').note, /חסר טופס 106 של משרד החינוך ל-2023/);
+  assert.equal(r06.letter.ok, true);
   // ממצא לידיעה לא מקבל מכתב
   assert.ok(full.findings.filter(f => f.severity === 'info').every(f => f.letter.ok === false));
 });
