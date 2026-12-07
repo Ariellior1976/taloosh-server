@@ -3752,6 +3752,7 @@ async function ckExtractCore(force){
   if(fresh.length) body.files = await ckFileBlocks(fresh);
   const d = await apiPost('/api/extract', body);
   if(d.error) throw new Error(d.error);
+  if(d.check_id) ck.checkId = d.check_id;
   // כל רשומה מציינת מאיזה קובץ היא (source_file, לפי הסדר שנשלח), כדי שקובץ שלא זוהה יוצג בשמו
   const docs = (d.new_documents || []).map(x => fresh[x.source_file - 1] ? Object.assign({}, x, { _file: fresh[x.source_file - 1].id }) : x);
   ck.batches = fresh.length ? [...kept, { ids: fresh.map(f => f.id), documents: docs }] : kept;
