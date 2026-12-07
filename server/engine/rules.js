@@ -471,6 +471,8 @@ function r06(c, out) {
       const cross = why === 'cross_file' && (r.cross || []).find(x => x.field === field);
       (doubt[y] ||= []).push(why === 'equals_pension'
         ? `בטופס 106 של ${r.employer} ל-${y} מס ההכנסה וההפקדה לפנסיה נקראו כאותו סכום (${fmt(num(r.income_tax))} ₪)`
+        : why === 'diff_field'
+          ? `בטופס 106 של ${r.employer} ל-${y} שורת ההפרשים לשנה קודמת נקראה כ"תיקון שומה", וייתכן שההכנסה (${fmt(num(r.income))} ₪) נקראה בלי ההפרשים. בטופס הזה אלה הפרשי 8(ג), שכלולים בסה"כ בשורה 158/172`
         : why === 'cross_file'
           ? `בטופס 106 של ${r.employer} ל-${y} ${what} (${fmt(num(r[field]))} ₪) זהה ל${{ income: 'הכנסה', income_tax: 'מס', pension_employee: 'פנסיה' }[cross?.other_field] || 'ערך'} בטופס של ${cross?.employer} ל-${cross?.year}, כנראה ערבוב בין קבצים`
           : `בטופס 106 של ${r.employer} ל-${y} ${why === 'implausible' ? 'נקרא ערך לא סביר ב' : 'לא נקרא בביטחון '}${what}`);
@@ -479,7 +481,7 @@ function r06(c, out) {
   for (const y of Object.keys(doubt)) doubt[y] = [...new Set(doubt[y])];
   const inRange = y => y < c.year && y >= c.year - 6;
   const doubtText = Object.entries(doubt).filter(([y]) => inRange(Number(y))).map(([, t]) => t.join('; ')).join('; ');
-  const years = Object.keys(c.forms_106).map(Number).filter(y => inRange(y) && !gaps[y] && !doubt[y]).sort();
+  let years = Object.keys(c.forms_106).map(Number).filter(y => inRange(y) && !gaps[y] && !doubt[y]).sort();
   if (doubtText) out.needs_input.push({ rule: 'R06', field: 'form_106_values', title: `לא נבדק: ${doubtText}. צריך לבדוק את השורה מול הטופס בשלב האישור, בכרטיס "טופסי 106"` });
   if (!years.length) {
     if (gapText) out.needs_input.push({ rule: 'R06', field: 'form_106', title: `לא נבדק: ${gapText}` });
@@ -492,7 +494,22 @@ function r06(c, out) {
     out.needs_input.push({ rule: 'R06', field: 'children_birth_years', title: 'כדי לבדוק החזרי מס לשנים קודמות, צריך לאשר את שנות הלידה של הילדים' });
     return;
   }
-  const base = r06Years(c, years, false);
+  let base = r06Years(c, years, false);
+  // החזר של כמעט כל המס שנוכה, באלפי שקלים, נדיר. לפני שהוא נכנס לסכום, מבקשים לבדוק את מס ההכנסה בטופס
+  // (כך נתפס מס שנקרא משדה אחר כששני השדות שגויים). שנה שכל הטפסים שלה אושרו נכנסת כרגיל
+  const tooGood = base.all.filter(i => i.refund_high > 2000 && i.refund_low >= 0.8 * i.tax
+    && !c.forms_106[i.year].every(r => (r.confirmed || []).includes('income_tax')));
+  if (tooGood.length) {
+    for (const i of tooGood) out.needs_input.push({ rule: 'R06', field: 'form_106_values',
+      title: `לא נבדק: לפי טופסי 106 ל-${i.year} כמעט כל המס שנוכה (${fmt(i.tax)} ₪) יחזור. זה נדיר, ולכן צריך לבדוק את מס ההכנסה (שדה 042) מול הטופס בשלב האישור, בכרטיס "טופסי 106"` });
+    const bad = new Set(tooGood.map(i => i.year));
+    years = years.filter(y => !bad.has(y));
+    const note = `${[...bad].join(', ')}, עד שיאושר מס ההכנסה בטופס 106`;
+    const prev = out.partial.find(x => x.rule === 'R06');
+    if (prev) prev.title += `; ${note}`; else out.partial.push({ rule: 'R06', title: `לא נבדקו: ${note}` });
+    if (!years.length) return;
+    base = r06Years(c, years, false);
+  }
   // נקודות זיכוי בטופס 106 גבוהות מהחישוב: כנראה חסר פרט (למשל תואר שהסתיים בשנה הקודמת). השנה מחושבת, אבל מסומנת
   const pointsGap = base.all.filter(i => i.form_points !== null && i.form_points > i.points + 0.01);
   const gapNote = i => `בטופס 106 ל-${i.year} רשומות ${i.form_points} נקודות זיכוי, ובחישוב ${i.points} (${pointsTxt(i.parts)}).`
