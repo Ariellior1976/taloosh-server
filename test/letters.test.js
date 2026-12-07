@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { runRules } from '../server/engine/rules.js';
 import { normalize } from '../server/pipeline/normalize.js';
-import { buildLetters, roundCeiling, ungrounded, ungroundedNames, finalize } from '../server/engine/letters.js';
+import { buildLetters, roundCeiling, ungrounded, ungroundedNames, finalize, flatRate } from '../server/engine/letters.js';
 
 const CASE = JSON.parse(fs.readFileSync(new URL('./fixtures/case-001-extraction.json', import.meta.url), 'utf8'));
 const c = normalize(CASE, CASE._meta.confirmations);
@@ -134,4 +134,13 @@ test('נקודת תואר: כמה, איזה תואר ומתי הסתיים', () 
   assert.match(y23.email.body, /מגיעה לי חצי נקודת זיכוי בשל תואר שני שהסתיים בספטמבר 2022\./);
   assert.match(byId('tax-refund-2023').email.body, /מגיעה לי חצי נקודת זיכוי בשל תואר שני שהסתיים בשנת 2022\./);
   assert.ok(y23.attachments.includes('אישור זכאות לתואר שני'));
+});
+
+test('החזר: שיעור מס קבוע ועגול בלי שדה תיאום, ניסוח ניטרלי', () => {
+  assert.equal(flatRate({ income: 8000, income_tax: 1600 }), true);
+  assert.equal(flatRate({ income: 10000, income_tax: 2350 }), false);
+  const y25 = byId('tax-refund-2025');
+  assert.match(y25.email.body, /וכל מעסיק ניכה מס לפי ההכנסה אצלו בלבד\./);
+  assert.doesNotMatch(y25.email.body, /המשותפת/);
+  assert.match(byId('tax-refund-2022').email.body, /בלי לחשב את המס על ההכנסה השנתית המשותפת/);
 });

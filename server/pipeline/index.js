@@ -17,20 +17,38 @@ const MEDIA = {
 };
 export const LIMITS = { files: 10, totalBase64: 32 * 1024 * 1024 };
 
+import { classifyError, USER_MESSAGES } from '../usage.js';
+
 export class PipelineError extends Error {
   constructor(code, message, status = 400) { super(message); this.code = code; this.status = status; }
 }
 
-/** קריאה ל-Messages API. מחזיר את גוף התשובה, או זורק שגיאה עם הודעה מהשרת. */
-export function anthropicCaller(apiKey, fetchImpl = (...a) => fetch(...a)) {
+/** קריאה ל-Messages API. מחזיר את גוף התשובה.
+ *  hooks.onUsage(data, body): אחרי כל תשובה תקינה (לרישום טוקנים ועלות).
+ *  hooks.onError({ kind, status, detail }): בכל שגיאה. למשתמש נזרקת הודעה בעברית לפי סוג השגיאה, אף פעם לא השגיאה הגולמית. */
+export function anthropicCaller(apiKey, fetchImpl = (...a) => fetch(...a), hooks = {}) {
+  const fail = (kind, status, detail) => {
+    try { hooks.onError?.({ kind, status, detail }); } catch {}
+    console.error('anthropic error:', kind, status || '', String(detail || '').slice(0, 200));
+    const e = new PipelineError('model_error', USER_MESSAGES[kind] || USER_MESSAGES.other, kind === 'rate_limit' ? 429 : 503);
+    e.kind = kind;
+    return e;
+  };
   return async body => {
-    const r = await fetchImpl('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify(body),
-    });
-    const data = await r.json();
-    if (!r.ok || data.error) throw new PipelineError('model_error', data.error?.message || `שגיאת מודל (${r.status})`, 502);
+    let r, data;
+    try {
+      r = await fetchImpl('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify(body),
+      });
+    } catch (e) { throw fail('network', 0, e.message); }
+    try { data = await r.json(); } catch { data = null; }
+    if (!r.ok || !data || data.error) {
+      const type = data?.error?.type || '', msg = data?.error?.message || '';
+      throw fail(classifyError(r.status, type, msg), r.status, `${type} ${msg}`.trim());
+    }
+    try { hooks.onUsage?.(data, body); } catch {}
     return data;
   };
 }

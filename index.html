@@ -1012,6 +1012,8 @@ body.home-mode #pg-az{padding-top:0}
 #pg-az .ck-how summary{cursor:pointer;color:#1F6F66;font-weight:500;min-height:44px;display:flex;align-items:center;list-style-position:inside}
 #pg-az .ck-how p{margin:2px 0 6px}
 #pg-az .ck-how a{color:#1F6F66;font-weight:500}
+#pg-az .ck-before{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:#FFF6E2;border:1px solid #F0D9A8;color:#5C3D08;font-size:14.5px;line-height:1.55}
+#pg-az .ck-before a{color:#1F6F66;font-weight:600;text-underline-offset:3px}
 #pg-az .ck-letno{margin:10px 0 0 !important;font-size:14px !important;color:#6B7280 !important}
 #pg-az .ck-letfix{border:0;background:none;padding:0;margin-inline-start:4px;font:inherit;font-weight:600;color:#1F6F66;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #pg-az .ck-letfix:hover{color:#174F49}
@@ -2212,6 +2214,7 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
                 <span id="ckCopyL">להעתיק</span>
               </button>
             </div>
+            <p class="ck-before" id="ckBefore" hidden>לפני השליחה: למלא טופס 101 חדש, שבו המשכורת הזו מסומנת כיחידה, ולצרף אותו. <a href="https://www.gov.il/he/service/itc101" target="_blank" rel="noopener">טופס 101 באתר gov.il</a></p>
             <div class="ck-paper-ln"></div>
             <div id="ckLetWait" class="ck-wait" style="margin-top:0;padding:48px 0" hidden>
               <div class="ck-dots" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -3227,7 +3230,7 @@ function doLogout(){
   const hist = document.getElementById('chatHistory');
   if(hist) hist.innerHTML = '';
   // בדיקה שהייתה פתוחה לא נשארת על המסך אחרי התנתקות
-  Object.assign(ck, { step:'upload', goals:[], marks:{}, req:[], draft:null, files:[], batches:[], extraction:null, prefill:null, resolving:null, conf:null, autoEmps:[], result:null, findings:[], letters:{} });
+  Object.assign(ck, { step:'upload', goals:[], marks:{}, req:[], draft:null, files:[], batches:[], extraction:null, prefill:null, resolving:null, conf:null, autoEmps:[], result:null, findings:[], letters:{}, checkId:null });
   ckRenderFiles();
   if(document.getElementById('pg-az').classList.contains('on')) go('home');
   closeUserMenu();
@@ -3571,6 +3574,11 @@ const CK_SID = (() => {
   }catch(e){ return null; }
 })();
 const ckSent = new Set();
+// מזהה אקראי לבדיקה הנוכחית: מחבר את קריאת המסמכים, הבדיקה והמכתבים לרישום העלות. בלי שום תוכן
+function ckCheckId(){
+  if(!ck.checkId) ck.checkId = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => (b % 36).toString(36)).join('');
+  return ck.checkId;
+}
 function ckEvent(name, props){
   const k = name + '|' + JSON.stringify(props);
   if(!CK_SID || ckSent.has(k)) return;
@@ -3740,7 +3748,7 @@ async function ckExtractCore(force){
   const fresh = ck.files.filter(f => !covered.has(f.id));
   if(ck.extraction && !fresh.length && kept.length === ck.batches.length) return false;
   const previous = kept.flatMap(b => b.documents);
-  const body = { previous_documents: previous };
+  const body = { previous_documents: previous, check_id: ckCheckId() };
   if(fresh.length) body.files = await ckFileBlocks(fresh);
   const d = await apiPost('/api/extract', body);
   if(d.error) throw new Error(d.error);
@@ -4287,6 +4295,7 @@ async function ckRunAnalysis(resolving){
     const d = await apiPost('/api/check', {
       extraction: ck.extraction,
       confirmations: ck.conf,
+      check_id: ckCheckId(),
       lang_instruction: LANGS[currentLang]?.bot_lang_instruction || '',
       ...(resolving ? { resolving: { rule: resolving.rule, field: resolving.field } } : {})
     });
@@ -4507,7 +4516,7 @@ async function ckGenLetters(){
   ck.letters = Object.assign({}, ck.letters, { loading:true, error:null });
   if(ck.step === 'letters') ckRenderLetters();
   try{
-    const d = await apiPost('/api/letters', { extraction: ck.extraction, confirmations: ck.conf, answers: ck.letAnswers });
+    const d = await apiPost('/api/letters', { extraction: ck.extraction, confirmations: ck.conf, answers: ck.letAnswers, check_id: ckCheckId() });
     if(d.error) throw new Error(d.error);
     ck.letters = { list: d.letters || [] };
   }catch(e){
@@ -4586,6 +4595,8 @@ function ckRenderLetters(){
   let body = ckFill(v.body, vals, L.fields);
   if(isTax && ck.variant === 'clean') body = ckCleanLetter(body);
   ckShowLetter({ subject, body });
+  // ענו "עוד לא" על טופס 101: תזכורת ליד "להעתיק" למלא טופס חדש ולצרף אותו
+  ckShow('ckBefore', (L.questions || []).some(q => q.type === 'form101' && q.value?.submitted === 'no'));
 }
 function ckRenderLetFields(L){
   const box = document.getElementById('ckFields');
@@ -4632,6 +4643,7 @@ function ckAnswer(key, value){
 }
 function ckShowLetter(doc){
   ckShow('ckLetWait', !doc);
+  if(!doc) ckShow('ckBefore', false);
   document.getElementById('ckSubj').textContent = doc ? doc.subject : '';
   document.getElementById('ckBody').textContent = doc ? doc.body : '';
   ckShow('ckSubj', !!(doc && doc.subject));

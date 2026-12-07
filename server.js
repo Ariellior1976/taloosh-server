@@ -15,6 +15,8 @@ import { anthropicCaller, extractDocuments, prefill, normalize, runCheck, Pipeli
 import { runRules } from './server/engine/rules.js';
 import { buildLetters } from './server/engine/letters.js';
 import { setupEvents, cleanProps, CLIENT_EVENTS, SESSION_RE } from './server/analytics.js';
+import { setupUsage, USER_MESSAGES } from './server/usage.js';
+import { makeRequireAdmin, statsSummary } from './server/stats.js';
 
 dotenv.config();
 
@@ -86,15 +88,25 @@ for (const col of ['degree_date', 'teaching_cert_date']) {
   try { db.exec(`ALTER TABLE profiles ADD COLUMN ${col} TEXT`); } catch { /* העמודה כבר קיימת */ }
 }
 const { track, needsInputSummary, documentsSummary } = setupEvents(db);
+// עלות ותקלות של הקריאות ל-Anthropic, ובדיקות שהתחילו והסתיימו (/admin/stats)
+const usageLog = setupUsage(db);
+// מזהה הבדיקה שהדפדפן שולח (אקראי, לא קשור לתוכן)
+const checkIdOf = req => (typeof req.body?.check_id === 'string' ? req.body.check_id : null);
+const callerFor = (req, stage, files = null) => anthropicCaller(ANTHROPIC_KEY, undefined,
+  usageLog.hooks({ stage, userId: req.user?.id || null, checkId: checkIdOf(req), files }));
+// הודעת שגיאה למשתמש: תמיד בעברית, אף פעם לא השגיאה הגולמית
+const userError = (e, fallback) => (e instanceof PipelineError ? e.message : fallback);
 
 app.use(cors({ origin: '*' }));
 app.use(express.json({ limit: '50mb' }));
 // רק index.html מוגש לדפדפן. בעבר express.static(__dirname) הגיש את כל התיקייה, כולל data/taloosh.db ו-server.js.
 
+const requireAdmin = makeRequireAdmin(db);
+
 function auth(req, res, next) {
   const token = req.headers.authorization?.replace('Bearer ', '');
   if (!token) return res.status(401).json({ error: 'לא מחובר' });
-  try { req.user = jwt.verify(token, JWT_SECRET); next(); }
+  try { req.user = jwt.verify(token, JWT_SECRET); usageLog.touch(req.user.id); next(); }
   catch { res.status(401).json({ error: 'פג תוקף החיבור' }); }
 }
 
@@ -204,13 +216,7 @@ app.post('/api/chat', auth, async (req, res) => {
   try {
     const langInst = req.body.lang_instruction || '';
     const sysPrompt = (system || getSystem()) + (langInst ? '\n\nחשוב: ' + langInst : '');
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type':'application/json', 'x-api-key':ANTHROPIC_KEY, 'anthropic-version':'2023-06-01' },
-      body: JSON.stringify({ model:'claude-haiku-4-5-20251001', max_tokens:2000, system:sysPrompt, messages:(messages||[]).slice(-16) })
-    });
-    const data = await r.json();
-    if (data.error) return res.status(400).json({ error: data.error.message });
+    const data = await callerFor(req, 'chat')({ model:'claude-haiku-4-5-20251001', max_tokens:2000, system:sysPrompt, messages:(messages||[]).slice(-16) });
 
     if (save && conversation_id && messages?.length) {
       const conv = db.prepare('SELECT id FROM conversations WHERE id=? AND user_id=?').get(conversation_id, req.user.id);
@@ -226,7 +232,7 @@ app.post('/api/chat', auth, async (req, res) => {
       }
     }
     res.json(data);
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(e instanceof PipelineError ? e.status : 500).json({ error: userError(e, USER_MESSAGES.other) }); }
 });
 
 // ── בדיקת תלוש ──
@@ -239,7 +245,8 @@ app.post('/api/extract', auth, async (req, res) => {
     const prev = Array.isArray(req.body?.previous_documents) ? req.body.previous_documents.slice(0, 300) : [];
     // בלי קבצים חדשים (למשל אחרי שהוסר קובץ): רק מחשבים מחדש את מה שממלאים מראש, בלי לקרוא למודל
     if (!hasFiles && !prev.length) return res.status(400).json({ error: 'לא הועלו קבצים' });
-    const fresh = hasFiles ? await extractDocuments(req.body.files, anthropicCaller(ANTHROPIC_KEY)) : { documents: [] };
+    if (hasFiles) usageLog.checkStarted(checkIdOf(req), req.user.id, req.body.files.length);
+    const fresh = hasFiles ? await extractDocuments(req.body.files, callerFor(req, 'extract', req.body.files.length)) : { documents: [] };
     const extraction = { documents: [...prev.filter(d => d && typeof d === 'object' && typeof d.kind === 'string'), ...fresh.documents] };
     res.json({ extraction, new_documents: fresh.documents, prefill: prefill(extraction) });
   } catch (e) {
@@ -255,9 +262,10 @@ app.post('/api/check', auth, async (req, res) => {
   if (!extraction || !Array.isArray(extraction.documents) || extraction.documents.length > 300)
     return res.status(400).json({ error: 'חסרים נתוני מסמכים לבדיקה' });
   try {
-    const result = await runCheck(extraction, confirmations || {}, ANTHROPIC_KEY ? anthropicCaller(ANTHROPIC_KEY) : null,
+    const result = await runCheck(extraction, confirmations || {}, ANTHROPIC_KEY ? callerFor(req, 'explain') : null,
       typeof lang_instruction === 'string' ? lang_instruction.slice(0, 300) : '');
     const { findings, ok, needs_input, coverage, meta, explanation } = result;
+    usageLog.checkCompleted(checkIdOf(req));
     db.prepare('INSERT INTO analysis_reports (id,user_id,report_json) VALUES (?,?,?)')
       .run(uuidv4(), req.user.id, JSON.stringify({ findings, ok, needs_input, coverage, meta, explanation }));
     // השלמה: הבדיקה רצה שוב אחרי שהמשתמש העלה מסמך או השלים נתון בעקבות "חסר X"
@@ -288,20 +296,14 @@ app.post('/api/events', (req, res) => {
 });
 
 // ── סיכום "חסר X" למנהל: איזה מסמך או נתון חסר הכי הרבה ──
-app.get('/api/admin/needs-input', auth, (req, res) => {
-  const admin = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-  const user = db.prepare('SELECT email FROM users WHERE id=?').get(req.user.id);
-  if (!admin || user?.email?.toLowerCase() !== admin) return res.status(403).json({ error: 'אין הרשאה' });
-  res.json(needsInputSummary());
-});
+app.get('/api/admin/needs-input', auth, requireAdmin, (req, res) => res.json(needsInputSummary()));
 
 // ── "אין לי את זה" ונטישה לפי שלב, למנהל ──
-app.get('/api/admin/documents', auth, (req, res) => {
-  const admin = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-  const user = db.prepare('SELECT email FROM users WHERE id=?').get(req.user.id);
-  if (!admin || user?.email?.toLowerCase() !== admin) return res.status(403).json({ error: 'אין הרשאה' });
-  res.json(documentsSummary());
-});
+app.get('/api/admin/documents', auth, requireAdmin, (req, res) => res.json(documentsSummary()));
+
+// ── /admin/stats: שימוש, משפך, עלות ותקלות ──
+app.get('/api/admin/stats', auth, requireAdmin, (req, res) => res.json(statsSummary(db)));
+app.get('/admin/stats', (req, res) => res.sendFile(path.join(__dirname, 'admin-stats.html')));
 
 // ── מכתבים מבדיקת התלוש: מתבניות בקוד, בלי מודל. פרטים אישיים לא נשלחים: הדפדפן ממלא אותם ──
 app.post('/api/letters', auth, (req, res) => {
@@ -310,6 +312,7 @@ app.post('/api/letters', auth, (req, res) => {
     return res.status(400).json({ error: 'חסרים נתוני מסמכים' });
   try {
     const c = normalize(extraction, confirmations || {});
+    usageLog.checkLetters(checkIdOf(req));
     res.json({ letters: buildLetters(c, runRules(c), answers && typeof answers === 'object' ? answers : {}) });
   } catch (e) {
     console.error('letters failed:', e.message);
@@ -322,7 +325,7 @@ app.post('/api/letter', auth, async (req, res) => {
   if (!ANTHROPIC_KEY) return res.status(500).json({ error: 'API Key לא מוגדר' });
   const { letterType, issues } = req.body;
   const user = db.prepare('SELECT name FROM users WHERE id=?').get(req.user.id);
-  const call = anthropicCaller(ANTHROPIC_KEY);
+  const call = callerFor(req, 'letter');
   const system = `כתוב מכתב עברי מקצועי וקצר בשם עובד הוראה, לגוף אחד בלבד.
 השתמש רק בעובדות ובמספרים שמופיעים בממצאים. אל תחשב ואל תוסיף סכומים, סעיפי חוק או פרטים שלא נמסרו.
 ממצא עם to_clarify: true הוא בקשת בירור, לא טענה שהניכוי שגוי. ממצא עם verified: false: כתוב שהסכום משוער.
@@ -336,7 +339,7 @@ app.post('/api/letter', auth, async (req, res) => {
       return res.json({ letter: (data.content||[]).filter(b => b.type==='text').map(b => b.text).join('') });
     }
     res.status(422).json({ error: 'המכתב יצא ארוך מדי. נסו שוב.' });
-  } catch(e) { res.status(e instanceof PipelineError ? e.status : 500).json({ error: e.message }); }
+  } catch(e) { res.status(e instanceof PipelineError ? e.status : 500).json({ error: userError(e, 'שגיאה בכתיבת המכתב') }); }
 });
 
 function getSystem(){
