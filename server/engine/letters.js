@@ -129,13 +129,13 @@ function coordinationLetter(c, findings) {
   const others = stoppedOthers(c, coord);
   const paragraphs = [
     [sentence(`בשנת ${year} עבדתי אצל ${countHe(1 + others.length)} מעסיקים, ותיאום המס שלי נמצא אצל ${coord}${emp?.deductions_file ? `, תיק ניכויים ${emp.deductions_file}` : ''}.`),
-      sentence(`לפי אישור התיאום ${cur.id ? `מספר ${cur.id} ` : ''}${cur.date ? `מיום ${heDate(cur.date)} ` : ''}מנוכה שם מס בשיעור `, pct(cur.rate), ' עד תקרה של ', money(cur.ceiling), ', ובשיעור ', pct(cur.above), ' מעליה.')],
+      sentence(`לפי אישור התיאום ${cur.id && !cur.id_low ? `מספר ${cur.id} ` : ''}${cur.date && !cur.date_low ? `מיום ${heDate(cur.date)} ` : ''}מנוכה שם מס בשיעור `, pct(cur.rate), ' עד תקרה של ', money(cur.ceiling), ', ובשיעור ', pct(cur.above), ' מעליה.')],
     others.map(o => sentence(`אצל ${o.name} ההכנסה לשנת ${year} סגורה, כי ${stoppedTxt(o)}.`)),
     [sentence(`ההכנסה הצפויה שלי מ${coord} בשנת ${year} היא כ-`, money(annual), ', יותר מהתקרה שבאישור, ולכן בחודשים האחרונים של השנה ינוכה מס בשיעור הגבוה.')],
     [sentence(`אבקש לעדכן את אישור התיאום אצל ${coord}, להשאיר את שיעור המס `, pct(cur.rate), ' ולהעלות את התקרה ל-', money(ceiling), '.')],
   ].filter(p => p.length);
   const attachments = [
-    `אישור תיאום המס${cur.id ? ` מספר ${cur.id}` : ''}${cur.date ? ` מיום ${heDate(cur.date)}` : ''}`,
+    `אישור תיאום המס${cur.id && !cur.id_low ? ` מספר ${cur.id}` : ''}${cur.date && !cur.date_low ? ` מיום ${heDate(cur.date)}` : ''}`,
     ...[coord, ...others.map(o => o.name)].map(n => latestSlip(c, n, year)).filter(Boolean).map(s => slipLabel(s.employer, s.month)),
   ];
   return compose({ id: 'tax-coordination', recipient: 'tax', employer: coord, tab: 'תיקון אישור תיאום',
@@ -154,7 +154,8 @@ function refundLetters(c, findings) {
     const rows = c.forms_106?.[y] || [];
     if (!rows.length) return null;
     const rowSentence = r => {
-      const months = r.months && !/^0?1\s*-\s*12$/.test(String(r.months)) ? ` בחודשים ${String(r.months).replace(/\s*-\s*/, ' עד ')}` : '';
+      // חודשים שלא נקראו בביטחון לא נכנסים למכתב (ולא חוסמים אותו)
+      const months = r.months && !(r.low_conf || []).includes('months') && !/^0?1\s*-\s*12$/.test(String(r.months)) ? ` בחודשים ${String(r.months).replace(/\s*-\s*/, ' עד ')}` : '';
       return sentence(`אצל ${r.employer}${months} הייתה לי הכנסה חייבת של `, money(r.income), ' ונוכה מס של ', money(r.income_tax ?? 0),
         num(r.severance_taxable) ? [', וכן מענק פרישה חייב של ', money(r.severance_taxable), ' שנוכה ממנו מס של ', money(r.severance_tax ?? 0)] : [], '.').flat();
     };

@@ -104,7 +104,8 @@ test('כפתור מכתב: רק כשכל מסמכי החובה הועלו וכל
   const low = runRules(normalize({ documents: docs }, conf));
   const r04 = low.findings.find(x => x.rule === 'R04');
   assert.equal(r04.letter.ok, false);
-  assert.match(r04.letter.reason, /לא בטוח שקראנו נכון את הסכומים המצטברים בתלוש של רשת אורט/);
+  assert.match(r04.letter.reason, /צריך לאשר בשלב האישור את ההכנסה החייבת מתחילת השנה בתלוש של רשת אורט לאוקטובר 2026/);
+  assert.equal(r04.letter.fix, 'רשת אורט|2026-10|ytd_taxable');
   // R06 בלי טופס 106 של אחת השנים: השנה הזו לא נכנסת לסכום, והמכתב מתבסס רק על השנים שנבדקו עד הסוף
   const no106 = CASE.documents.filter(d => !(d.kind === 'form_106' && d.employer === 'משרד החינוך' && d.year === 2023));
   const r06r = runRules(normalize({ documents: no106 }, { ...CASE._meta.confirmations }));
