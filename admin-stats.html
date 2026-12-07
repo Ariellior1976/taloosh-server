@@ -100,7 +100,7 @@ function render(d){
     ${kpi(n(u.active_30), 'פעילים ב-30 יום')}
     ${kpi(n(u.checks_started), 'בדיקות שהתחילו')}
     ${kpi(n(u.checks_completed), 'בדיקות שהסתיימו', u.checks_started ? pct(Math.round(u.checks_completed / u.checks_started * 100)) + ' מההתחלות' : '')}
-    ${kpi(n(u.checks_letters), 'הגיעו למכתבים', u.checks_started ? pct(Math.round(u.checks_letters / u.checks_started * 100)) + ' מההתחלות' : '')}
+    ${kpi(n(u.letters_opened), 'פתחו מכתב', u.letters_base ? pct(Math.round(u.letters_opened / u.letters_base * 100)) + ' מהביקורים שפתחו בדיקה (כמו במשפך)' : 'ביקורים, כמו במשפך')}
     ${kpi(pct(u.return_rate), 'חזרו תוך 30 יום', `${n(u.returned_30)} חזרו בסך הכול. האחוז: מתוך ${n(u.return_eligible)} שהתחילו לפני 30 יום לפחות`)}
   </div>
   <div class="two" style="margin-top:.9rem">
@@ -113,13 +113,20 @@ function render(d){
   <h2>עלות</h2>
   <div class="grid">
     ${kpi(usd(c.total_30), 'עלות ב-30 יום')}
-    ${kpi(usd(c.avg_per_check, 3), 'עלות ממוצעת לבדיקה', `${n(c.checks_with_cost)} בדיקות עם עלות`)}
+    ${kpi(usd(c.avg_per_check, 3), 'עלות ממוצעת לבדיקה', `${usd(c.checks_cost, 3)} על ${n(c.checks)} בדיקות`)}
+    ${kpi(usd(c.avg_per_round, 3), 'עלות ממוצעת לסבב', `${n(c.rounds)} סבבים. סבב חדש: הוספה או החלפה של קובץ באותה בדיקה`)}
     ${kpi(usd(c.per_day.length ? c.per_day[c.per_day.length - 1].cost : null), 'עלות ביום האחרון', c.per_day.length ? esc(c.per_day[c.per_day.length - 1].day) : '')}
   </div>
   <div class="two" style="margin-top:.9rem">
-    <div class="card"><h2 style="margin-top:0">עלות ליום</h2>${days}</div>
+    <div class="card"><h2 style="margin-top:0">עלות ליום</h2>${days}
+      <table style="margin-top:.9rem"><tr><th>מרכיב (30 יום)</th><th>קריאות</th><th>עלות</th></tr>
+        <tr><td>בדיקות</td><td>${n(c.checks_calls)}</td><td class="num">${usd(c.checks_cost, 3)}</td></tr>
+        <tr><td${c.unattributed.calls ? ' class="err"' : ''}>קריאה והסבר בלי מזהה בדיקה</td><td>${n(c.unattributed.calls)}</td><td class="num">${usd(c.unattributed.cost, 3)}</td></tr>
+        <tr><td>צ׳אט ומכתב במודל</td><td>${n(c.other.calls)}</td><td class="num">${usd(c.other.cost, 3)}</td></tr>
+        <tr><td><b>סך הכול</b></td><td></td><td class="num"><b>${usd(c.total_30, 3)}</b></td></tr></table>
+      ${c.unattributed.calls ? '<div class="note">קריאות בלי מזהה בדיקה מגיעות מלשונית שנפתחה לפני עדכון האתר. מעכשיו השרת נותן מזהה לכל קריאת מסמכים.</div>' : ''}</div>
     <div class="card"><h2 style="margin-top:0">עלות לבדיקה לפי מספר הקבצים</h2>
-      ${c.by_files.length ? `<table><tr><th>קבצים</th><th>בדיקות</th><th>עלות ממוצעת</th></tr>${c.by_files.map(b => `<tr><td class="num">${esc(b.files)}</td><td>${n(b.checks)}</td><td class="num">${usd(b.avg_cost, 3)}</td></tr>`).join('')}</table>` : '<div class="empty">אין עדיין בדיקות עם עלות</div>'}</div>
+      ${c.by_files.length ? `<table><tr><th>קבצים שנשלחו</th><th>בדיקות</th><th>עלות ממוצעת</th></tr>${c.by_files.map(b => `<tr><td class="num">${esc(b.files)}</td><td>${n(b.checks)}</td><td class="num">${usd(b.avg_cost, 3)}</td></tr>`).join('')}</table>` : '<div class="empty">אין עדיין בדיקות עם עלות</div>'}</div>
   </div>
   <div class="card" style="margin-top:.9rem"><h2 style="margin-top:0">לפי שלב ומודל (30 יום)</h2>
     ${c.by_stage.length ? `<table><tr><th>שלב</th><th>מודל</th><th>קריאות</th><th>עלות</th></tr>${c.by_stage.map(r => `<tr><td>${esc(STAGES[r.stage] || r.stage)}</td><td class="num">${esc(r.model)}</td><td>${n(r.calls)}</td><td class="num">${usd(r.cost, 3)}</td></tr>`).join('')}</table>` : '<div class="empty">אין עדיין קריאות</div>'}

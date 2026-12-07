@@ -41,6 +41,7 @@ test('קריאה מוצלחת נרשמת עם מודל, שלב, טוקנים מ-
   assert.ok(Math.abs(row.cost_usd - 0.048) < 1e-9);
   const s = statsSummary(db);
   assert.equal(s.cost.avg_per_check, 0.048);
+  assert.equal(s.cost.avg_per_round, 0.048);
   assert.deepEqual(s.cost.by_files, [{ files: '3', checks: 1, avg_cost: 0.048 }]);
 });
 
@@ -101,7 +102,7 @@ test('/api/admin/stats: 403 למי שאינו מנהל, 200 למנהל', async (
     assert.equal(admin.status, 200);
     const body = await admin.json();
     assert.equal(body.usage.registered, 2);
-    assert.deepEqual(body.funnel.map(s => s.label), ['פתחו בדיקה', 'מסמכים', 'אישור', 'ממצאים', 'מכתבים']);
+    assert.deepEqual(body.funnel.map(s => s.label), ['פתחו בדיקה', 'מסמכים', 'אישור', 'ממצאים', 'פתחו מכתב']);
   } finally { server.close(); }
   // בלי ADMIN_EMAIL מוגדר: אף אחד לא מנהל
   const res = { statusCode: 0, status(c) { this.statusCode = c; return this; }, json() { return this; } };
@@ -109,20 +110,81 @@ test('/api/admin/stats: 403 למי שאינו מנהל, 200 למנהל', async (
   assert.equal(res.statusCode, 403);
 });
 
-test('בדיקות ופעילות: התחילו, הסתיימו, הגיעו למכתבים, פעילים', () => {
+test('בדיקות ופעילות: התחילו, הסתיימו, פעילים', () => {
   const db = freshDb();
   const log = setupUsage(db, { webhook: '' });
   log.checkStarted(CHECK, 'u-user', 2);
   log.checkStarted(CHECK, 'u-user', 1);
   log.checkStarted('bad id!', 'u-user', 1);
   log.checkCompleted(CHECK);
-  log.checkLetters(CHECK);
   log.touch('u-user');
   log.touch('u-user');
   const s = statsSummary(db);
   assert.equal(s.usage.checks_started, 1);
   assert.equal(s.usage.checks_completed, 1);
-  assert.equal(s.usage.checks_letters, 1);
   assert.equal(s.usage.active_7, 1);
-  assert.equal(db.prepare('SELECT files FROM checks').get().files, 3);
+  assert.deepEqual(db.prepare('SELECT files, rounds FROM checks').get(), { files: 3, rounds: 2 });
+});
+
+// קריאה מדומה שעולה בדיוק cost דולר בסונט (input בלבד: $3 למיליון)
+async function callAs(log, hooks, cost) {
+  await anthropicCaller('k', reply(200, { model: 'claude-sonnet-4-6', content: [], usage: { input_tokens: Math.round(cost / 3 * 1e6), output_tokens: 0 } }), hooks)({});
+}
+
+test('כל קריאת מסמכים משויכת לבדיקה, החלפת קובץ היא סבב חדש, והעלות הממוצעת = עלות הבדיקות / מספרן', async () => {
+  const db = freshDb();
+  const log = setupUsage(db, { webhook: '' });
+  // בדיקה א: שני קבצים, הסבר, ואז החלפת קובץ באותה בדיקה (סבב 2) והסבר נוסף
+  const a = log.startRound(CHECK, 'u-user', 2);
+  assert.deepEqual(a, { checkId: CHECK, round: 1 });
+  await callAs(log, log.hooks({ stage: 'extract', checkId: CHECK, round: a.round }), 0.03);
+  await callAs(log, log.hooks({ stage: 'explain', checkId: CHECK, round: log.currentRound(CHECK) }), 0.01);
+  const a2 = log.startRound(CHECK, 'u-user', 1);
+  assert.equal(a2.round, 2);
+  await callAs(log, log.hooks({ stage: 'extract', checkId: CHECK, round: a2.round }), 0.02);
+  await callAs(log, log.hooks({ stage: 'explain', checkId: CHECK, round: log.currentRound(CHECK) }), 0.01);
+  // בדיקה ב: הדפדפן לא שלח מזהה (לשונית ישנה). השרת יוצר אחד
+  const b = log.startRound(undefined, 'u-user', 1);
+  assert.match(b.checkId, /^[a-z0-9]{20}$/);
+  assert.notEqual(b.checkId, CHECK);
+  await callAs(log, log.hooks({ stage: 'extract', checkId: b.checkId, round: b.round }), 0.02);
+  // הסבר בלי מזהה (לשונית ישנה), וצ'אט
+  await callAs(log, log.hooks({ stage: 'explain' }), 0.01);
+  await callAs(log, log.hooks({ stage: 'chat' }), 0.005);
+
+  const c = statsSummary(db).cost;
+  assert.equal(c.checks, 2);
+  assert.equal(c.checks_cost, 0.09);
+  assert.equal(c.avg_per_check, 0.045);
+  assert.equal(c.rounds, 3);
+  assert.equal(c.avg_per_round, 0.03);
+  assert.deepEqual(c.unattributed, { calls: 1, cost: 0.01 });
+  assert.deepEqual(c.other, { calls: 1, cost: 0.005 });
+  // הכול מסתכם לסך העלות
+  assert.equal(Math.round((c.checks_cost + c.unattributed.cost + c.other.cost) * 1e4) / 1e4, c.total_30);
+  assert.deepEqual(db.prepare("SELECT round FROM api_usage WHERE check_id = ? ORDER BY id").all(CHECK).map(r => r.round), [1, 1, 2, 2]);
+});
+
+test('"פתחו מכתב": אותו מספר בכרטיס השימוש ובמשפך, מאירוע letter_opened', () => {
+  const db = freshDb();
+  setupUsage(db, { webhook: '' });
+  const { track } = setupEvents(db);
+  for (const sid of ['aaaaaaaaaaaa1', 'aaaaaaaaaaaa2']) track('funnel_step', null, { step: 'upload_opened' }, sid);
+  track('funnel_step', null, { step: 'letter_opened' }, 'aaaaaaaaaaaa1');
+  track('funnel_step', null, { step: 'letter_opened' }, 'aaaaaaaaaaaa1');
+  const s = statsSummary(db);
+  assert.equal(s.usage.letters_opened, 1);
+  assert.equal(s.funnel.find(f => f.step === 'letter_opened').sessions, 1);
+  assert.equal(s.usage.letters_base, 2);
+});
+
+test('בדיקות מלפני הוספת הסבבים נספרות כסבב אחד', () => {
+  const db = freshDb();
+  db.exec(`CREATE TABLE checks (id TEXT PRIMARY KEY, user_id TEXT, started_at TEXT NOT NULL DEFAULT (datetime('now')), files INTEGER NOT NULL DEFAULT 0, completed_at TEXT, letters_at TEXT);
+    INSERT INTO checks (id, files) VALUES ('${CHECK}', 2);`);
+  const log = setupUsage(db, { webhook: '' });
+  assert.equal(db.prepare('SELECT rounds FROM checks').get().rounds, 1);
+  log.recordUsage({ checkId: CHECK, stage: 'extract', model: 'claude-sonnet-4-6', usage: { input_tokens: 10000 } });
+  assert.equal(statsSummary(db).cost.rounds, 1);
+  assert.equal(log.startRound(CHECK, 'u', 1).round, 2);
 });

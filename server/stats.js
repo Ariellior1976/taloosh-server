@@ -18,11 +18,17 @@ const STAGES = [
   { key: 'files_added', label: 'מסמכים' },
   { key: 'extracted', label: 'אישור' },
   { key: 'findings_shown', label: 'ממצאים' },
-  { key: 'letter_opened', label: 'מכתבים' },
+  { key: 'letter_opened', label: 'פתחו מכתב' },
 ];
 // כמה קבצים בבדיקה
 const FILE_BUCKETS = [[1, 1, '1'], [2, 2, '2'], [3, 3, '3'], [4, 5, '4–5'], [6, 10, '6–10'], [11, Infinity, '11+']];
 const round = (x, d = 4) => (x == null ? null : Math.round(x * 10 ** d) / 10 ** d);
+
+/** כמה ביקורים הגיעו לכל שלב (אירועי funnel_step). */
+function funnelCounts(db) {
+  return Object.fromEntries(db.prepare(`SELECT json_extract(props,'$.step') AS step, COUNT(DISTINCT session_id) AS n
+    FROM events WHERE name = 'funnel_step' AND session_id IS NOT NULL GROUP BY step`).all().map(r => [r.step, r.n]));
+}
 
 export function statsSummary(db) {
   const one = (sql, ...a) => db.prepare(sql).get(...a);
@@ -42,15 +48,16 @@ export function statsSummary(db) {
     active_30: one("SELECT COUNT(DISTINCT user_id) AS n FROM activity WHERE day > date('now','-30 day')").n,
     checks_started: one('SELECT COUNT(*) AS n FROM checks').n,
     checks_completed: one('SELECT COUNT(*) AS n FROM checks WHERE completed_at IS NOT NULL').n,
-    checks_letters: one('SELECT COUNT(*) AS n FROM checks WHERE letters_at IS NOT NULL').n,
     returned_30: returned,
     return_eligible: eligible,
     return_rate: eligible ? Math.round(returnedEligible / eligible * 100) : null,
   };
 
   // ── משפך לפי ביקור (events) ──
-  const counts = Object.fromEntries(all(`SELECT json_extract(props,'$.step') AS step, COUNT(DISTINCT session_id) AS n
-    FROM events WHERE name = 'funnel_step' AND session_id IS NOT NULL GROUP BY step`).map(r => [r.step, r.n]));
+  const counts = funnelCounts(db);
+  // "פתחו מכתב": מדד אחד, מאירוע letter_opened. אותו מספר בכרטיס השימוש ובמשפך
+  usage.letters_opened = counts.letter_opened || 0;
+  usage.letters_base = counts.upload_opened || 0;
   const base = counts[STAGES[0].key] || 0;
   const funnel = STAGES.filter(s => FUNNEL.includes(s.key)).map(s => ({
     step: s.key, label: s.label, sessions: counts[s.key] || 0, of_start: base ? Math.round((counts[s.key] || 0) / base * 100) : null,
@@ -58,25 +65,40 @@ export function statsSummary(db) {
   const unavailable = all(`SELECT json_extract(props,'$.doc') AS doc, COUNT(*) AS n
     FROM events WHERE name = 'doc_unavailable' GROUP BY doc ORDER BY n DESC`);
 
-  // ── עלות ──
+  // ── עלות (30 יום) ──
+  // סך העלות = עלות הבדיקות (קריאות עם check_id) + קריאות קריאה/הסבר בלי בדיקה + צ'אט ומכתב במודל
+  const WIN = "ts > datetime('now','-30 day')";
   const perDay = all(`SELECT date(ts) AS day, COUNT(*) AS calls, SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens,
-      SUM(cost_usd) AS cost FROM api_usage WHERE ts > datetime('now','-30 day') GROUP BY day ORDER BY day`)
+      SUM(cost_usd) AS cost FROM api_usage WHERE ${WIN} GROUP BY day ORDER BY day`)
     .map(r => ({ ...r, cost: round(r.cost) }));
   const byStage = all(`SELECT stage, model, COUNT(*) AS calls, SUM(cost_usd) AS cost FROM api_usage
-      WHERE ts > datetime('now','-30 day') GROUP BY stage, model ORDER BY cost DESC`).map(r => ({ ...r, cost: round(r.cost) }));
-  const perCheck = all(`SELECT u.check_id, SUM(u.cost_usd) AS cost, COALESCE(c.files, MAX(u.files)) AS files
-      FROM api_usage u LEFT JOIN checks c ON c.id = u.check_id WHERE u.check_id IS NOT NULL GROUP BY u.check_id`);
-  const avg = list => (list.length ? list.reduce((s, r) => s + (r.cost || 0), 0) / list.length : null);
+      WHERE ${WIN} GROUP BY stage, model ORDER BY cost DESC`).map(r => ({ ...r, cost: round(r.cost) }));
+  // עלות כל בדיקה: כל הקריאות שלה (כל הסבבים: קריאת מסמכים, הסבר, מכתב)
+  const perCheck = all(`SELECT u.check_id, SUM(COALESCE(u.cost_usd,0)) AS cost, COUNT(*) AS calls,
+        COALESCE(c.files, MAX(u.files)) AS files, MAX(COALESCE(NULLIF(c.rounds, 0), MAX(u.round), 1), 1) AS rounds
+      FROM api_usage u LEFT JOIN checks c ON c.id = u.check_id WHERE u.check_id IS NOT NULL AND u.${WIN} GROUP BY u.check_id`);
+  const sum = (list, k) => list.reduce((s, r) => s + (Number(r[k]) || 0), 0);
+  const checksCost = sum(perCheck, 'cost'), rounds = sum(perCheck, 'rounds');
   const byFiles = FILE_BUCKETS.map(([lo, hi, label]) => {
     const rows = perCheck.filter(r => r.files >= lo && r.files <= hi);
-    return { files: label, checks: rows.length, avg_cost: round(avg(rows)) };
+    return { files: label, checks: rows.length, avg_cost: rows.length ? round(sum(rows, 'cost') / rows.length) : null };
   }).filter(b => b.checks);
+  const unattributed = one(`SELECT COUNT(*) AS calls, SUM(COALESCE(cost_usd,0)) AS cost FROM api_usage
+      WHERE check_id IS NULL AND stage IN ('extract','explain') AND ${WIN}`);
+  const other = one(`SELECT COUNT(*) AS calls, SUM(COALESCE(cost_usd,0)) AS cost FROM api_usage
+      WHERE check_id IS NULL AND stage NOT IN ('extract','explain') AND ${WIN}`);
   const unpriced = all(`SELECT DISTINCT model FROM api_usage WHERE cost_usd IS NULL AND model <> ''`).map(r => r.model);
   const cost = {
     per_day: perDay,
     total_30: round(perDay.reduce((s, r) => s + (r.cost || 0), 0)),
-    avg_per_check: round(avg(perCheck)),
-    checks_with_cost: perCheck.length,
+    checks: perCheck.length,
+    checks_cost: round(checksCost),
+    checks_calls: sum(perCheck, 'calls'),
+    avg_per_check: perCheck.length ? round(checksCost / perCheck.length) : null,
+    rounds,
+    avg_per_round: rounds ? round(checksCost / rounds) : null,
+    unattributed: { calls: unattributed.calls, cost: round(unattributed.cost || 0) },
+    other: { calls: other.calls, cost: round(other.cost || 0) },
     by_files: byFiles,
     by_stage: byStage,
     unpriced_models: unpriced,

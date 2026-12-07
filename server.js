@@ -92,8 +92,8 @@ const { track, needsInputSummary, documentsSummary } = setupEvents(db);
 const usageLog = setupUsage(db);
 // מזהה הבדיקה שהדפדפן שולח (אקראי, לא קשור לתוכן)
 const checkIdOf = req => (typeof req.body?.check_id === 'string' ? req.body.check_id : null);
-const callerFor = (req, stage, files = null) => anthropicCaller(ANTHROPIC_KEY, undefined,
-  usageLog.hooks({ stage, userId: req.user?.id || null, checkId: checkIdOf(req), files }));
+const callerFor = (req, stage, { checkId = checkIdOf(req), files = null, round = usageLog.currentRound(checkId) } = {}) =>
+  anthropicCaller(ANTHROPIC_KEY, undefined, usageLog.hooks({ stage, userId: req.user?.id || null, checkId, files, round }));
 // הודעת שגיאה למשתמש: תמיד בעברית, אף פעם לא השגיאה הגולמית
 const userError = (e, fallback) => (e instanceof PipelineError ? e.message : fallback);
 
@@ -245,10 +245,12 @@ app.post('/api/extract', auth, async (req, res) => {
     const prev = Array.isArray(req.body?.previous_documents) ? req.body.previous_documents.slice(0, 300) : [];
     // בלי קבצים חדשים (למשל אחרי שהוסר קובץ): רק מחשבים מחדש את מה שממלאים מראש, בלי לקרוא למודל
     if (!hasFiles && !prev.length) return res.status(400).json({ error: 'לא הועלו קבצים' });
-    if (hasFiles) usageLog.checkStarted(checkIdOf(req), req.user.id, req.body.files.length);
-    const fresh = hasFiles ? await extractDocuments(req.body.files, callerFor(req, 'extract', req.body.files.length)) : { documents: [] };
+    // כל קריאה עם קבצים משויכת לבדיקה: אם הדפדפן לא שלח מזהה, השרת יוצר אחד ומחזיר אותו
+    const files = hasFiles ? req.body.files.length : null;
+    const { checkId, round } = hasFiles ? usageLog.startRound(checkIdOf(req), req.user.id, files) : { checkId: checkIdOf(req), round: null };
+    const fresh = hasFiles ? await extractDocuments(req.body.files, callerFor(req, 'extract', { checkId, files, round })) : { documents: [] };
     const extraction = { documents: [...prev.filter(d => d && typeof d === 'object' && typeof d.kind === 'string'), ...fresh.documents] };
-    res.json({ extraction, new_documents: fresh.documents, prefill: prefill(extraction) });
+    res.json({ extraction, new_documents: fresh.documents, prefill: prefill(extraction), check_id: checkId });
   } catch (e) {
     console.error('extract failed:', e.code || '', e.message);
     res.status(e instanceof PipelineError ? e.status : 500)
@@ -312,7 +314,6 @@ app.post('/api/letters', auth, (req, res) => {
     return res.status(400).json({ error: 'חסרים נתוני מסמכים' });
   try {
     const c = normalize(extraction, confirmations || {});
-    usageLog.checkLetters(checkIdOf(req));
     res.json({ letters: buildLetters(c, runRules(c), answers && typeof answers === 'object' ? answers : {}) });
   } catch (e) {
     console.error('letters failed:', e.message);
