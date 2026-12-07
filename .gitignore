@@ -1,3 +1,6 @@
 node_modules/
 .env
 /data/
+
+# פלט חילוץ אמיתי מריצות חיות (נתוני שכר אמיתיים): רק מקומית
+test/fixtures/live-run-*-extraction.json

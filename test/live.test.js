@@ -99,18 +99,35 @@ test('הסבר: קו מפריד ארוך מוסר מהפלט; טווח בין מ
   assert.ok(!/[—–]/.test(ex.text));
 });
 
-test('חילוץ: כל רשומה מציינת מאיזה קובץ היא; מספר לא תקין נמחק', async () => {
+test('חילוץ: כל קובץ בקריאה נפרדת, וכל רשומה שייכת לקובץ של הקריאה שלה (לא למה שהמודל כתב)', async () => {
   const files = [{ name: '07 טופס 106 2025.pdf', media_type: 'application/pdf', data: 'JVBERi0x', kind_hint: 'form_106' },
-    { name: 'talush.pdf', media_type: 'application/pdf', data: 'JVBERi0x' }];
-  let sent;
+    { name: 'talush.pdf', media_type: 'application/pdf', data: 'JVBERi0y' }];
+  const sent = [];
   const model = async body => {
-    sent = body;
-    return { stop_reason: 'tool_use', content: [{ type: 'tool_use', name: 'record_documents',
-      input: { documents: [{ kind: 'form_106', year: 2025, source_file: 1 }, { kind: 'payslip', month: '2026-10', source_file: 9 }] } }] };
+    sent.push(body);
+    const doc = body.messages[0].content.find(b => b.type === 'document');
+    const docs = doc.source.data === 'JVBERi0x'
+      ? [{ kind: 'form_106', year: 2025, source_file: 2 }, { kind: 'form_106', year: 2024 }]
+      : [{ kind: 'payslip', month: '2026-10', source_file: 9 }];
+    return { stop_reason: 'tool_use', content: [{ type: 'tool_use', name: 'record_documents', input: { documents: docs } }] };
   };
   const ex = await extractDocuments(files, model);
-  assert.deepEqual(ex.documents.map(d => d.source_file), [1, null]);
-  const texts = sent.messages[0].content.filter(b => b.type === 'text').map(b => b.text);
-  assert.match(texts[0], /^קובץ 1: 07 טופס 106 2025\.pdf\. המשתמש ציין שזה טופס 106$/);
-  assert.match(texts[1], /^קובץ 2: talush\.pdf$/);
+  assert.equal(sent.length, 2);
+  for (const b of sent) assert.equal(b.messages[0].content.filter(x => x.type === 'document').length, 1, 'קובץ אחד בכל קריאה');
+  assert.deepEqual(ex.documents.map(d => [d.kind, d.source_file]), [['form_106', 1], ['form_106', 1], ['payslip', 2]]);
+  const label = n => sent.map(b => b.messages[0].content[0].text).find(t => t.startsWith(`קובץ ${n}:`));
+  assert.match(label(1), /^קובץ 1: 07 טופס 106 2025.pdf. המשתמש ציין שזה טופס 106$/);
+  assert.match(label(2), /^קובץ 2: talush.pdf$/);
+  assert.equal(sent[0].system[0].cache_control.type, 'ephemeral');
+});
+
+test('חילוץ: קובץ שנכשל מוחזר כ"לא זוהה", והשאר נקראים; אם כולם נכשלו, שגיאה', async () => {
+  const files = [{ name: 'a.pdf', media_type: 'application/pdf', data: 'JVBERi0x' }, { name: 'b.pdf', media_type: 'application/pdf', data: 'JVBERi0y' }];
+  const half = async body => body.messages[0].content[1].source.data === 'JVBERi0x'
+    ? { stop_reason: 'refusal', content: [] }
+    : { stop_reason: 'tool_use', content: [{ type: 'tool_use', name: 'record_documents', input: { documents: [{ kind: 'payslip', month: '2026-10' }] } }] };
+  const ex = await extractDocuments(files, half);
+  assert.deepEqual(ex.documents.map(d => [d.kind, d.source_file]), [['other', 1], ['payslip', 2]]);
+  assert.equal(ex.documents[0].extract_error, 'refusal');
+  await assert.rejects(extractDocuments(files, async () => ({ stop_reason: 'refusal', content: [] })), e => e.code === 'refusal');
 });

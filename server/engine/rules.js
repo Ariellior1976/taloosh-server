@@ -8,7 +8,7 @@ import { niHealth, niYears } from './nationalInsurance.js';
 import { coordinationTax } from './coordination.js';
 import { liabilityRange, pensionCreditVerified } from './liability.js';
 import { unavailablePlan, letterCheck, expected106, leaveSlip } from './documents.js';
-import { ytdPension, monthlyPension } from '../pipeline/normalize.js';
+import { ytdPension, monthlyPension, estimatePension, PENSION_RATE_ESTIMATE } from '../pipeline/normalize.js';
 
 const NOTE_PENSION = 'תקרת זיכוי הפנסיה עדיין לא אומתה, ולכן הסכום מוצג כטווח.';
 const NOTE_SALARY = 'טבלאות השכר לפי ותק עדיין לא אומתו, ולכן לא חושב סכום.';
@@ -210,14 +210,27 @@ function yearPosition(c) {
   const stillPaying = !coordEmp?.to || coordEmp.to >= `${y}-12`;
   const forecast = num(c.forecast_monthly_taxable) ?? num(coordSlip.monthly_taxable) ?? num(coordSlip.taxable) ?? 0;
   const coordAnnual = num(coordSlip.ytd.taxable) + (stillPaying ? forecast * remaining : 0);
-  // הפקדות לפנסיה: מהמצטבר בתלוש, או סכום התלושים. מה שלא ידוע נרשם ב-pensionMissing, ולא נספר כאפס בשקט
-  const pensionMissing = [];
+  // הפקדות לפנסיה: מהמצטבר בתלוש (או מה שהמשתמש אישר), או סכום התלושים. כשהן לא רשומות, הערכה לפי היחס בתלוש
+  // (נרשמת ב-pensionEstimated ומסומנת "הערכה"). מה שאי אפשר אפילו להעריך נרשם ב-pensionMissing, ולא נספר כאפס בשקט
+  const pensionMissing = [], pensionEstimated = [];
   const yearSlips = name => slipsOf(c, name).filter(s => yearOf(s.month) === y);
-  const coordYtdPension = ytdPension(coordSlip, yearSlips(coordName), coordEmp?.from).value;
+  const pensionOf = (name, slip, from) => {
+    const v = ytdPension(slip, yearSlips(name), from).value;
+    if (v !== null) return { value: v, rate: null };
+    const est = estimatePension(slip, yearSlips(name));
+    if (!est) { pensionMissing.push(name); return { value: null, rate: null }; }
+    pensionEstimated.push({ name, value: est.value });
+    return { value: est.value, rate: est.rate };
+  };
+  const coordYtd = pensionOf(coordName, coordSlip, coordEmp?.from);
   const coordMonthlyPension = latestWith(yearSlips(coordName), s => monthlyPension(s) !== null);
-  const futurePension = stillPaying && remaining ? (coordMonthlyPension ? monthlyPension(coordMonthlyPension) * remaining : null) : 0;
-  if (coordYtdPension === null || futurePension === null) pensionMissing.push(coordName);
-  const coordPension = (coordYtdPension ?? 0) + (futurePension ?? 0);
+  let futurePension = 0;
+  if (stillPaying && remaining) {
+    if (coordMonthlyPension) futurePension = monthlyPension(coordMonthlyPension) * remaining;
+    else if (coordYtd.rate !== null) futurePension = forecast * coordYtd.rate * remaining;
+    else { futurePension = null; if (!pensionMissing.includes(coordName)) pensionMissing.push(coordName); }
+  }
+  const coordPension = (coordYtd.value ?? 0) + (futurePension ?? 0);
 
   // תיאום מס (באישור או בתלוש) אומר שיש עוד מעסיק. בלי המסמכים שלו אי אפשר לחשב חבות שנתית.
   const known = c.employers.filter(e => e.name !== coordName);
@@ -244,7 +257,11 @@ function yearPosition(c) {
       // מעסיק בלי תלוש עם מצטבר (למשל בחל"ת): הכנסה משוערת שהמשתמש הזין. המס שנוכה שם לא ידוע.
       if (est !== null) {
         const n = monthsActive(e, null);
-        if (n) { others.push({ name: e.name, taxable: est * n, tax: null, pension: 0, months: n, to: e.to, estimated: true }); pensionMissing.push(e.name); }
+        if (n) {
+          const pen = Math.round(est * n * PENSION_RATE_ESTIMATE);
+          others.push({ name: e.name, taxable: est * n, tax: null, pension: pen, months: n, to: e.to, estimated: true });
+          pensionEstimated.push({ name: e.name, value: pen });
+        }
         continue;
       }
       if (activeIn(e, `${y}-01`) || activeIn(e, c.latest_month))
@@ -258,8 +275,7 @@ function yearPosition(c) {
       taxable += est * monthsActive(e, s.month);
       tax = null; estimated = true; // המס בחודשים הבאים לא ידוע
     }
-    const pen = ytdPension(s, yearSlips(e.name), e.from).value;
-    if (pen === null) pensionMissing.push(e.name);
+    const pen = pensionOf(e.name, s, e.from).value;
     others.push({ name: e.name, taxable, tax, pension: pen ?? 0, months: monthOf(s.month), to: e.to, estimated });
   }
   const income = coordAnnual + others.reduce((a, o) => a + o.taxable, 0);
@@ -270,7 +286,7 @@ function yearPosition(c) {
   const [lo, hi] = liabilityRange(income, y, cp.points, pension);
   const needLo = taxKnown ? Math.max(0, lo - otherTax) : null, needHi = taxKnown ? Math.max(0, hi - otherTax) : null;
   return {
-    y, coordName, coordAnnual, coordSlip, forecast, remaining, others, income, pension, pensionMissing, otherTax, taxKnown,
+    y, coordName, coordAnnual, coordSlip, forecast, remaining, others, income, pension, pensionMissing, pensionEstimated, otherTax, taxKnown,
     points: cp.points, pointsUnverified: cp.unverified, lo, hi, needLo, needHi,
     rateLo: taxKnown && coordAnnual > 0 ? needLo / coordAnnual : null,
     rateHi: taxKnown && coordAnnual > 0 ? needHi / coordAnnual : null,
@@ -304,7 +320,9 @@ function r05(c, out, pos) {
     ` שיעור התיאום המתאים אצל ${pos.coordName} הוא ${pctRange(pos.rateLo * 100, pos.rateHi * 100)}.`;
   const pensionTxt = noPension
     ? ` הסכום לא כולל זיכוי פנסיה על ההפקדות אצל ${pos.pensionMissing.join(' ואצל ')}, שלא נקראו מהתלוש, ולכן החבות בפועל נמוכה ממנו. אפשר להשלים את ההפקדות לפנסיה מתחילת השנה בשלב האישור.`
-    : '';
+    : pos.pensionEstimated.length
+      ? ` ההפקדות לפנסיה מתחילת השנה אצל ${pos.pensionEstimated.map(p => `${p.name} (כ-${fmt(p.value)} ₪)`).join(' ואצל ')} לא רשומות בתלוש, ולכן זיכוי הפנסיה לפי הערכה. אפשר לתקן בשלב האישור, בשדה "הפקדות לפנסיה מתחילת השנה".`
+      : '';
   const estimated = pos.others.filter(o => o.estimated);
   const othersTxt = pos.taxKnown ? pos.others.map(o => `${o.name} ניכה ${fmt(o.tax)} ₪`).join(', ') : '';
   const estTxt = estimated.length
@@ -314,7 +332,7 @@ function r05(c, out, pos) {
     `הכנסה שנתית צפויה כ-${fmt(pos.income)} ₪ (כולל ${fmt(pos.coordAnnual)} מ${pos.coordName}). ` +
     (noPension ? `עם ${pos.points} נקודות זיכוי, החבות השנתית היא לכל היותר ${fmt(pos.hi)} ₪.` + pensionTxt
       : `עם ${pos.points} נקודות זיכוי וזיכוי פנסיה, החבות השנתית היא ${fmtRange(pos.lo, pos.hi)}.` +
-        (othersTxt ? ` ${othersTxt}, ולכן נדרשים מ${pos.coordName} ${fmtRange(pos.needLo, pos.needHi)}.` : '')) + estTxt + rateTxt,
+        (othersTxt ? ` ${othersTxt}, ולכן נדרשים מ${pos.coordName} ${fmtRange(pos.needLo, pos.needHi)}.` : '') + pensionTxt) + estTxt + rateTxt,
     { recipient: 'tax', employer: pos.coordName,
       amount: noPension ? { low: r2(pos.hi), high: r2(pos.hi), period: 'year', label: 'חבות שנתית, לכל היותר' }
         : { low: r2(pos.lo), high: r2(pos.hi), period: 'year', label: 'חבות שנתית' },
@@ -322,10 +340,12 @@ function r05(c, out, pos) {
         points: pos.points, pension_employee: r2(pos.pension), liability_low: r2(pos.lo), liability_high: r2(pos.hi),
         need_low: pos.needLo === null ? null : r2(pos.needLo), need_high: pos.needHi === null ? null : r2(pos.needHi),
         estimated_employers: estimated.map(o => o.name), pension_missing: pos.pensionMissing,
+        pension_estimated: pos.pensionEstimated.map(p => p.name),
         rate_low: pos.rateLo === null ? null : r2(pos.rateLo * 100), rate_high: pos.rateHi === null ? null : r2(pos.rateHi * 100) } });
   if (!pensionCreditVerified()) unverify(f, NOTE_PENSION);
   if (estimated.length) unverify(f, 'חלק מההכנסה לפי הערכה שהזנת, ולא לפי תלוש.');
   if (noPension) unverify(f, `החישוב לא כולל זיכוי פנסיה של ${pos.pensionMissing.join(', ')}.`);
+  if (pos.pensionEstimated.length) unverify(f, `זיכוי הפנסיה של ${pos.pensionEstimated.map(p => p.name).join(', ')} לפי הערכה, ולא לפי תלוש.`);
   for (const u of pos.pointsUnverified) unverify(f, `ילד שנולד ב-${u.birth_year} (גיל ${u.age}): אין עדיין נתון מאומת לגיל הזה, ולא נספר.`);
   out.findings.push(f);
 }
@@ -392,6 +412,7 @@ function r04(c, out, pos) {
   const last = problems[problems.length - 1];
   const missing = usable ? pos.pensionMissing : [];
   data.pension_missing = missing;
+  data.pension_estimated = usable ? pos.pensionEstimated.map(p => p.name) : [];
   const f = finding('R04', 'high', 'אישור תיאום המס לא משקף את ההכנסות בפועל', lines.join('\n'),
     { recipient: 'tax', employer: pos?.coordName || letters[0].employer || null, data });
   if (last.over_high !== undefined && last.over_high > 0) {
@@ -399,6 +420,7 @@ function r04(c, out, pos) {
       if (last.over_low > 0) f.amount = { low: last.over_low, high: last.over_low, period: 'year', label: 'ניכוי ביתר לפי האישור האחרון, לפחות' };
       unverify(f, `החישוב לא כולל זיכוי פנסיה של ${missing.join(', ')}.`);
     } else f.amount = { low: Math.max(0, last.over_low), high: last.over_high, period: 'year', label: 'ניכוי ביתר לפי האישור האחרון' };
+    if (data.pension_estimated.length) unverify(f, `זיכוי הפנסיה של ${data.pension_estimated.join(', ')} לפי הערכה, ולא לפי תלוש. אפשר לתקן בשלב האישור, בשדה "הפקדות לפנסיה מתחילת השנה".`);
     if (!pensionCreditVerified()) unverify(f, NOTE_PENSION);
   }
   out.findings.push(f);
@@ -416,17 +438,20 @@ function r06(c, out) {
   const doubt = {};
   for (const [y, rows] of Object.entries(c.forms_106)) {
     for (const r of rows) for (const [field, why] of Object.entries(r.suspect || {})) {
-      const what = field === 'income_tax' ? 'מס ההכנסה' : 'ההפקדה לפנסיה';
+      const what = { income: 'ההכנסה', income_tax: 'מס ההכנסה', pension_employee: 'ההפקדה לפנסיה' }[field];
+      const cross = why === 'cross_file' && (r.cross || []).find(x => x.field === field);
       (doubt[y] ||= []).push(why === 'equals_pension'
         ? `בטופס 106 של ${r.employer} ל-${y} מס ההכנסה וההפקדה לפנסיה נקראו כאותו סכום (${fmt(num(r.income_tax))} ₪)`
-        : `בטופס 106 של ${r.employer} ל-${y} ${why === 'implausible' ? 'נקרא ערך לא סביר ב' : 'לא נקרא בביטחון '}${what}`);
+        : why === 'cross_file'
+          ? `בטופס 106 של ${r.employer} ל-${y} ${what} (${fmt(num(r[field]))} ₪) זהה ל${{ income: 'הכנסה', income_tax: 'מס', pension_employee: 'פנסיה' }[cross?.other_field] || 'ערך'} בטופס של ${cross?.employer} ל-${cross?.year}, כנראה ערבוב בין קבצים`
+          : `בטופס 106 של ${r.employer} ל-${y} ${why === 'implausible' ? 'נקרא ערך לא סביר ב' : 'לא נקרא בביטחון '}${what}`);
     }
   }
   for (const y of Object.keys(doubt)) doubt[y] = [...new Set(doubt[y])];
   const inRange = y => y < c.year && y >= c.year - 6;
   const doubtText = Object.entries(doubt).filter(([y]) => inRange(Number(y))).map(([, t]) => t.join('; ')).join('; ');
   const years = Object.keys(c.forms_106).map(Number).filter(y => inRange(y) && !gaps[y] && !doubt[y]).sort();
-  if (doubtText) out.needs_input.push({ rule: 'R06', field: 'slip_value', title: `לא נבדק: ${doubtText}. צריך לאשר או לתקן את הערך בשלב האישור` });
+  if (doubtText) out.needs_input.push({ rule: 'R06', field: 'form_106_values', title: `לא נבדק: ${doubtText}. צריך לבדוק את השורה מול הטופס בשלב האישור, בכרטיס "טופסי 106"` });
   if (!years.length) {
     if (gapText) out.needs_input.push({ rule: 'R06', field: 'form_106', title: `לא נבדק: ${gapText}` });
     return;
@@ -445,14 +470,13 @@ function r06(c, out) {
       a.pension += num(r.pension_employee) ?? 0;
       if (num(r.severance_taxable)) a.notes.push(`כולל ${fmt(r.severance_taxable)} ₪ חייבים ממענק פרישה`);
       const d = r.prior_year_diff;
-      if (d && num(d.year) && (num(d.income) || num(d.income_tax))) {
+      // הפרשים לשנה קודמת עוברים לשנה שלהם רק כשגם היא נבדקת; אחרת נשארים בשנה שבה שולמו, כדי לא להקטין את ההכנסה שלה
+      if (d && num(d.year) && agg[d.year] && (num(d.income) || num(d.income_tax))) {
         a.income -= num(d.income) ?? 0;
         a.tax -= num(d.income_tax) ?? 0;
-        if (agg[d.year]) {
-          agg[d.year].income += num(d.income) ?? 0;
-          agg[d.year].tax += num(d.income_tax) ?? 0;
-          agg[d.year].notes.push(`כולל ${fmt(d.income)} ₪ הפרשים ששולמו ב-${y}`);
-        }
+        agg[d.year].income += num(d.income) ?? 0;
+        agg[d.year].tax += num(d.income_tax) ?? 0;
+        agg[d.year].notes.push(`כולל ${fmt(d.income)} ₪ הפרשים ששולמו ב-${y}`);
         a.notes.push(`הפרשים של ${fmt(d.income)} ₪ שויכו ל-${d.year}`);
       }
     }

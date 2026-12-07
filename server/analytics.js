@@ -5,7 +5,7 @@ import { RULE_NAMES } from './engine/rules.js';
 import { GOALS, DOC_KINDS } from './engine/documents.js';
 
 const RULES = Object.keys(RULE_NAMES);
-const FIELDS = ['payslip', 'payslip_previous', 'employment_details', 'coordination_letter', 'form_106', 'children_birth_years', 'employers', 'slip_value'];
+const FIELDS = ['payslip', 'payslip_previous', 'employment_details', 'coordination_letter', 'form_106', 'children_birth_years', 'employers', 'slip_value', 'form_106_values'];
 const oneOf = list => v => list.includes(v);
 // שלבי הבדיקה, לפי הסדר
 export const FUNNEL = ['upload_opened', 'goal_chosen', 'files_added', 'extracted', 'docs_ready', 'check_run', 'findings_shown', 'letter_opened'];

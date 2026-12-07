@@ -187,6 +187,8 @@ export function letterCheck(c, f) {
   if (['R04', 'R05', 'R06'].includes(f.rule)) {
     const missing = f.data?.pension_missing || [];
     if (missing.length) return { ok: false, reason: `מכתב לא זמין: החישוב לא כולל זיכוי פנסיה של ${missing.join(', ')}, כי ההפקדות לפנסיה לא נקראו מהתלוש. אפשר להשלים אותן בשלב האישור.` };
+    const est = f.data?.pension_estimated || [];
+    if (est.length) return { ok: false, reason: `מכתב לא זמין: זיכוי הפנסיה של ${est.join(', ')} לפי הערכה, כי ההפקדות לפנסיה מתחילת השנה לא רשומות בתלוש. אפשר לבדוק אותן מול התלוש בשלב האישור, בשדה "הפקדות לפנסיה מתחילת השנה".` };
     const a = f.amount;
     if (a && !pensionCreditVerified() && Math.round(a.low) === Math.round(a.high) && a.high > 0)
       return { ok: false, reason: 'מכתב לא זמין: הסכום יצא מספר אחד, אבל הוא תלוי בתקרת זיכוי הפנסיה שעדיין לא אומתה, ולכן היה צריך לצאת טווח. כנראה ההפקדות לפנסיה לא נקראו נכון.' };

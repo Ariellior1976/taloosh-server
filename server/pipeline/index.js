@@ -59,33 +59,51 @@ const KIND_HINT = { payslip: 'תלוש שכר', employment_details: 'פירוט 
 const label = (f, i) => `קובץ ${i + 1}: ${String(f?.name || '').replace(/\s+/g, ' ').slice(0, 120)}`
   + (KIND_HINT[f?.kind_hint] ? `. המשתמש ציין שזה ${KIND_HINT[f.kind_hint]}` : '');
 
-/** שלב 1: חילוץ. אם התשובה נחתכה (max_tokens), מנסים שוב עם תקרה גבוהה יותר; אם גם זה נחתך, נכשלים במפורש.
- *  לפני כל קובץ: "קובץ N: שם", כדי שכל רשומה תציין מאיזה קובץ היא (source_file), וקובץ שלא זוהה יוצג למשתמש. */
-export async function extractDocuments(files, callModel) {
-  const blocks = fileBlocks(files);
-  const content = [...blocks.flatMap((b, i) => [{ type: 'text', text: label(files[i], i) }, b]),
-    { type: 'text', text: 'רשום את הנתונים מכל המסמכים המצורפים.' }];
+/** חילוץ של קובץ אחד. אם התשובה נחתכה (max_tokens), מנסים שוב עם תקרה גבוהה יותר; אם גם זה נחתך, נכשלים במפורש.
+ *  כל הרשומות מהקריאה הזו שייכות לקובץ הזה, ולכן source_file נקבע בקוד ולא לפי מה שהמודל כתב. */
+async function extractOne(file, block, i, callModel) {
+  const content = [{ type: 'text', text: label(file, i) }, block, { type: 'text', text: 'רשום את הנתונים מהקובץ המצורף.' }];
   for (const max of EXTRACT_MAX_TOKENS) {
     const data = await callModel({
       model: MODELS.extract,
       max_tokens: max,
-      system: EXTRACT_SYSTEM,
+      // אותה הנחיה ואותו כלי בכל הקריאות: נשמרים במטמון
+      system: [{ type: 'text', text: EXTRACT_SYSTEM, cache_control: { type: 'ephemeral' } }],
       tools: [EXTRACT_TOOL],
       tool_choice: { type: 'tool', name: EXTRACT_TOOL.name },
       messages: [{ role: 'user', content }],
     });
     if (data.stop_reason === 'max_tokens') continue;
     if (data.stop_reason === 'refusal') throw new PipelineError('refusal', 'המודל לא קרא את המסמכים. נסו קבצים אחרים.', 422);
-    const block = (data.content || []).find(b => b.type === 'tool_use' && b.name === EXTRACT_TOOL.name);
-    const ex = validExtraction(block?.input);
+    const tool = (data.content || []).find(b => b.type === 'tool_use' && b.name === EXTRACT_TOOL.name);
+    const ex = validExtraction(tool?.input);
     if (!ex) throw new PipelineError('no_extraction', 'לא הצלחנו לקרוא נתונים מהמסמכים', 422);
-    for (const d of ex.documents) {
-      const n = Number(d.source_file);
-      d.source_file = Number.isInteger(n) && n >= 1 && n <= files.length ? n : null;
-    }
-    return ex;
+    for (const d of ex.documents) d.source_file = i + 1;
+    return ex.documents;
   }
   throw new PipelineError('too_long', 'יש יותר מדי מסמכים לבדיקה אחת. נסו להעלות פחות קבצים בכל פעם.', 422);
+}
+
+/** שלב 1: חילוץ. כל קובץ בקריאה נפרדת (עד EXTRACT_CONCURRENCY במקביל), כדי שערכים מקובץ אחד לא ייכנסו לרשומה
+ *  של קובץ אחר. קובץ שהחילוץ שלו נכשל מוחזר כ"לא זוהה" (kind: other), כדי שהמשתמש יראה אותו ויוכל לנסות שוב;
+ *  אם כל הקבצים נכשלו, השגיאה הראשונה נזרקת. */
+const EXTRACT_CONCURRENCY = 4;
+export async function extractDocuments(files, callModel) {
+  const blocks = fileBlocks(files);
+  const results = new Array(files.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < files.length) {
+      const i = next++;
+      try { results[i] = { docs: await extractOne(files[i], blocks[i], i, callModel) }; }
+      catch (error) { results[i] = { error }; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(EXTRACT_CONCURRENCY, files.length) }, worker));
+  if (results.every(r => r.error)) throw results[0].error;
+  const documents = results.flatMap((r, i) => r.error
+    ? [{ kind: 'other', source_file: i + 1, extract_error: r.error.code || 'error' }] : r.docs);
+  return { documents };
 }
 
 // ── שלב 3: הסבר ──
