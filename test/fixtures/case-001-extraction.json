@@ -63,7 +63,7 @@
     { "kind": "form_106", "year": 2024, "employer": "רשות מקומית", "income": 113429, "income_tax": 5485, "pension_employee": 6391, "months": "1-8",
       "prior_year_diff": { "year": 2023, "income": 2586, "income_tax": 517 }, "severance_taxable": 7787, "severance_tax": 1557 },
     { "kind": "form_106", "year": 2024, "employer": "משרד החינוך", "income": 55421, "income_tax": 2484, "pension_employee": 3315, "credit_points": 4.25, "months": "9-12" },
-    { "kind": "form_106", "year": 2025, "employer": "משרד החינוך", "income": 169446, "income_tax": 8248, "pension_employee": 10271, "credit_points": 4.25 },
+    { "kind": "form_106", "year": 2025, "employer": "משרד החינוך", "income": 170251, "income_tax": 8248, "pension_employee": 10271, "credit_points": 4.25 },
     { "kind": "form_106", "year": 2025, "employer": "רשת אורט", "income": 7612, "income_tax": 1522, "pension_employee": 444, "months": "9-12" }
   ]
 }

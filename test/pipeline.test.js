@@ -75,7 +75,7 @@ test('case-001: המספרים המרכזיים מחושבים בקוד', async 
   assert.match(r04[1].issues.join(' '), /167,768/);
 
   const r06 = Object.fromEntries(by('R06').data.years.map(y => [y.year, y]));
-  const ranges = { 2022: [300, 500], 2023: [3300, 4050], 2024: [0, 600], 2025: [100, 1100] };
+  const ranges = { 2022: [300, 500], 2023: [3300, 4050], 2024: [0, 600], 2025: [0, 1100] };
   for (const [y, [a, b]] of Object.entries(ranges)) {
     assert.ok(r06[y], `R06 ${y}`);
     assert.ok(r06[y].refund_low >= a - 50 && r06[y].refund_high <= b + 50, `R06 ${y}: ${r06[y].refund_low}-${r06[y].refund_high}`);

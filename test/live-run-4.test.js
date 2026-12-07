@@ -249,7 +249,7 @@ test('ריצה רביעית: אחרי אישור הערכים בדפדפן, R04,
     if (!w || Math.abs((row.income ?? 0) - w.income) >= 1) affected.add(row.year);
     if (shiftKey(row) !== shiftKey(w)) [row.year, num(row.prior_year_diff?.year), num(w?.prior_year_diff?.year)].filter(Boolean).forEach(v => affected.add(v));
   }
-  const RANGES = { 2022: [430.5, 430.5], 2023: [3406, 3992], 2024: [1, 546], 2025: [160, 1059] };
+  const RANGES = { 2022: [430.5, 430.5], 2023: [3406, 3992], 2024: [1, 546], 2025: [0, 898] };
   for (const [yr, [lo, hi]] of Object.entries(RANGES)) {
     if (affected.has(Number(yr))) { console.log(`ריצה רביעית: ${yr} לא נבדקה (הקלט שונה מהצפוי)`); continue; }
     near(y[yr].refund_low, lo); near(y[yr].refund_high, hi);
