@@ -164,11 +164,15 @@ const run3 = (ex, values = {}, employers) => {
 const years = r => Object.fromEntries((get(r, 'R06')?.data.years || []).map(i => [i.year, i]));
 // משרד החינוך בחל"ת מ-09/2026: החודש האחרון עם שכר הוא 08/2026 (כמו ב-case-001)
 const EMPLOYERS3 = [{ name: ORT, from: '2026-01', to: null }, { name: MOE, from: null, to: '2026-08' }];
-// case-001 עם ההפקדות לפנסיה שבתלושים (ב-case-001: 7,790 / 2,650 / 420 לחודש; בתלושים: 6,677 / 3,061 / 1,036.57)
-const caseWithSlipPension = () => runRules(normalize({ documents: CASE.documents.map(d =>
-  d.kind === 'payslip' && d.employer === MOE && d.ytd ? { ...d, ytd: { ...d.ytd, pension_employee: 6677 } }
-  : d.kind === 'payslip' && d.employer === NET ? { ...d, pension_employee: 1036.57, ...(d.ytd ? { ytd: { ...d.ytd, pension_employee: 3061 } } : {}) } : d) },
-  { person: PERSON, employers: CASE._meta.confirmations.employers, forecast_monthly_taxable: FORECAST }));
+// case-001 עם ההפקדות לפנסיה שבתלושים (הסכומים נלקחים מהקובץ המקומי, לא נכתבים כאן)
+const slip3 = (employer, month = '2026-10') => load3().documents.find(d => d.kind === 'payslip' && d.employer === employer && d.month === month);
+const caseWithSlipPension = () => {
+  const moe = slip3(MOE), ort = slip3(ORT);
+  return runRules(normalize({ documents: CASE.documents.map(d =>
+    d.kind === 'payslip' && d.employer === MOE && d.ytd ? { ...d, ytd: { ...d.ytd, pension_employee: moe.ytd.pension_employee } }
+    : d.kind === 'payslip' && d.employer === NET ? { ...d, pension_employee: ort.pension_employee, ...(d.ytd ? { ytd: { ...d.ytd, pension_employee: ort.ytd.pension_employee } } : {}) } : d) },
+    { person: PERSON, employers: CASE._meta.confirmations.employers, forecast_monthly_taxable: FORECAST }));
+};
 
 test('אינטגרציה, הפלט הגולמי בלי אישורים: שורת 106 שגויה מסומנת, השנים שתלויות בה לא נבדקות, הפנסיה מוערכת ו"עד" לא מנוחש', { skip: skip3 }, () => {
   const { p, r } = run3(raw3());
@@ -229,8 +233,8 @@ test('אינטגרציה, הפלט הגולמי אחרי אישור בדפדפן
     values[valueKey(e, per, 'f106_income_tax')] = d.income_tax;
     values[valueKey(e, per, 'f106_pension')] = d.pension_employee;
   }
-  values[valueKey(MOE, '2026-10', 'ytd_pension')] = 6677;
-  values[valueKey(ORT, '2026-10', 'ytd_pension')] = 3061;
+  values[valueKey(MOE, '2026-10', 'ytd_pension')] = slip3(MOE).ytd.pension_employee;
+  values[valueKey(ORT, '2026-10', 'ytd_pension')] = slip3(ORT).ytd.pension_employee;
   const got = run3(raw3(), values, EMPLOYERS3).r, want = run3(expected3(), {}, EMPLOYERS3).r;
   assert.deepEqual(got.needs_input, []);
   for (const yr of [2024, 2025]) {
