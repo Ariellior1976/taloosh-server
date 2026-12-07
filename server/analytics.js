@@ -90,5 +90,5 @@ export function setupEvents(db) {
     return { unavailable, funnel };
   }
 
-  return { track, needsInputSummary, documentsSummary };
+  return { track, needsInputSummary, documentsSummary, userHash: hash };
 }

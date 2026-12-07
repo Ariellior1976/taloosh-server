@@ -17,6 +17,7 @@ import { buildLetters } from './server/engine/letters.js';
 import { setupEvents, cleanProps, CLIENT_EVENTS, SESSION_RE } from './server/analytics.js';
 import { setupUsage, USER_MESSAGES } from './server/usage.js';
 import { makeRequireAdmin, statsSummary, isAdminEmail } from './server/stats.js';
+import { setupSchema, deleteAccount, userExists } from './server/account.js';
 
 dotenv.config();
 
@@ -43,51 +44,8 @@ if (PRODUCTION && !process.env.DB_PATH && !process.env.RAILWAY_VOLUME_MOUNT_PATH
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new Database(DB_PATH);
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS users (
-    id TEXT PRIMARY KEY,
-    email TEXT UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    name TEXT,
-    created_at INTEGER DEFAULT (unixepoch()),
-    last_login INTEGER
-  );
-  CREATE TABLE IF NOT EXISTS profiles (
-    user_id TEXT PRIMARY KEY,
-    contract TEXT, seniority INTEGER, degree TEXT,
-    subject TEXT, institution TEXT, hours INTEGER,
-    gender TEXT, kids INTEGER, homeroom INTEGER DEFAULT 0, role TEXT,
-    updated_at INTEGER DEFAULT (unixepoch())
-  );
-  CREATE TABLE IF NOT EXISTS conversations (
-    id TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL,
-    title TEXT,
-    created_at INTEGER DEFAULT (unixepoch()),
-    updated_at INTEGER DEFAULT (unixepoch())
-  );
-  CREATE TABLE IF NOT EXISTS messages (
-    id TEXT PRIMARY KEY,
-    conversation_id TEXT NOT NULL,
-    role TEXT NOT NULL,
-    content TEXT NOT NULL,
-    created_at INTEGER DEFAULT (unixepoch())
-  );
-  CREATE TABLE IF NOT EXISTS analysis_reports (
-    id TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL,
-    conversation_id TEXT,
-    report_json TEXT,
-    created_at INTEGER DEFAULT (unixepoch())
-  );
-`);
-// שנות הלידה של הילדים שהמשתמש אישר (JSON). נדרש לבדיקת נקודות זיכוי (R02): שנות לידה, לא גילאים.
-try { db.exec('ALTER TABLE profiles ADD COLUMN children_birth_years TEXT'); } catch { /* העמודה כבר קיימת */ }
-// מועד סיום התואר ומועד קבלת תעודת ההוראה (YYYY-MM). משפיעים על ותק ועל תוספת התואר.
-for (const col of ['degree_date', 'teaching_cert_date']) {
-  try { db.exec(`ALTER TABLE profiles ADD COLUMN ${col} TEXT`); } catch { /* העמודה כבר קיימת */ }
-}
-const { track, needsInputSummary, documentsSummary } = setupEvents(db);
+setupSchema(db);
+const { track, needsInputSummary, documentsSummary, userHash } = setupEvents(db);
 // עלות ותקלות של הקריאות ל-Anthropic, ובדיקות שהתחילו והסתיימו (/admin/stats)
 const usageLog = setupUsage(db);
 // מזהה הבדיקה שהדפדפן שולח (אקראי, לא קשור לתוכן)
@@ -106,8 +64,11 @@ const requireAdmin = makeRequireAdmin(db);
 function auth(req, res, next) {
   const token = req.headers.authorization?.replace('Bearer ', '');
   if (!token) return res.status(401).json({ error: 'לא מחובר' });
-  try { req.user = jwt.verify(token, JWT_SECRET); usageLog.touch(req.user.id); next(); }
-  catch { res.status(401).json({ error: 'פג תוקף החיבור' }); }
+  try { req.user = jwt.verify(token, JWT_SECRET); }
+  catch { return res.status(401).json({ error: 'פג תוקף החיבור' }); }
+  if (!userExists(db, req.user.id)) return res.status(401).json({ error: 'החשבון לא קיים' });
+  usageLog.touch(req.user.id);
+  next();
 }
 
 // ── CALCULATOR (מנוע החישוב בשרת; לא דורש התחברות) ──
@@ -151,6 +112,17 @@ app.post('/api/auth/login', async (req, res) => {
     const token = jwt.sign({ id: user.id, email: user.email, name: user.name }, JWT_SECRET, { expiresIn: '30d' });
     res.json({ token, user: { id: user.id, email: user.email, name: user.name, is_admin: isAdminEmail(user.email) } });
   } catch(e) { res.status(500).json({ error: 'שגיאה בהתחברות' }); }
+});
+
+// ── מחיקת חשבון: המשתמש וכל מה שמקושר אליו (פרופיל, שיחות, דוחות, בדיקות, רישומי שימוש ואירועים) ──
+app.delete('/api/account', auth, (req, res) => {
+  try {
+    const removed = deleteAccount(db, req.user.id, userHash(req.user.id));
+    res.json({ ok: true, removed });
+  } catch (e) {
+    console.error('account delete failed:', e.message);
+    res.status(500).json({ error: 'לא הצלחנו למחוק את החשבון. אפשר לנסות שוב.' });
+  }
 });
 
 app.get('/api/auth/me', auth, (req, res) => {
@@ -293,6 +265,7 @@ app.post('/api/events', (req, res) => {
   let userId = null;
   const token = req.headers.authorization?.replace('Bearer ', '');
   if (token) { try { userId = jwt.verify(token, JWT_SECRET).id; } catch {} }
+  if (!userExists(db, userId)) userId = null;
   try { cleanProps(name, props || {}); } catch { return res.status(400).json({ error: 'אירוע לא תקין' }); }
   track(name, userId, props || {}, session_id);
   res.json({ ok: true });
@@ -307,6 +280,7 @@ app.get('/api/admin/documents', auth, requireAdmin, (req, res) => res.json(docum
 // ── /admin/stats: שימוש, משפך, עלות ותקלות ──
 app.get('/api/admin/stats', auth, requireAdmin, (req, res) => res.json(statsSummary(db)));
 app.get('/admin/stats', (req, res) => res.sendFile(path.join(__dirname, 'admin-stats.html')));
+app.get('/privacy', (req, res) => res.sendFile(path.join(__dirname, 'privacy.html')));
 
 // ── מכתבים מבדיקת התלוש: מתבניות בקוד, בלי מודל. פרטים אישיים לא נשלחים: הדפדפן ממלא אותם ──
 app.post('/api/letters', auth, (req, res) => {
