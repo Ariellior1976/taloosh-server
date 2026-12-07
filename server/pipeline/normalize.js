@@ -3,6 +3,7 @@
 
 import { GOALS, goalRequirements, cleanGoals, cleanMarks } from '../engine/documents.js';
 import { KNOWN_EMPLOYERS } from '../engine/data.js';
+import { niHealth, niYears } from '../engine/nationalInsurance.js';
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) ? null : Number(v);
@@ -199,6 +200,29 @@ export function crossFile106(rows) {
   }
 }
 
+// תיקונים בשדות החודשיים של תלוש, לפני הבדיקות (רק בשדות שהמשתמש לא אישר)
+export function fixMonthly(s, confirmed = []) {
+  const free = f => !confirmed.includes(f);
+  // חודש בלי שכר (חל"ת): אין ברוטו ואין רכיבי שכר, ולכן מס, ביטוח לאומי ובריאות בשדות החודשיים הם כנראה הסכומים המצטברים
+  const paid = ['gross', 'gross_for_tax', 'gross_for_ni', 'taxable'].some(f => num(s[f]) > 0) || s.components.length > 0;
+  if (!paid) {
+    for (const f of ['income_tax', 'ni', 'health']) {
+      if (free(f) && num(s[f]) !== null && num(s[f]) !== 0) { (s.dropped_monthly ||= []).push({ field: f, value: num(s[f]) }); s[f] = null; delete s.suspect[f]; }
+    }
+    return;
+  }
+  // ביטוח לאומי ובריאות שהתחלפו: הסכומים מתאימים לשיעורים רק בסדר ההפוך (כמעסיק יחיד או משני)
+  const g = num(s.gross_for_ni) ?? num(s.gross), ni = num(s.ni), health = num(s.health), y = Number(String(s.month).slice(0, 4));
+  if (!free('ni') || !free('health') || !(g > 0) || ni === null || health === null || ni === health || !niYears().includes(y)) return;
+  for (const sole of [true, false]) {
+    const e = niHealth(g, sole, y);
+    const tol = Math.max(5, 0.01 * (e.ni + e.health));
+    const asIs = Math.abs(ni - e.ni) + Math.abs(health - e.health);
+    const swapped = Math.abs(ni - e.health) + Math.abs(health - e.ni);
+    if (swapped <= tol && asIs > 3 * tol) { s.ni = health; s.health = ni; s.swapped_ni_health = true; return; }
+  }
+}
+
 export function split(extraction, values = {}) {
   const docs = (Array.isArray(extraction?.documents) ? extraction.documents : []).map(canonDoc);
   const resolve = employerIndex(docs);
@@ -232,6 +256,7 @@ export function split(extraction, values = {}) {
       const r = suspectReason(f, num(s[f]), lowConf);
       if (r) s.suspect[f] = r;
     }
+    fixMonthly(s, confirmed);
     // סכומים מצטברים שהמחלץ לא היה בטוח בהם: כל שדה בנפרד. "ytd" לבד = כל הטבלה.
     // הכנסה ומס מצטברים לא בטוחים חוסמים את חישוב החבות (suspect.ytd); הפקדות לפנסיה לא בטוחות נחשבות הערכה עד שמאשרים
     const ytdLow = f => lowConf.includes('ytd') || lowConf.includes(`ytd.${f}`);
