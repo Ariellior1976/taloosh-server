@@ -4116,7 +4116,7 @@ function ckRenderReview(list, values){
   const box = document.getElementById('ckReview');
   box.innerHTML = list.map(r => {
     const has = Object.prototype.hasOwnProperty.call(values, r.key);
-    const v = has ? values[r.key] : (r.reason === 'implausible' || r.reason === 'missing' || (r.reason === 'equals_pension' && r.field === 'f106_income_tax') ? null : r.value);
+    const v = has ? values[r.key] : r.suggested !== undefined ? r.suggested : (r.reason === 'implausible' || r.reason === 'missing' || (r.reason === 'equals_pension' && r.field === 'f106_income_tax') ? null : r.value);
     const why = r.reason === 'estimate' ? 'לא רשום בתלוש.' : r.reason === 'missing' ? 'לא נקרא מהתלוש.'
       : r.hint ? `נקרא ${r.value}.` : r.reason === 'implausible' ? `נקרא ${r.value}, ערך לא סביר.` : `נקרא ${r.value}, לא בביטחון מלא.`;
     const doc = r.period ? 'המסמך' : 'התלוש';

@@ -26,6 +26,8 @@ export const SLIP_FIELDS = {
   ni: { label: 'ביטוח לאומי' },
   health: { label: 'מס בריאות' },
   income_tax: { label: 'מס הכנסה' },
+  // רק לאישור כשלא מתאים להפרש בין הסכומים המצטברים (ytd_delta), לא כשהמחלץ סימן אותו "לא בטוח"
+  pension_employee: { label: 'הפקדת עובד לפנסיה החודש', reviewOnly: true },
 };
 export const valueKey = (employer, month, field) => `${clean(employer)}|${clean(month)}|${field}`;
 // ערכים שהמשתמש יכול להשלים או לתקן מעבר לשדות התלוש: הפקדות לפנסיה מצטבר, וערכים בטופס 106
@@ -54,7 +56,7 @@ function suspectReason(field, value, lowConf) {
   const spec = SLIP_FIELDS[field];
   if (value === null || !spec) return null;
   if ((spec.min !== undefined && value < spec.min) || (spec.max !== undefined && value > spec.max)) return 'implausible';
-  if (lowConf.includes(field)) return 'low_confidence';
+  if (lowConf.includes(field) && !spec.reviewOnly) return 'low_confidence';
   return null;
 }
 
@@ -223,6 +225,29 @@ export function fixMonthly(s, confirmed = []) {
   }
 }
 
+// מס ופנסיה של החודש מול ההפרש בין הסכומים המצטברים של החודש ושל החודש הקודם אצל אותו מעסיק (באותה שנה).
+// ההפרש הוא מה שנוכה בפועל החודש, ולכן ערך אחר כנראה נקרא לא נכון. לא מתקנים: מבקשים לאשר, עם ההפרש כהצעה.
+function checkYtdDelta(payslips) {
+  const byKey = new Map(payslips.map(s => [`${s.employer}|${s.month}`, s]));
+  for (const s of payslips) {
+    const m = monthOf(s.month);
+    if (m < 2) continue;
+    const prev = byKey.get(`${s.employer}|${s.month.slice(0, 4)}-${String(m - 1).padStart(2, '0')}`);
+    if (!prev) continue;
+    for (const f of ['income_tax', 'pension_employee']) {
+      if ((s.confirmed || []).includes(f) || s.suspect[f]) continue;
+      const v = num(s[f]), a = num(s.ytd?.[f]), b = num(prev.ytd?.[f]);
+      if (v === null || a === null || b === null || (s.ytd_low || []).includes(f) || (prev.ytd_low || []).includes(f)) continue;
+      const delta = Math.round((a - b) * 100) / 100;
+      if (delta < 0) continue;
+      if (Math.abs(v - delta) > Math.max(2, 0.01 * delta)) {
+        s.suspect[f] = 'ytd_delta';
+        (s.ytd_delta ||= {})[f] = { value: delta, prev_month: prev.month };
+      }
+    }
+  }
+}
+
 export function split(extraction, values = {}) {
   const docs = (Array.isArray(extraction?.documents) ? extraction.documents : []).map(canonDoc);
   const resolve = employerIndex(docs);
@@ -274,8 +299,10 @@ export function split(extraction, values = {}) {
     if (lowConf.includes('ytd') && confirmed.filter(f => f.startsWith('ytd.')).length === 3) confirmed.push('ytd');
     // ערך שהמשתמש בדק מול התלוש כבר לא נחשב "לא נקרא בביטחון"
     s.low_conf = lowConf.filter(f => !confirmed.includes(f));
+    s.confirmed = confirmed;
     return s;
   });
+  checkYtdDelta(payslips);
   const names = [...new Set(payslips.map(p => p.employer))];
   // ותק לשכר ("ותק בהוראה לשכר"), לא ותק בפועל. seniority_for_salary: שם השדה בחילוצים ישנים
   const employment_details = docs.filter(d => d.kind === 'employment_details').map(d => ({
@@ -437,8 +464,11 @@ function reviewList(parts, employers = []) {
       if (!SLIP_FIELDS[field]) continue;
       out.push({ key: valueKey(s.employer, s.month, field), employer: s.employer, month: s.month, field,
         label: SLIP_FIELDS[field].label, value: num(s[field]), reason,
+        ...(reason === 'ytd_delta' ? { suggested: s.ytd_delta[field].value } : {}),
         hint: field === 'credit_points' && reason === 'implausible'
-          ? 'זה לא ערך סביר לנקודות זיכוי. ייתכן שנקראו "יחידות מס". מה רשום בשדה "נקודות זיכוי"? אם אין שדה כזה, השאירו ריק.' : null });
+          ? 'זה לא ערך סביר לנקודות זיכוי. ייתכן שנקראו "יחידות מס". מה רשום בשדה "נקודות זיכוי"? אם אין שדה כזה, השאירו ריק.'
+          : reason === 'ytd_delta'
+            ? `לפי הסכומים המצטברים בתלוש הזה ובתלוש של ${s.ytd_delta[field].prev_month}, נוכו החודש ${fmtN(s.ytd_delta[field].value)}. זה הערך שמוצע כאן. מה רשום בתלוש?` : null });
     }
   }
   return out;
@@ -474,7 +504,7 @@ const WHY_106 = {
   equals_pension: () => 'מס ההכנסה וההפקדה לפנסיה נקראו כאותו סכום',
   implausible: f => `נקרא ערך לא סביר ב${{ income: 'הכנסה', income_tax: 'מס', pension_employee: 'פנסיה' }[f]}`,
   low_confidence: f => `${{ income: 'ההכנסה', income_tax: 'המס', pension_employee: 'הפנסיה' }[f]} לא נקרא בביטחון`,
-  diff_field: () => 'שורת ההפרשים לשנה קודמת נקראה כ"תיקון שומה". בטופס הזה אלה הפרשי 8(ג), שכלולים בסה"כ בשורה 158/172. צריך לבדוק שההכנסה היא הסה"כ',
+  diff_field: () => 'שורת ההפרשים לשנה קודמת נקראה כ"תיקון שומה". בטופס הזה אלה הפרשי 8(ג), שכלולים בשורת הסה"כ. צריך לבדוק שההכנסה היא שורת הסה"כ',
 };
 /** שורה לכל טופס 106: שנה, מעסיק, הכנסה, מס ופנסיה, עם הסיבה לבדוק אותו אם יש. המשתמש מסמן "בדקתי מול הטופס". */
 export function forms106Review(parts) {
