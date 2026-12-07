@@ -152,10 +152,10 @@ const FIELD_HE = {
   seniority_on_slip: 'הוותק', credit_points: 'נקודות הזיכוי', gross: 'הברוטו', gross_for_ni: 'הברוטו לביטוח לאומי',
   ni: 'ניכוי הביטוח הלאומי', health: 'ניכוי מס הבריאות', taxable: 'ההכנסה החייבת', gross_for_tax: 'הברוטו למס',
   income_tax: 'ניכוי מס ההכנסה', ytd: 'הסכומים המצטברים', net: 'הנטו', position_pct: 'אחוז המשרה',
-  weekly_hours: 'השעות השבועיות', base_hours: 'בסיס השעות', components: 'רכיבי השכר',
+  weekly_hours: 'השעות השבועיות', base_hours: 'בסיס השעות', components: 'רכיבי השכר', pension_employee: 'הפקדת העובד לפנסיה',
 };
 // ערכים שאפשר לאשר במסך האישור (SLIP_FIELDS ב-normalize)
-const REVIEWABLE = ['credit_points', 'seniority_on_slip', 'position_pct', 'weekly_hours', 'base_hours', 'gross', 'gross_for_ni', 'taxable', 'ni', 'health', 'income_tax'];
+const REVIEWABLE = ['credit_points', 'seniority_on_slip', 'position_pct', 'weekly_hours', 'base_hours', 'gross', 'gross_for_ni', 'taxable', 'ni', 'health', 'income_tax', 'pension_employee'];
 const lowIn = (list, field) => (list || []).some(x => x === field || x.startsWith(field + '.'));
 
 function slipsFor(c, f) {
