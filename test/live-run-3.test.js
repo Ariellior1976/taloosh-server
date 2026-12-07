@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runRules } from '../server/engine/rules.js';
-import { normalize, prefill, valueKey, form106Period, ytdPension } from '../server/pipeline/normalize.js';
+import { normalize, prefill, valueKey, form106Period, ytdPension, fixMonthly } from '../server/pipeline/normalize.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CASE = JSON.parse(fs.readFileSync(path.join(here, 'fixtures/case-001-extraction.json'), 'utf8'));
@@ -277,7 +277,15 @@ for (const file of NEWER) {
     const got = JSON.parse(fs.readFileSync(path.join(FIXTURES, file), 'utf8'));
     // _meta.known_diffs: הבדלים ידועים מריצה שקדמה לתיקון במחלץ (למשל "תלוש 2026-08 941001729 ytd.pension_employee")
     const known = got._meta?.known_diffs || [];
-    const d = diffs(got.documents || [], load3().documents).filter(x => !known.some(k => x.startsWith(k)));
+    // התלושים כמו שהקוד מתקן אותם (ביטוח לאומי ובריאות שהתחלפו, שדות חודשיים בחודש בלי שכר: ריקים, ולכן נחשבים 0)
+    const docs = (got.documents || []).map(d => {
+      if (d.kind !== 'payslip') return d;
+      const s = { ...d, components: Array.isArray(d.components) ? d.components : [], suspect: {} };
+      fixMonthly(s);
+      for (const x of s.dropped_monthly || []) s[x.field] = 0;
+      return s;
+    });
+    const d = diffs(docs, load3().documents).filter(x => !known.some(k => x.startsWith(k)));
     assert.deepEqual(d, [], `שדות שונים מהצפוי:\n${d.join('\n')}`);
   });
 }
