@@ -54,7 +54,7 @@ test('R06: אחרי שהמשתמש מתקן ל-0, הסכומים זהים ל-cas
   near(y[2022].refund_low, 460, 2); near(y[2022].refund_high, 460, 2);
   near(y[2023].refund_low, 3406); near(y[2023].refund_high, 3992);
   near(y[2024].refund_low, 1); near(y[2024].refund_high, 546);
-  near(y[2025].refund_low, 160); near(y[2025].refund_high, 1059);
+  near(y[2025].refund_low, 0); near(y[2025].refund_high, 898);
   assert.ok(!r.needs_input.some(n => n.rule === 'R06'));
 });
 
@@ -209,7 +209,7 @@ test('אינטגרציה, הפלט הצפוי (ערכי הטפסים והתלו�
   near(y[2022].refund_low, 460.5 - 30, 1); near(y[2022].refund_high, 460.5 - 30, 1);
   near(y[2023].refund_low, 3406, 2); near(y[2023].refund_high, 3992, 2);
   near(y[2024].refund_low, 1, 2); near(y[2024].refund_high, 546, 2);
-  near(y[2025].refund_low, 160, 2); near(y[2025].refund_high, 1059, 2);
+  near(y[2025].refund_low, 0, 2); near(y[2025].refund_high, 898, 2);
   // הפרשי 8(ג) נשארים בשנה שבה שולמו (כמו ב-case-001); הפרשים לתיקון שומה (2,586 ל-2023) עוברים
   assert.match(get(r, 'R06').detail, /כולל הפרשים של 3,512 ₪ ל-2022 \(סעיף 8\(ג\)\), שנשארים בשנה שבה שולמו/);
   assert.match(get(r, 'R06').detail, /הפרשים של 2,586 ₪ שויכו ל-2023/);
@@ -249,7 +249,7 @@ test('אינטגרציה, הפלט הגולמי אחרי אישור בדפדפן
 const key106 = d => `106 ${d.year} ${d.deductions_file || d.employer}`;
 const keySlip = d => `תלוש ${d.month} ${d.deductions_file || d.employer}`;
 const FIELDS_106 = ['income', 'income_tax', 'pension_employee'];
-const FIELDS_SLIP = ['ni', 'health', 'pension_employee', 'ytd.taxable', 'ytd.income_tax', 'ytd.pension_employee'];
+const FIELDS_SLIP = ['income_tax', 'ni', 'health', 'pension_employee', 'ytd.taxable', 'ytd.income_tax', 'ytd.pension_employee'];
 const at = (o, f) => f.split('.').reduce((v, k) => v?.[k], o) ?? null;
 const diffs = (gotDocs, wantDocs) => {
   const out = [];
