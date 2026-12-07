@@ -61,8 +61,8 @@ test('מכתב החזר: לכל שנה, לפי טופסי 106, בלי סכום �
   assert.match(l.email.body, /הכנסה חייבת של 82,663 ₪ ונוכה מס של 798 ₪/);
   assert.match(l.channel, /טופס 135/);
   assert.ok(l.attachments.includes('טופס 106 לשנת 2023 ממשרד החינוך'));
-  assert.ok(l.attachments.includes('אישור זכאות לתואר אקדמי'));
-  assert.ok(!byId('tax-refund-2025').attachments.includes('אישור זכאות לתואר אקדמי'));
+  assert.ok(l.attachments.includes('אישור זכאות לתואר שני'));
+  assert.ok(!byId('tax-refund-2025').attachments.some(a => a.startsWith('אישור זכאות')));
 });
 
 test('מכתב למחלקת השכר: שאלות ערוץ וטופס 101, פתיחה לפי הערוץ, ורשימת מצורפים', () => {
@@ -99,4 +99,39 @@ test('בדיקת מקור: מספר או עיר שלא מופיעים במקור
   assert.deepEqual(ungroundedNames('משרד החינוך, ירושלים', '{"city":"גבעתיים"}'), ['ירושלים']);
   assert.deepEqual(ungroundedNames('גבעתיים', '{"city":"גבעתיים"}'), []);
   assert.equal(finalize('א — ב 1–2', 'email'), 'א, ב 1-2');
+});
+
+// גרסה של case-001 עם תאריך תחילת עבודה בתלוש, תיאום בטופס 106 וחודש סיום התואר
+function variant() {
+  const x = JSON.parse(JSON.stringify(CASE));
+  for (const d of x.documents) {
+    if (d.kind === 'payslip' && d.employer === PAY) d.employment_start = '2025-09-01';
+    if (d.kind === 'form_106' && d.year === 2023 && d.employer === 'רשות מקומית') d.coordination = { rate: 0, ceiling: 30000, above: 0.25 };
+  }
+  x._meta.confirmations.person.degree_date = '2022-09';
+  const cv = normalize(x, x._meta.confirmations);
+  return buildLetters(cv, runRules(cv), {});
+}
+
+test('משרד החינוך: תחילת העבודה אצל המעסיק השני מהתלוש, לא מתחילת שנת המס', () => {
+  const l = variant().find(x => x.id === 'moe-משרד החינוך');
+  assert.equal(l.error, undefined, l.error);
+  assert.match(l.email.body, new RegExp(`אצל ${PAY} מ-01\.09\.2025\.`));
+  assert.doesNotMatch(l.email.body, /מינואר/);
+});
+
+test('החזר: כשיש תיאום ב-106, במקום "כל אחד ניכה בנפרד" כותבים שהתיאום לא התאים', () => {
+  const all2 = variant();
+  const y23 = all2.find(x => x.id === 'tax-refund-2023');
+  assert.equal(y23.error, undefined, y23.error);
+  assert.match(y23.email.body, /אצל רשות מקומית היה אישור תיאום, אבל שיעורי הניכוי בו לא התאימו להכנסה השנתית בפועל\./);
+  assert.doesNotMatch(y23.email.body, /כל אחד מהם ניכה/);
+  assert.match(all2.find(x => x.id === 'tax-refund-2022').email.body, /כל אחד מהם ניכה ממני מס בנפרד/);
+});
+
+test('נקודת תואר: כמה, איזה תואר ומתי הסתיים', () => {
+  const y23 = variant().find(x => x.id === 'tax-refund-2023');
+  assert.match(y23.email.body, /מגיעה לי חצי נקודת זיכוי בשל תואר שני שהסתיים בספטמבר 2022\./);
+  assert.match(byId('tax-refund-2023').email.body, /מגיעה לי חצי נקודת זיכוי בשל תואר שני שהסתיים בשנת 2022\./);
+  assert.ok(y23.attachments.includes('אישור זכאות לתואר שני'));
 });

@@ -160,12 +160,15 @@ function refundLetters(c, findings) {
     };
     const reasons = [];
     if (rows.length >= 2) {
-      reasons.push(sentence(`בשנה הזו עבדתי אצל ${countHe(rows.length)} מעסיקים, וכל אחד מהם ניכה ממני מס בנפרד, בלי לחשב את המס על ההכנסה השנתית המשותפת.`));
+      // אם באחד הטפסים יש תיאום, הטענה "כל אחד ניכה בנפרד" לא נכונה: כותבים שהתיאום לא התאים להכנסה בפועל
+      const coord = rows.filter(r => r.coordinated);
+      if (coord.length) reasons.push(sentence(`בשנה הזו עבדתי אצל ${countHe(rows.length)} מעסיקים. ${coord.map(r => `אצל ${r.employer} היה אישור תיאום, אבל שיעורי הניכוי בו לא התאימו להכנסה השנתית בפועל.`).join(' ')}`));
+      else reasons.push(sentence(`בשנה הזו עבדתי אצל ${countHe(rows.length)} מעסיקים, וכל אחד מהם ניכה ממני מס בנפרד, בלי לחשב את המס על ההכנסה השנתית המשותפת.`));
     }
     if (item.form_points !== null && item.form_points !== undefined && item.points > item.form_points + 0.01) {
       reasons.push(sentence(`לפי הרכב המשפחה מגיעות לי ${item.points} נקודות זיכוי, ובטופס 106 נוכה המס לפי ${item.form_points} נקודות.`));
     }
-    if (item.parts?.degree) reasons.push(sentence('מגיעה לי נקודת זיכוי בשל תואר אקדמי.'));
+    if (item.parts?.degree) reasons.push(sentence(degreeSentence(c, item.parts.degree)));
     for (const r of rows) for (const d of r.prior_year_diffs || []) {
       if (d.income) reasons.push(sentence(`בשנה הזו שולמו לי אצל ${r.employer} הפרשי שכר ${d.income < 0 ? 'שליליים ' : ''}לשנת ${d.year} בסך `, money(Math.abs(d.income)), '.'));
     }
@@ -177,7 +180,7 @@ function refundLetters(c, findings) {
     ].filter(p => p.length);
     const attachments = [
       ...rows.map(r => `טופס 106 לשנת ${y} מ${r.employer}`),
-      ...(item.parts?.degree ? ['אישור זכאות לתואר אקדמי'] : []),
+      ...(item.parts?.degree ? [`אישור זכאות ל${DEGREE_NAME[c.person?.degree_kind] || 'תואר אקדמי'}`] : []),
     ];
     return compose({ id: `tax-refund-${y}`, recipient: 'tax', tab: `החזר מס ${y}`,
       subject: ['הנדון: בקשה להחזר מס לשנת ', String(y)],
@@ -185,6 +188,16 @@ function refundLetters(c, findings) {
       paragraphs, attachments,
       channel: `מגישים בקשה מקוונת להחזר מס (טופס 135) לשנת ${y} באתר רשות המסים, ומצרפים אליה את המכתב הזה ואת המסמכים שברשימה. כל שנה היא בקשה נפרדת.` });
   }).filter(Boolean);
+}
+
+// נקודת התואר בדיוק: כמה נקודות, איזה תואר ומתי הסתיים (מהפרופיל)
+const DEGREE_NAME = { b: 'תואר ראשון', m: 'תואר שני', d: 'תואר שלישי' };
+function degreeSentence(c, pts) {
+  const p = c.person || {};
+  const amount = pts === 0.5 ? 'חצי נקודת זיכוי' : pts === 1 ? 'נקודת זיכוי' : `${pts} נקודות זיכוי`;
+  const name = DEGREE_NAME[p.degree_kind] || 'תואר אקדמי';
+  const when = p.degree_date ? ` שהסתיים ב${heMonth(p.degree_date)}` : p.degree_completed_year ? ` שהסתיים בשנת ${p.degree_completed_year}` : '';
+  return `מגיעה לי ${amount} בשל ${name}${when}.`;
 }
 
 // ── מכתב 3: מחלקת השכר (R01, R02, R03, R08, R09) ──
@@ -295,7 +308,9 @@ function moeLetter(c, f) {
     district ? `משרד החינוך, מחוז ${district}` : 'משרד החינוך{{moe_district}}', ...(ophone ? [`טלפון ${ophone}`] : [])];
   const ctx = [];
   if (leaveFrom) ctx.push(sentence(`אני ${g(c, 'עובד הוראה', 'עובדת הוראה')} בחופשה ללא תשלום מ${heMonth(leaveFrom)}.`));
-  if (other) ctx.push(sentence(`באותה תקופה אני ${g(c, 'מועסק כשכיר', 'מועסקת כשכירה')} אצל ${other.name}${other.from ? ` מ${heMonth(other.from)}` : ''}.`));
+  // תחילת העבודה כמו שרשומה בתלוש. employers[].from נחתך לתחילת שנת המס ולא מתאים למכתב
+  const otherStart = other ? (c.payslips || []).filter(s => s.employer === other.name).map(s => s.employment_start_date).filter(Boolean).sort()[0] || null : null;
+  if (other) ctx.push(sentence(`באותה תקופה אני ${g(c, 'מועסק כשכיר', 'מועסקת כשכירה')} אצל ${other.name}${otherStart ? ` מ-${heDate(otherStart)}` : ''}.`));
   if (month) ctx.push(sentence(`ב${slipLabel(emp, month)}, שמצורף, מופיעים ניכויים שאבקש לקבל עליהם הסבר.`));
   const items = (d.items || []).map(it => sentence('לגבי הניכוי ', named(it.name), ' בסך ', money(it.monthly || it.accumulated),
     ', אבקש לדעת מה מקור הניכוי, לאיזו תקופה הוא מתייחס ולפי איזה בסיס הוא חושב.'));
