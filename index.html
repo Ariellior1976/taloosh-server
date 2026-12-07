@@ -1080,23 +1080,36 @@ body.home-mode #pg-az{padding-top:0}
 @media (prefers-reduced-motion:reduce){#pg-az *{animation:none!important;transition:none!important}}
 
 /* ══ USER MENU ══ */
-.user-menu-wrap{position:relative}
-.user-btn{background:var(--teal-glow);border:1px solid var(--border);
-  color:var(--teal);padding:.38rem .8rem;border-radius:9px;
-  cursor:pointer;font-family:var(--font);font-size:.78rem;font-weight:700;
-  display:flex;align-items:center;gap:.4rem;transition:.2s}
-.user-btn:hover{background:rgba(31,111,102,.2)}
-.user-dropdown{position:absolute;top:calc(100% + 6px);left:0;
-  background:var(--deep);border:1px solid var(--border);border-radius:12px;
-  min-width:180px;overflow:hidden;z-index:200;
-  box-shadow:0 24px 48px -24px rgba(29,35,48,.4);display:none}
-.user-dropdown.open{display:block}
-.ud-item{display:block;width:100%;padding:.65rem 1rem;background:none;border:none;
-  color:var(--muted);font-family:var(--font);font-size:.8rem;cursor:pointer;
-  text-align:right;transition:.15s}
-.ud-item:hover{background:var(--teal-glow);color:var(--teal)}
-.ud-item.danger:hover{background:rgba(180,35,24,.1);color:var(--red)}
-.ud-divider{border:none;border-top:1px solid var(--border);margin:.2rem 0}
+/* תפריט המשתמש בסרגל העליון (Login.dc.html) */
+.um{position:relative;display:flex;align-items:center}
+.um-login{font-family:var(--font);font-size:15px;font-weight:500;color:#1F6F66;background:transparent;
+  border:1px solid rgba(31,111,102,.35);border-radius:999px;padding:9px 18px;min-height:44px;cursor:pointer;
+  transition:background-color .25s cubic-bezier(.2,.7,.2,1),color .25s cubic-bezier(.2,.7,.2,1)}
+.um-login:hover{background:#1F6F66;color:#FFFFFF}
+.um-btn{width:44px;height:44px;border-radius:50%;border:0;background:#1F6F66;color:#F5F2EC;cursor:pointer;
+  font-family:'Rubik',sans-serif;font-weight:600;font-size:15px;letter-spacing:.02em;
+  box-shadow:0 8px 18px -8px rgba(31,111,102,.8);transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+.um-btn:hover{transform:translateY(-1px);box-shadow:0 12px 22px -10px rgba(31,111,102,.85)}
+.um-btn[aria-expanded="true"]{box-shadow:0 0 0 4px rgba(31,111,102,.18)}
+.um-menu{position:absolute;top:calc(100% + 10px);inset-inline-end:0;z-index:300;min-width:240px;max-width:calc(100vw - 24px);
+  background:#FFFFFF;border:1px solid #E0DBD0;border-radius:16px;padding:6px;box-sizing:border-box;
+  box-shadow:0 24px 48px -24px rgba(29,35,48,.45);animation:umIn .22s cubic-bezier(.2,.7,.2,1) both;text-align:right}
+.um-menu[hidden]{display:none}
+@keyframes umIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.um-who{display:flex;flex-direction:column;gap:2px;padding:10px 12px 12px;border-bottom:1px solid #ECE8E0;margin-bottom:4px}
+.um-who b{font-family:'Rubik',sans-serif;font-weight:600;font-size:15px;color:#1D2330}
+.um-who span{font-size:14px;color:#6B7280;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.um-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;box-sizing:border-box;
+  border:0;border-radius:10px;background:none;font-family:var(--font);font-size:15px;color:#1D2330;
+  text-decoration:none;cursor:pointer;text-align:right}
+.um-item svg{color:#6B7280;flex-shrink:0}
+.um-item:hover,.um-item:focus-visible{background:#F5F2EC;color:#1F6F66}
+.um-item:hover svg,.um-item:focus-visible svg{color:#1F6F66}
+.um-out:hover,.um-out:focus-visible{background:#FBEDE6;color:#9A3412}
+.um-out:hover svg,.um-out:focus-visible svg{color:#9A3412}
+.um-sep{border:0;border-top:1px solid #ECE8E0;margin:4px 0}
+@media (max-width:640px){.um-login{padding:8px 14px;font-size:14px}.um-btn{width:40px;height:40px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.um-menu,.um-btn,.um-login{animation:none;transition:none}}
 
 /* ══ CONVERSATIONS SIDEBAR ══ */
 .conv-item{display:flex;align-items:center;gap:.5rem;padding:.55rem .7rem;
@@ -1136,7 +1149,6 @@ body.home-mode #pg-az{padding-top:0}
   .az-inner{padding:1.5rem .9rem 3rem}
   .rep-hd{flex-direction:column;align-items:flex-start;gap:.6rem}
   .ltype-grid{grid-template-columns:1fr}
-  .user-dropdown{left:auto;right:0}
   .conv-item{font-size:.72rem}
 }
 @media(max-width:400px){
@@ -1235,20 +1247,6 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
 .nav-cta{background:transparent;color:var(--teal);border:1px solid rgba(31,111,102,.35);border-radius:999px;
   padding:9px 18px;min-height:40px;font-family:var(--font);font-weight:500;font-size:15px;box-shadow:none}
 .nav-cta:hover{background:var(--teal);color:#FFFFFF;transform:none;box-shadow:none}
-.user-btn{background:#FFFFFF;border:1px solid var(--field);color:var(--white);border-radius:999px;
-  padding:7px 12px 7px 10px;min-height:40px;font-family:var(--font);font-size:15px;font-weight:500;gap:6px}
-.user-btn:hover{background:var(--bg)}
-.user-btn svg{color:var(--teal)}
-.user-dropdown{background:#FFFFFF;border:1px solid var(--field);border-radius:16px;padding:6px;min-width:200px;
-  box-shadow:0 24px 48px -24px rgba(29,35,48,.45)}
-.ud-item{font-family:var(--font);font-size:15px;color:var(--white);display:flex;align-items:center;gap:10px;
-  padding:11px 12px;border-radius:10px;min-height:44px}
-.ud-item svg{color:var(--muted)}
-.ud-item:hover{background:var(--bg);color:var(--teal)}
-.ud-item:hover svg{color:var(--teal)}
-.ud-item.danger:hover{background:#FBEDE6;color:#9A3412}
-.ud-item.danger:hover svg{color:#9A3412}
-.ud-divider{border-top-color:var(--line)}
 .pg{padding-top:68px}
 
 /* כותרת עמוד משותפת */
@@ -1453,8 +1451,6 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
   .ph{padding:28px 0 22px}
   .ph p{font-size:16px}
   .lang-sel{max-width:92px;padding:8px}
-  #userNameBtn{display:none}
-  .user-btn{padding:7px 10px}
   .nv-in{gap:8px 10px}
   .chat-aside{flex:none}
   .mode-list{flex-wrap:nowrap}
@@ -1607,18 +1603,7 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
         <option value="am">አማርኛ</option>
         <option value="fr">Français</option>
       </select>
-      <div id="navAuthArea"><button class="nav-cta" onclick="showAuth()">כניסה</button></div>
-      <div class="user-menu-wrap" id="userMenuWrap" style="display:none">
-        <button class="user-btn" onclick="toggleUserMenu()" id="userMenuBtn" aria-haspopup="true">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span id="userNameBtn">משתמש</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-        </button>
-        <div class="user-dropdown" id="userDropdown">
-          <button class="ud-item" onclick="openPro();closeUserMenu()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>הפרופיל שלי</button>
-          <button class="ud-item" onclick="go('rights');closeUserMenu()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-2.5 6a3 3 0 0 0 5 0zM19 7l-2.5 6a3 3 0 0 0 5 0z"/></svg>זכויות</button>
-          <hr class="ud-divider">
-          <button class="ud-item danger" onclick="doLogout()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg>התנתקות</button>
-        </div>
-      </div>
+      <div class="um" data-um></div>
     </div>
   </div>
 </nav>
@@ -1639,7 +1624,7 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
 <a href="#" onclick="thScroll('th-checks');return false">מה בודקים</a>
 <a href="#" onclick="thScroll('th-more');return false">שנת מס ומורים חדשים</a>
 <a href="#" onclick="thScroll('th-privacy');return false">פרטיות</a>
-<a href="#" onclick="thLogin();return false" style="color: #1F6F66; font-weight: 500; padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(31,111,102,.35)">כניסה</a>
+<div class="um" data-um></div>
 </div>
 </header>
 
@@ -1826,9 +1811,10 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
 </span>
 <span style="font-family: Rubik, sans-serif; font-weight: 600; font-size: 18px">תלוש חכם</span>
 </a>
+<div style="display: flex; align-items: center; gap: 8px"><div class="um" data-um></div>
 <button type="button" aria-label="תפריט" aria-expanded="false" aria-controls="thMenu" onclick="thMenu(this)" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #E0DBD0; background: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D2330" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-</button>
+</button></div>
 </header>
 <div id="thMenu" class="th-menu" hidden>
 <a href="#" onclick="go('az');return false">לבדוק תלוש</a>
@@ -1836,7 +1822,6 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
 <a href="#" onclick="go('chat');return false">סוכן AI</a>
 <a href="#" onclick="go('rights');return false">זכויות</a>
 <a href="#" onclick="go('upd');return false">הסכמים</a>
-<a href="#" onclick="thLogin();return false">כניסה</a>
 </div>
 
 <section style="padding: 20px 20px 0">
@@ -1996,6 +1981,7 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         חזרה לממצאים
       </a>
+      <div class="um" data-um></div>
     </div>
   </header>
 
@@ -2339,7 +2325,6 @@ const UPDATES=[
 const PAGES=['home','chat','calc','az','rights','upd'];
 /* ═══ HOME (עיצוב חדש) ═══ */
 function thScroll(id){const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
-function thLogin(){if(authToken)openPro();else showAuth();}
 function thMenu(btn){const m=document.getElementById('thMenu');const open=m.hasAttribute('hidden');m.toggleAttribute('hidden',!open);btn.setAttribute('aria-expanded',String(open));}
 function thAsk(q){try{go('chat');}finally{setTimeout(()=>{const ci=document.getElementById('ci');if(ci){ci.value=q;ci.focus();}},450);}}
 
@@ -3237,28 +3222,46 @@ function doLogout(){
   toast('התנתקת בהצלחה', 'tok');
 }
 
-function updateUserUI(){
-  const navArea = document.getElementById('navAuthArea');
-  const userWrap = document.getElementById('userMenuWrap');
-  if(currentUser){
-    navArea.style.display = 'none';
-    userWrap.style.display = 'flex';
-    document.getElementById('userNameBtn').textContent = currentUser.name||currentUser.email.split('@')[0];
-  } else {
-    navArea.style.display = 'flex';
-    userWrap.style.display = 'none';
-  }
+/* תפריט המשתמש: אותה תבנית בכל סרגל עליון (דף הבית, בדיקת התלוש ושאר הדפים).
+   מחובר: ראשי תיבות שפותחים תפריט עם המייל, הפרופיל, סטטיסטיקה (למנהל) והתנתקות. לא מחובר: "כניסה". */
+const UM_IC = {
+  user:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0"/>',
+  stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  out:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>'
+};
+const umSvg = k => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UM_IC[k]}</svg>`;
+function umInitials(u){
+  const words = String(u.name || '').trim().split(/\s+/).filter(Boolean);
+  if(words.length) return (words[0][0] + (words[1]?.[0] || '')).toUpperCase();
+  return String(u.email || '?')[0].toUpperCase();
 }
-
-function toggleUserMenu(){
-  document.getElementById('userDropdown').classList.toggle('open');
+function updateUserUI(){
+  const u = currentUser;
+  document.querySelectorAll('[data-um]').forEach((el, i) => {
+    if(!u){ el.innerHTML = '<button type="button" class="um-login" onclick="showAuth()">כניסה</button>'; return; }
+    const id = 'umMenu' + i;
+    el.innerHTML = `<button type="button" class="um-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="${id}" aria-label="החשבון שלי: ${ckEsc(u.email)}" onclick="toggleUserMenu(this)">${ckEsc(umInitials(u))}</button>
+      <div class="um-menu" id="${id}" role="menu" hidden>
+        <div class="um-who">${u.name ? `<b>${ckEsc(u.name)}</b>` : ''}<span dir="ltr" title="${ckEsc(u.email)}">${ckEsc(u.email)}</span></div>
+        <button type="button" role="menuitem" class="um-item" onclick="closeUserMenu();openPro()">${umSvg('user')}הפרופיל שלי</button>
+        ${u.is_admin ? `<a role="menuitem" class="um-item" href="/admin/stats">${umSvg('stats')}סטטיסטיקה</a>` : ''}
+        <hr class="um-sep">
+        <button type="button" role="menuitem" class="um-item um-out" onclick="doLogout()">${umSvg('out')}התנתקות</button>
+      </div>`;
+  });
+}
+function toggleUserMenu(btn){
+  const menu = btn.nextElementSibling, open = menu.hidden;
+  closeUserMenu();
+  menu.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
 }
 function closeUserMenu(){
-  document.getElementById('userDropdown').classList.remove('open');
+  document.querySelectorAll('.um-menu').forEach(m => { m.hidden = true; m.previousElementSibling?.setAttribute('aria-expanded', 'false'); });
 }
-document.addEventListener('click', e => {
-  if(!e.target.closest('.user-menu-wrap')) closeUserMenu();
-});
+document.addEventListener('click', e => { if(!e.target.closest('.um')) closeUserMenu(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeUserMenu(); });
+updateUserUI();
 
 /* ════════════════════════════════════════
    SERVER API HELPERS

@@ -5,7 +5,7 @@ import express from 'express';
 import Database from 'better-sqlite3';
 import { setupUsage, costOf, classifyError, USER_MESSAGES } from '../server/usage.js';
 import { setupEvents } from '../server/analytics.js';
-import { makeRequireAdmin, statsSummary } from '../server/stats.js';
+import { makeRequireAdmin, statsSummary, isAdminEmail } from '../server/stats.js';
 import { anthropicCaller, PipelineError } from '../server/pipeline/index.js';
 
 const CHECK = 'abcdefghij0123456789';
@@ -187,4 +187,11 @@ test('בדיקות מלפני הוספת הסבבים נספרות כסבב אח
   log.recordUsage({ checkId: CHECK, stage: 'extract', model: 'claude-sonnet-4-6', usage: { input_tokens: 10000 } });
   assert.equal(statsSummary(db).cost.rounds, 1);
   assert.equal(log.startRound(CHECK, 'u', 1).round, 2);
+});
+
+test('מנהל: לפי ADMIN_EMAIL בלבד, בלי תלות ברישיות ורווחים. בלי ADMIN_EMAIL אף אחד', () => {
+  assert.equal(isAdminEmail('Admin@Example.test ', ' admin@example.test'), true);
+  assert.equal(isAdminEmail('user@example.test', 'admin@example.test'), false);
+  assert.equal(isAdminEmail('admin@example.test', ''), false);
+  assert.equal(isAdminEmail('', ''), false);
 });
