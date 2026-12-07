@@ -106,7 +106,7 @@ function variant() {
   const x = JSON.parse(JSON.stringify(CASE));
   for (const d of x.documents) {
     if (d.kind === 'payslip' && d.employer === PAY) d.employment_start = '2025-09-01';
-    if (d.kind === 'form_106' && d.year === 2023 && d.employer === 'רשות מקומית') d.coordination = { rate: 0, ceiling: 22756, above: 0.2 };
+    if (d.kind === 'form_106' && d.year === 2023 && d.employer === 'רשות מקומית') d.coordination = { rate: 0, ceiling: 30000, above: 0.25 };
   }
   x._meta.confirmations.person.degree_date = '2022-09';
   const cv = normalize(x, x._meta.confirmations);

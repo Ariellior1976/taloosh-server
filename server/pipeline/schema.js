@@ -49,7 +49,7 @@ export const EXTRACT_TOOL = {
             coordination: {
               type: ['object', 'null'],
               properties: { rate: n, ceiling: n, above: n },
-              description: 'תיאום מס שמופיע בתלוש או בטופס 106 (שיעור, תקרה ושיעור מעל התקרה). אחוזים כשבר עשרוני: 23% = 0.23. למשל "0 עד 22,756 ו-20% מעל": rate 0, ceiling 22756, above 0.2',
+              description: 'תיאום מס שמופיע בתלוש או בטופס 106 (שיעור, תקרה ושיעור מעל התקרה). אחוזים כשבר עשרוני: 23% = 0.23. למשל "0 עד 30,000 ו-25% מעל": rate 0, ceiling 30000, above 0.25',
             },
             coordination_table: {
               type: 'array',
