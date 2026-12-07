@@ -2,12 +2,17 @@
 import { FUNNEL } from './analytics.js';
 import { ERROR_LABELS } from './usage.js';
 
+/** האם המייל הוא ADMIN_EMAIL. בלי ADMIN_EMAIL מוגדר: אף אחד. */
+export function isAdminEmail(email, admin = process.env.ADMIN_EMAIL) {
+  const a = String(admin || '').trim().toLowerCase();
+  return !!a && String(email || '').trim().toLowerCase() === a;
+}
+
 /** middleware: רק מי שהמייל שלו הוא ADMIN_EMAIL. אותה בדיקה לכל /api/admin/*. */
 export function makeRequireAdmin(db, adminEmail = () => process.env.ADMIN_EMAIL) {
   return (req, res, next) => {
-    const admin = String(adminEmail() || '').trim().toLowerCase();
     const user = req.user?.id ? db.prepare('SELECT email FROM users WHERE id=?').get(req.user.id) : null;
-    if (!admin || user?.email?.toLowerCase() !== admin) return res.status(403).json({ error: 'אין הרשאה' });
+    if (!isAdminEmail(user?.email, adminEmail())) return res.status(403).json({ error: 'אין הרשאה' });
     next();
   };
 }

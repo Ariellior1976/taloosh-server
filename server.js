@@ -16,7 +16,7 @@ import { runRules } from './server/engine/rules.js';
 import { buildLetters } from './server/engine/letters.js';
 import { setupEvents, cleanProps, CLIENT_EVENTS, SESSION_RE } from './server/analytics.js';
 import { setupUsage, USER_MESSAGES } from './server/usage.js';
-import { makeRequireAdmin, statsSummary } from './server/stats.js';
+import { makeRequireAdmin, statsSummary, isAdminEmail } from './server/stats.js';
 
 dotenv.config();
 
@@ -136,7 +136,7 @@ app.post('/api/auth/register', async (req, res) => {
     db.prepare('INSERT INTO users (id,email,password_hash,name) VALUES (?,?,?,?)')
       .run(id, email, await bcrypt.hash(password, 10), name || '');
     const token = jwt.sign({ id, email, name: name||'' }, JWT_SECRET, { expiresIn: '30d' });
-    res.json({ token, user: { id, email, name: name||'' } });
+    res.json({ token, user: { id, email, name: name||'', is_admin: isAdminEmail(email) } });
   } catch(e) { res.status(500).json({ error: 'שגיאה בהרשמה' }); }
 });
 
@@ -149,13 +149,14 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).json({ error: 'אימייל או סיסמה שגויים' });
     db.prepare('UPDATE users SET last_login=unixepoch() WHERE id=?').run(user.id);
     const token = jwt.sign({ id: user.id, email: user.email, name: user.name }, JWT_SECRET, { expiresIn: '30d' });
-    res.json({ token, user: { id: user.id, email: user.email, name: user.name } });
+    res.json({ token, user: { id: user.id, email: user.email, name: user.name, is_admin: isAdminEmail(user.email) } });
   } catch(e) { res.status(500).json({ error: 'שגיאה בהתחברות' }); }
 });
 
 app.get('/api/auth/me', auth, (req, res) => {
   const user = db.prepare('SELECT id,email,name FROM users WHERE id=?').get(req.user.id);
-  res.json(user);
+  // is_admin רק מציג את הקישור לסטטיסטיקה. ההרשאה נבדקת בשרת בכל /api/admin/*
+  res.json(user ? { ...user, is_admin: isAdminEmail(user.email) } : user);
 });
 
 // ── PROFILE ──
