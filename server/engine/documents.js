@@ -194,7 +194,10 @@ export function letterCheck(c, f) {
       return { ok: false, reason: 'מכתב לא זמין: הסכום יצא מספר אחד, אבל הוא תלוי בתקרת זיכוי הפנסיה שעדיין לא אומתה, ולכן היה צריך לצאת טווח. כנראה ההפקדות לפנסיה לא נקראו נכון.' };
   }
   for (const s of slipsFor(c, f)) {
-    const bad = (RULE_FIELDS[f.rule] || []).find(x => lowIn(s.low_conf, x) || s.suspect?.[x]);
+    // חודש בלי שכר (למשל חל"ת): שדה ריק שסומן "לא בטוח" לא נכנס לחישוב, ולא חוסם מכתב
+    const unpaid = !(Number(s.gross) > 0);
+    const bad = (RULE_FIELDS[f.rule] || []).find(x => s.suspect?.[x]
+      || (lowIn(s.low_conf, x) && !(unpaid && !x.includes('.') && (s[x] === null || s[x] === undefined))));
     if (bad) return { ok: false, reason: `מכתב לא זמין: לא בטוח שקראנו נכון את ${FIELD_HE[bad] || bad} בתלוש של ${s.employer} (${heMonth(s.month)}).`
       + (REVIEWABLE.includes(bad) ? ' אפשר לאשר את הערך מול התלוש בשלב האישור, בכרטיס "ערכים שכדאי לאשר".' : ' אפשר להעלות צילום ברור יותר של התלוש.') };
   }

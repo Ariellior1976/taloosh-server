@@ -290,7 +290,9 @@ export function split(extraction, values = {}) {
     const row = {
       employer, employer_raw: d.employer_raw, workplace: d.workplace, year, doc: i, source_file: Number.isInteger(num(d.source_file)) ? num(d.source_file) : null,
       income: num(d.income), income_tax: num(d.income_tax), pension_employee: num(d.pension_employee),
-      points: num(d.credit_points), months: d.months || null,
+      // נקודות זיכוי מהטופס משמשות רק להשוואה. ערך שנקרא בלי ביטחון או לא סביר (למשל 20) לא משמש
+      points: num(d.credit_points) !== null && num(d.credit_points) >= 0 && num(d.credit_points) <= 15 && !lowConfOf(d).includes('credit_points') ? num(d.credit_points) : null,
+      months: d.months || null,
       // הפרשי 8(ג): כלולים בהכנסה ונשארים בשנה שבה שולמו (פריסה לשנים קודמות היא בקשה של הנישום). רק לתצוגה
       prior_year_diffs: (Array.isArray(d.prior_year_diffs) ? d.prior_year_diffs : [])
         .filter(x => x && Number.isInteger(num(x.year)) && num(x.income) !== null)
@@ -310,6 +312,14 @@ export function split(extraction, values = {}) {
       if (Object.prototype.hasOwnProperty.call(values, k)) { row[field] = num(values[k]); row.confirmed.push(field); }
     }
     Object.assign(row.suspect, suspect106(row, row.confirmed));
+    // בטופס 106 של מעסיק ידוע (משרד החינוך) שורות ההפרשים הן הפרשי 8(ג), שכלולים בסה"כ בשורה 158/172.
+    // כשהמחלץ רשם אותן כ"תיקון שומה", כנראה גם ההכנסה נקראה בלי ההפרשים: לא מזיזים בשקט. השורה עוברת להערת 8(ג) ומסומנת לבדיקה
+    if (row.prior_year_diff && KNOWN_EMPLOYERS[fileKey(d.deductions_file)]) {
+      const x = row.prior_year_diff;
+      row.prior_year_diffs.push({ year: num(x.year), income: num(x.income), income_tax: num(x.income_tax), pension: null });
+      row.prior_year_diff = null;
+      if (!row.confirmed.includes('income')) row.suspect.income ||= 'diff_field';
+    }
     row.low_conf = row.low_conf.filter(f => !row.confirmed.includes(f));
     rows106.push(row);
     (forms_106[year] ||= []).push(row);
@@ -439,6 +449,7 @@ const WHY_106 = {
   equals_pension: () => 'מס ההכנסה וההפקדה לפנסיה נקראו כאותו סכום',
   implausible: f => `נקרא ערך לא סביר ב${{ income: 'הכנסה', income_tax: 'מס', pension_employee: 'פנסיה' }[f]}`,
   low_confidence: f => `${{ income: 'ההכנסה', income_tax: 'המס', pension_employee: 'הפנסיה' }[f]} לא נקרא בביטחון`,
+  diff_field: () => 'שורת ההפרשים לשנה קודמת נקראה כ"תיקון שומה". בטופס הזה אלה הפרשי 8(ג), שכלולים בסה"כ בשורה 158/172. צריך לבדוק שההכנסה היא הסה"כ',
 };
 /** שורה לכל טופס 106: שנה, מעסיק, הכנסה, מס ופנסיה, עם הסיבה לבדוק אותו אם יש. המשתמש מסמן "בדקתי מול הטופס". */
 export function forms106Review(parts) {
