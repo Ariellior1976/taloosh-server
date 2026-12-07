@@ -345,6 +345,7 @@ export function split(extraction, values = {}) {
       // נקודות זיכוי מהטופס משמשות רק להשוואה. ערך שנקרא בלי ביטחון או לא סביר (למשל 20) לא משמש
       points: num(d.credit_points) !== null && num(d.credit_points) >= 0 && num(d.credit_points) <= 15 && !lowConfOf(d).includes('credit_points') ? num(d.credit_points) : null,
       months: d.months || null,
+      coordination: d.coordination && num(d.coordination.rate) !== null ? d.coordination : null,
       // הפרשי 8(ג): כלולים בהכנסה ונשארים בשנה שבה שולמו (פריסה לשנים קודמות היא בקשה של הנישום). רק לתצוגה
       prior_year_diffs: (Array.isArray(d.prior_year_diffs) ? d.prior_year_diffs : [])
         .filter(x => x && Number.isInteger(num(x.year)) && num(x.income) !== null)

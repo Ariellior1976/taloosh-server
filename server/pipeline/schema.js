@@ -21,6 +21,9 @@ export const EXTRACT_TOOL = {
             kind: { type: 'string', enum: ['payslip', 'employment_details', 'coordination_letter', 'form_106', 'other'] },
             employer: { ...s, description: 'שם המעסיק, בעל תיק הניכויים, כפי שמופיע במסמך. לא שם בית הספר או המוסד שבו עובדים (הוא נרשם ב-workplace). בתלוש ובטופס 106 של משרד החינוך: "משרד החינוך"' },
             workplace: { ...s, description: 'שם בית הספר או המוסד שבו עובדים, וסמל המוסד אם מופיע, כשהוא שונה מהמעסיק. אחרת null' },
+            payroll_officer: { ...s, description: 'שם חשב השכר, רק אם כתוב במסמך (בתלוש ובטופס 106 של משרד החינוך: "חשב שכר"). אחרת null' },
+            payroll_district: { ...s, description: 'המחוז, רק אם כתוב במסמך (בתלוש ובטופס 106 של משרד החינוך: "מחוז"). אחרת null' },
+            payroll_phone: { ...s, description: 'טלפון של חשב השכר או של מחלקת השכר, רק אם כתוב במסמך. אחרת null' },
             deductions_file: { ...s, description: 'מספר תיק ניכויים של המעסיק, כפי שמופיע במסמך (בתלוש, באישור תיאום ובטופס 106). ספרות בלבד' },
             source_file: { type: ['integer', 'null'], description: 'מספר הקובץ שממנו נלקח המסמך, לפי הכותרת "קובץ N" שלפניו' },
             // תלוש

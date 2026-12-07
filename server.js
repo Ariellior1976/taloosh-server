@@ -11,7 +11,9 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { calcMonthly } from './server/engine/index.js';
 import { SALARY } from './server/engine/data.js';
-import { anthropicCaller, extractDocuments, prefill, runCheck, PipelineError } from './server/pipeline/index.js';
+import { anthropicCaller, extractDocuments, prefill, normalize, runCheck, PipelineError } from './server/pipeline/index.js';
+import { runRules } from './server/engine/rules.js';
+import { buildLetters } from './server/engine/letters.js';
 import { setupEvents, cleanProps, CLIENT_EVENTS, SESSION_RE } from './server/analytics.js';
 
 dotenv.config();
@@ -299,6 +301,20 @@ app.get('/api/admin/documents', auth, (req, res) => {
   const user = db.prepare('SELECT email FROM users WHERE id=?').get(req.user.id);
   if (!admin || user?.email?.toLowerCase() !== admin) return res.status(403).json({ error: 'אין הרשאה' });
   res.json(documentsSummary());
+});
+
+// ── מכתבים מבדיקת התלוש: מתבניות בקוד, בלי מודל. פרטים אישיים לא נשלחים: הדפדפן ממלא אותם ──
+app.post('/api/letters', auth, (req, res) => {
+  const { extraction, confirmations, answers } = req.body || {};
+  if (!extraction || !Array.isArray(extraction.documents) || extraction.documents.length > 300)
+    return res.status(400).json({ error: 'חסרים נתוני מסמכים' });
+  try {
+    const c = normalize(extraction, confirmations || {});
+    res.json({ letters: buildLetters(c, runRules(c), answers && typeof answers === 'object' ? answers : {}) });
+  } catch (e) {
+    console.error('letters failed:', e.message);
+    res.status(500).json({ error: 'שגיאה בהכנת המכתבים' });
+  }
 });
 
 // ── LETTER ──

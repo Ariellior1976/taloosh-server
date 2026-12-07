@@ -923,6 +923,13 @@ body.home-mode #pg-az{padding-top:0}
 #pg-az .ck-seg button{flex:1;font-size:15px;padding:10px 12px;border-radius:10px;border:0;cursor:pointer;min-height:44px;background:transparent;color:#4A5160}
 #pg-az .ck-seg button[aria-pressed=true]{background:#FFFFFF;color:#1D2330;font-weight:500;box-shadow:0 2px 8px -2px rgba(29,35,48,.18)}
 #pg-az .ck-var p{margin:14px 0 0;font-size:14px;line-height:1.65;color:#4A5160}
+#pg-az .ck-lsub{margin-top:14px;display:flex;flex-direction:column;gap:6px}
+#pg-az .ck-lsub button{font-family:inherit;font-size:15px;text-align:right;padding:11px 14px;border-radius:12px;border:1px solid #E0DBD0;background:#FFFFFF;color:#1D2330;cursor:pointer;min-height:44px;transition:border-color .2s,background .2s}
+#pg-az .ck-lsub button:hover{border-color:#1D2330}
+#pg-az .ck-lsub button[aria-pressed=true]{background:#1D2330;border-color:#1D2330;color:#F5F2EC;font-weight:500}
+#pg-az .ck-lf{display:flex;flex-direction:column;gap:6px;margin-top:14px;font-size:14px;color:#4A5160}
+#pg-az .ck-lf .ck-in{width:100%}
+#pg-az .ck-q + .ck-q{margin-top:22px}
 #pg-az .ck-paper-wrap{flex:2 1 560px;min-width:0;perspective:1800px}
 #pg-az .ck-paper{background:#FFFFFF;border-radius:20px;padding:48px 52px;box-shadow:0 2px 0 rgba(29,35,48,.04),0 50px 80px -50px rgba(29,35,48,.45),0 0 0 1px #EEEAE2;
   transform:rotateX(4deg) rotateY(-3deg);transform-origin:center top;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
@@ -2172,6 +2179,9 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
       <div class="ck-cols ck-up ck-d1" style="gap:36px">
         <aside class="ck-col-side" style="gap:28px">
           <div class="ck-tabs" role="tablist" aria-label="נמען" id="ckRcpList"></div>
+          <div class="ck-var" id="ckLetList" hidden></div>
+          <div class="ck-var" id="ckQs" hidden></div>
+          <div class="ck-var" id="ckFields" hidden></div>
           <div class="ck-var" id="ckVar" hidden>
             <div class="ck-var-t">איפה תשלחו?</div>
             <div class="ck-seg">
@@ -3534,7 +3544,7 @@ const CK_STEPS = [['upload','מסמכים'],['confirm','אישור נתונים'
 const CK_RCP = {
   tax: { name:'רשות המסים', sub:'פקיד השומה באזור שלכם', link:'מכתב לרשות המסים',
          channel:'עדכון ההכנסה הצפויה במערכת תיאום המס המקוונת הוא הדרך הקצרה. אם אי אפשר, שלחו את המכתב בפנייה מקוונת לפקיד השומה.' },
-  pay: { name:'מחלקת השכר', sub:'אצל המעסיק, דרך מזכירות בית הספר', link:'מכתב למחלקת השכר',
+  pay: { name:'מחלקת השכר', sub:'אצל המעסיק: פורטל שכר, מייל או מזכירות', link:'מכתב למחלקת השכר',
          channel:'שלחו במייל למחלקת השכר או דרך מזכירות בית הספר, וצרפו את התלוש ואת פירוט נתוני ההעסקה.' },
   moe: { name:'משרד החינוך', sub:'חשב השכר', link:'פנייה למשרד החינוך',
          channel:'פנייה מקוונת בפורטל עובדי הוראה. צרפו את התלוש שעליו אתם שואלים.' }
@@ -4424,41 +4434,155 @@ async function ckAddMore(e){
   else if(ck.result){ ckShow('ckFail', false); ckRenderFindings(); toast('לא הצלחנו לקרוא את המסמך החדש', 'twarn'); }
 }
 
-/* ── שלב 4: מכתבים ── */
+/* ── שלב 4: מכתבים ──
+   המכתבים נבנים בשרת מתבניות בקוד (/api/letters), בלי מודל. שם, מספר זהות וטלפון נשמרים רק בדפדפן הזה
+   וממולאים כאן במקום הסימונים {{...}}. מכתב לא מוצג עד שמולאו כל השדות והשאלות שהוא צריך. */
+const CK_ID_KEY = 'tl_letter_fields';
+function ckIdLoad(){ try{ return JSON.parse(localStorage.getItem(CK_ID_KEY) || '{}') || {}; }catch(e){ return {}; } }
+function ckIdSave(v){ try{ localStorage.setItem(CK_ID_KEY, JSON.stringify(v)); }catch(e){} }
+ck.letAnswers = { channel:{}, form101:{} };
+ck.letId = null;
+
 function ckOpenLetters(who){
   if(!ck.result) return;
   if(who) ck.who = who;
   else { const first = ck.findings.find(f => ckRcpOf(f) && f.letter?.ok); ck.who = first ? ckRcpOf(first) : 'pay'; }
+  const ids = ckIdLoad();
+  if(!ids.name && currentUser?.name){ ids.name = currentUser.name; ckIdSave(ids); }
   ckStep('letter_opened');
   ckGo('letters');
+  if(!ck.letters.list && !ck.letters.loading) ckGenLetters();
   ckRenderLetters();
 }
 // מכתב רק על ממצא שכל מסמכי החובה שלו הועלו וכל הערכים שלו נקראו בביטחון (f.letter מהשרת)
 function ckIssuesFor(who){ return ck.findings.filter(f => ckRcpOf(f) === who && f.letter?.ok); }
+function ckLettersFor(who){ return (ck.letters.list || []).filter(l => l.recipient === who); }
+async function ckGenLetters(){
+  ck.letters = Object.assign({}, ck.letters, { loading:true, error:null });
+  if(ck.step === 'letters') ckRenderLetters();
+  try{
+    const d = await apiPost('/api/letters', { extraction: ck.extraction, confirmations: ck.conf, answers: ck.letAnswers });
+    if(d.error) throw new Error(d.error);
+    ck.letters = { list: d.letters || [] };
+  }catch(e){
+    console.error(e);
+    ck.letters = { error: 'לא הצלחנו להכין את המכתבים: ' + (e.message || e) + '.' };
+  }
+  if(ck.step === 'letters') ckRenderLetters();
+}
+function ckCurLetter(){
+  const mine = ckLettersFor(ck.who);
+  return mine.find(l => l.id === ck.letId) || mine[0] || null;
+}
+// שדה לא חובה שנשאר ריק נעלם מהמכתב יחד עם המילים שלפניו (prefix), למשל ", מחוז "
+function ckFill(text, vals, fields = []){
+  const pre = Object.fromEntries(fields.map(f => [f.key, f.prefix || '']));
+  return text.replace(/\{\{(\w+)\}\}/g, (m, k) => {
+    let v = (vals[k] || '').trim(); if(!v) return '';
+    const w = (pre[k] || '').replace(/[,\s]+/g, ' ').trim(); // "מחוז": לא לכפול אם המשתמש כבר כתב "מחוז ירושלים"
+    if(w && v.startsWith(w + ' ')) v = v.slice(w.length + 1).trim();
+    return (pre[k] || '') + v;
+  }).replace(/[ \t]+$/gm, '').replace(/ {2,}/g, ' ');
+}
+// מה עוד חסר כדי להציג את המכתב: שדות חובה ושאלות חובה
+function ckLetMissing(L, vals){
+  const out = (L.fields || []).filter(f => f.required && !(vals[f.key] || '').trim()).map(f => f.label);
+  const qOpen = (L.questions || []).some(q => q.required && (q.type === 'choice' ? !q.value : !(q.value && ['yes', 'no'].includes(q.value.submitted))));
+  if(qOpen) out.push(out.length ? 'ולענות על השאלות שלמעלה' : 'לענות על השאלות שלמעלה');
+  return out;
+}
 function ckRenderLetters(){
   document.getElementById('ckRcpList').innerHTML = Object.entries(CK_RCP).map(([k, r]) => {
-    const n = ckIssuesFor(k).length;
-    const badge = n ? (n === 1 ? 'נושא אחד' : n + ' נושאים') : 'כללי';
+    const n = ckLettersFor(k).length;
+    const badge = ck.letters.list ? (n ? (n === 1 ? 'מכתב אחד' : n + ' מכתבים') : 'אין מכתב') : '';
     return `<button type="button" role="tab" class="ck-rcp" aria-selected="${k === ck.who}" onclick="ckPickRcp('${k}')">
-      <span class="ck-rcp-tx"><b>${r.name}</b><small>${r.sub}</small></span><span class="ck-badge">${badge}</span></button>`;
+      <span class="ck-rcp-tx"><b>${r.name}</b><small>${r.sub}</small></span>${badge ? `<span class="ck-badge">${badge}</span>` : ''}</button>`;
   }).join('');
+  const L = ckCurLetter();
+  const mine = ckLettersFor(ck.who);
+  // כמה מכתבים לאותו גוף (למשל תיקון תיאום והחזר לכל שנה): בוחרים אחד
+  const sub = document.getElementById('ckLetList');
+  sub.innerHTML = mine.length > 1 ? `<div class="ck-var-t">איזה מכתב?</div><div class="ck-lsub">${mine.map(l =>
+    `<button type="button" aria-pressed="${L && l.id === L.id}" onclick="ckPickLetter('${ckEsc(l.id)}')">${ckEsc(l.tab)}</button>`).join('')}</div>` : '';
+  ckShow('ckLetList', mine.length > 1);
   const isTax = ck.who === 'tax';
-  ckShow('ckVar', isTax);
+  ckShow('ckVar', isTax && !!L);
   document.getElementById('ckVarClean').setAttribute('aria-pressed', String(ck.variant === 'clean'));
   document.getElementById('ckVarEmail').setAttribute('aria-pressed', String(ck.variant === 'email'));
   document.getElementById('ckVarNote').textContent = ck.variant === 'clean'
-    ? 'בגרסה הזו אין גרשיים, סימן אחוז, ₪, לוכסנים, סוגריים או נקודתיים. האתר הממשלתי חוסם את התווים האלה.'
+    ? 'בגרסה הזו המכתב כתוב בלי גרשיים, סימן אחוז, ₪, לוכסנים, סוגריים או נקודתיים. האתר הממשלתי חוסם את התווים האלה.'
     : 'גרסה רגילה, עם כל הסימנים. מתאימה למייל.';
-  document.getElementById('ckChannel').textContent = CK_RCP[ck.who].channel;
   document.getElementById('ckMeta').textContent = isTax && ck.variant === 'clean' ? 'גרסה לאתר ממשלתי' : 'גרסה למייל';
   document.getElementById('ckCopyL').textContent = 'להעתיק';
-  const L = ck.letters[ck.who];
   ckShow('ckLetErr', false);
-  if(!L){ ckGenLetter(ck.who); return; }
-  if(L.loading){ ckShowLetter(null); return; }
-  if(L.error){ ckShowLetter(null); ckShow('ckLetWait', false); const e = document.getElementById('ckLetErr'); e.innerHTML = ckEsc(L.error)+' <button type="button" class="ck-go" style="padding:0 6px" onclick="ckGenLetter(ck.who)">לנסות שוב</button>'; e.hidden = false; return; }
-  const text = isTax && ck.variant === 'clean' ? ckCleanLetter(L.text) : L.text;
-  ckShowLetter(ckSplitLetter(text));
+  ckRenderLetFields(L);
+  ckRenderLetQs(L);
+  document.getElementById('ckChannel').textContent = L ? L.channel : CK_RCP[ck.who].channel;
+  ckShow('ckChannel', true);
+  if(ck.letters.loading || !ck.letters.list && !ck.letters.error){ ckShowLetter(null); return; }
+  const err = ck.letters.error || (L && L.error) || (!L ? 'אין כרגע מכתב לגוף הזה: אין ממצא שאפשר לשלוח עליו מכתב.' : null);
+  if(err){
+    ckShowLetter(null); ckShow('ckLetWait', false);
+    const e = document.getElementById('ckLetErr');
+    e.innerHTML = ckEsc(err) + (ck.letters.error ? ' <button type="button" class="ck-go" style="padding:0 6px" onclick="ckGenLetters()">לנסות שוב</button>' : '');
+    e.hidden = false; return;
+  }
+  const vals = ckIdLoad();
+  const miss = ckLetMissing(L, vals);
+  if(miss.length){
+    ckShowLetter(null); ckShow('ckLetWait', false);
+    const e = document.getElementById('ckLetErr');
+    e.textContent = 'כדי להציג את המכתב צריך למלא: ' + miss.join(', ') + '.';
+    e.hidden = false; return;
+  }
+  const v = isTax && ck.variant === 'clean' ? L.clean : L.email;
+  const subject = ckFill(v.subject, vals, L.fields);
+  let body = ckFill(v.body, vals, L.fields);
+  if(isTax && ck.variant === 'clean') body = ckCleanLetter(body);
+  ckShowLetter({ subject, body });
+}
+function ckRenderLetFields(L){
+  const box = document.getElementById('ckFields');
+  if(!L){ box.innerHTML = ''; ckShow('ckFields', false); return; }
+  const vals = ckIdLoad();
+  box.innerHTML = `<div class="ck-var-t">פרטים למכתב</div>
+    <p>נשמרים רק בדפדפן הזה, ולא נשלחים לשרת.</p>
+    ${(L.fields || []).map(f => `<label class="ck-lf"><span>${ckEsc(f.label)}${f.required ? '' : ' (לא חובה)'}</span>
+      <input class="ck-in" type="${f.key === 'phone' ? 'tel' : 'text'}" ${f.key === 'id_number' ? 'inputmode="numeric" autocomplete="off"' : ''} data-k="${ckEsc(f.key)}" value="${ckEsc(vals[f.key] || '')}"></label>`).join('')}`;
+  box.querySelectorAll('input[data-k]').forEach(el => el.addEventListener('input', () => {
+    const v = ckIdLoad(); v[el.dataset.k] = el.value; ckIdSave(v);
+    clearTimeout(ck.letT); ck.letT = setTimeout(ckRenderLetterOnly, 250);
+  }));
+  ckShow('ckFields', true);
+}
+// אחרי הקלדה בשדה: רק המכתב מתעדכן, כדי לא לאבד את הפוקוס
+function ckRenderLetterOnly(){
+  const fields = document.getElementById('ckFields');
+  const active = document.activeElement?.dataset?.k;
+  ckRenderLetters();
+  if(active){ const el = fields.querySelector(`input[data-k="${active}"]`); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+}
+function ckRenderLetQs(L){
+  const box = document.getElementById('ckQs');
+  const qs = L?.questions || [];
+  if(!qs.length){ box.innerHTML = ''; ckShow('ckQs', false); return; }
+  box.innerHTML = qs.map(q => {
+    if(q.type === 'choice') return `<div class="ck-q"><div class="ck-var-t">${ckEsc(q.label)}</div><div class="ck-lsub">${q.options.map(o =>
+      `<button type="button" aria-pressed="${q.value === o.value}" onclick="ckAnswer('${ckEsc(q.key)}','${o.value}')">${ckEsc(o.label)}</button>`).join('')}</div></div>`;
+    const v = q.value || {};
+    return `<div class="ck-q"><div class="ck-var-t">${ckEsc(q.label)}</div>
+      <div class="ck-seg"><button type="button" aria-pressed="${v.submitted === 'yes'}" onclick="ckAnswer('${ckEsc(q.key)}',{submitted:'yes',date:ck101Date('${ckEsc(q.key)}')})">כן</button>
+      <button type="button" aria-pressed="${v.submitted === 'no'}" onclick="ckAnswer('${ckEsc(q.key)}',{submitted:'no'})">עוד לא</button></div>
+      ${v.submitted === 'yes' ? `<label class="ck-lf"><span>תאריך ההגשה (אם ידוע)</span><input class="ck-in" type="date" value="${ckEsc(v.date || '')}" onchange="ckAnswer('${ckEsc(q.key)}',{submitted:'yes',date:this.value})"></label>` : ''}
+      <p>${v.submitted === 'no' ? 'המכתב יציין שטופס 101 מעודכן מצורף. מלאו אותו ושלחו יחד עם המכתב.' : 'בטופס 101 מציינים שזו המשכורת היחידה שלכם.'}</p></div>`;
+  }).join('');
+  ckShow('ckQs', true);
+}
+function ck101Date(key){ const [, emp] = key.split('|'); return ck.letAnswers.form101[emp]?.date || ''; }
+function ckAnswer(key, value){
+  const [kind, emp] = key.split('|');
+  ck.letAnswers[kind] = Object.assign({}, ck.letAnswers[kind], { [emp]: value });
+  ckGenLetters();
 }
 function ckShowLetter(doc){
   ckShow('ckLetWait', !doc);
@@ -4467,45 +4591,12 @@ function ckShowLetter(doc){
   ckShow('ckSubj', !!(doc && doc.subject));
   document.getElementById('ckCopy').disabled = !doc;
 }
-function ckPickRcp(k){ ck.who = k; ckRenderLetters(); }
+function ckPickRcp(k){ ck.who = k; ck.letId = null; ckRenderLetters(); }
+function ckPickLetter(id){ ck.letId = id; ckRenderLetters(); }
 function ckSetVariant(v){ ck.variant = v; ckRenderLetters(); }
-async function ckGenLetter(who){
-  const r = CK_RCP[who];
-  ck.letters[who] = { loading:true };
-  if(ck.who === who) ckRenderLetters();
-  // רק מה שהמנוע חישב: כותרת, פירוט, סכום וסימון אם הנתון אומת. המכתב לא מוסיף מספרים.
-  const issues = (ckIssuesFor(who).length ? ckIssuesFor(who) : ck.findings.filter(f => f.letter?.ok))
-    .map(f => ({ rule: f.rule, title: f.title, detail: f.detail, amount: f.amount, employer: f.employer,
-                 to_clarify: f.to_clarify, verified: f.verified, unverified_reasons: f.unverified_reasons }));
-  try{
-    const d = await apiPost('/api/letter', {
-      letterType: 'מכתב אל ' + r.name + ' (' + r.sub + '). שורת הנדון מתחילה במילה "הנדון". בלי הסברים לפני המכתב או אחריו.',
-      issues
-    });
-    if(d.error) throw new Error(d.error);
-    if(!d.letter || !d.letter.trim()) throw new Error('התקבל מכתב ריק');
-    ck.letters[who] = { text: d.letter.trim() };
-  }catch(e){
-    console.error(e);
-    ck.letters[who] = { error: 'לא הצלחנו לכתוב את המכתב: ' + (e.message || e) + '.' };
-  }
-  if(ck.who === who && ck.step === 'letters') ckRenderLetters();
-}
-function ckSplitLetter(text){
-  const t = text.replace(/\*\*|__|^#+\s*/gm, '').trim();
-  const lines = t.split('\n');
-  const i = lines.findIndex(l => /^\s*הנדון/.test(l));
-  if(i < 0) return { subject:'', body:t };
-  const subject = lines[i].trim();
-  const body = lines.slice(0, i).concat(lines.slice(i+1)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  return { subject, body };
-}
-// גרסה לאתרים ממשלתיים: רק אותיות, ספרות, נקודה, פסיק, מקף רגיל ורווח (letters/templates.md)
+// שכבת ביטחון אחרונה לגרסה הנקייה: רק אותיות, ספרות, נקודה, פסיק, מקף רגיל ורווח (התבנית כבר כתובה כך)
 function ckCleanLetter(text){
-  let t = text.replace(/\*\*|__|`/g, '').replace(/^#+\s*/gm, '');
-  t = t.replace(/ש["״]ח/g, 'שקל').replace(/ת["״]ז/g, 'מספר זהות').replace(/₪/g, ' שקל').replace(/%/g, ' אחוז');
-  t = t.replace(/(\d+)\s*\/\s*((?:19|20)\d{2})(?!\d)/g, '$1 משנת $2');
-  t = t.replace(/[–—]/g, '-').replace(/\//g, ' ').replace(/:/g, ',').replace(/^\s*[•*]\s+/gm, '');
+  let t = text.replace(/₪/g, ' שקל').replace(/%/g, ' אחוז').replace(/[–—]/g, '-');
   t = t.replace(/[^\p{L}\p{N}.,\- \n]/gu, ' ');
   return t.replace(/ {2,}/g, ' ').replace(/ +([.,])/g, '$1').replace(/^ +| +$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
 }
