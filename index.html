@@ -1025,6 +1025,17 @@ body.home-mode #pg-az{padding-top:0}
 #pg-az .ck-rev-h b{font-size:17px;font-weight:500}
 #pg-az .ck-rev small{font-size:14px;line-height:1.6;color:#6B7280}
 #pg-az .ck-rev .ck-check{margin-top:8px;font-size:15px}
+#pg-az .ck-rev.sus{background:linear-gradient(180deg,#FFF9EE,#FFFCF6);border-radius:14px;border-top-color:transparent;box-shadow:inset 0 0 0 1px #F1DDB8}
+#pg-az .ck-rev.sus + .ck-rev{border-top-color:transparent}
+#pg-az .ck-tag{display:inline-flex;align-items:center;font-size:12.5px;font-weight:600;line-height:1;padding:5px 10px;border-radius:999px;background:#F6EAD3;color:#7A5A12;letter-spacing:.01em}
+#pg-az .ck-f106-v{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+#pg-az .ck-f106-v label{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:#6B7280}
+#pg-az .ck-f106-v .ck-in{width:100%;min-width:0}
+#pg-az .ck-f106-v .ck-in.sus{border-color:#D9A54A;background:#FFFCF6;box-shadow:0 0 0 3px rgba(217,165,74,.16)}
+#pg-az .ck-f106 .ck-rev-h small{font-size:13.5px;color:#8A8F99;font-weight:400;margin-inline-start:6px}
+#pg-az .ck-f106 .ck-why{color:#8A5A0B}
+#pg-az .ck-emp-q{flex-basis:100%;font-size:14px;color:#8A5A0B;line-height:1.5}
+@media (max-width:560px){#pg-az .ck-f106-v{grid-template-columns:1fr}}
 #pg-az .ck-emp.manual{align-items:flex-end}
 #pg-az .ck-emp.manual .ck-emp-d label{flex-direction:column;align-items:flex-start;gap:4px}
 #pg-az .ck-emp-x{background:none;border:0;color:#6B7280;font:inherit;font-size:14px;cursor:pointer;min-height:44px;padding:0 6px;text-decoration:underline}
@@ -2062,6 +2073,11 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
             <div class="ck-sec-hd"><h2>ערכים שכדאי לאשר</h2><span>מול התלוש</span></div>
             <p class="ck-hint">את הערכים האלה קראנו בלי ביטחון מלא, או שהם לא סבירים. בדיקה שתלויה בהם לא תוציא ממצא עד שתאשרו. שדה ריק = הערך לא מופיע בתלוש.</p>
             <div id="ckReview"></div>
+          </section>
+          <section class="ck-card" id="ckF106Card" hidden>
+            <div class="ck-sec-hd"><h2>טופסי 106</h2><span>מול הטופס</span></div>
+            <p class="ck-hint">שורה לכל טופס: הכנסה חייבת (שדה 158/172), מס הכנסה שנוכה (שדה 042) והפקדות לפנסיה (שדות 045/086). שורה מסומנת לא נכנסת לחישוב החזר המס עד שתבדקו אותה מול הטופס.</p>
+            <div id="ckF106"></div>
           </section>
           <section class="ck-card">
             <div class="ck-sec-hd"><h2>ילדים ושנות לידה</h2><span>קובעים את נקודות הזיכוי</span></div>
@@ -3788,6 +3804,7 @@ function ckFillConfirm(){
   document.getElementById('ckForecast').value = prevConf?.forecast_monthly_taxable ?? P.forecast_monthly_taxable ?? '';
   ckShow('ckEmpCard', true);
   ckRenderReview(P.review || [], prevConf?.values || {});
+  ckRenderF106(P.forms_106 || [], prevConf?.values || {});
 
   ckRenderFound(P);
   ckRenderUnrec();
@@ -4012,6 +4029,11 @@ function ckCheckMissing(){
   if(badKid) miss.push('שנת לידה תקינה לכל ילד');
   if(!document.getElementById('ckKidsOk').checked) miss.push('אישור ששנות הלידה של הילדים נכונות');
   const reqMiss = (ck.req || []).filter(i => i.status === 'missing');
+  document.querySelectorAll('#ckEmps .ck-emp[data-to-unknown]').forEach(row => {
+    const to = row.querySelector('.ck-emp-to'), empty = !to.value;
+    to.classList.toggle('missing', empty);
+    if(empty) miss.push(`החודש האחרון ששולם בו שכר אצל ${row.dataset.name} (שדה "עד")`);
+  });
   if(reqMiss.length) miss.push('מסמכי חובה: ' + reqMiss.map(i => i.label).join(', ') + ' (להעלות, או לסמן "אין לי את זה")');
   document.getElementById('ckGender').classList.toggle('missing', !document.getElementById('ckGender').value);
   const soft = [];
@@ -4019,8 +4041,10 @@ function ckCheckMissing(){
     const el = document.getElementById(id); const empty = el.value === '';
     el.classList.toggle('missing', empty); if(empty) soft.push(label);
   });
+  const f106 = [...document.querySelectorAll('#ckF106 .ck-f106.sus')].filter(r => !r.querySelector('.ck-rev-ok').checked).length;
   const lines = [];
   if(miss.length) lines.push('לפני שממשיכים: ' + miss.join(', ') + '.');
+  if(f106) lines.push((f106 === 1 ? 'טופס 106 אחד מסומן' : f106 + ' טופסי 106 מסומנים') + ' לבדיקה. השנים שלהם לא ייכנסו לחישוב החזר המס עד שתסמנו "בדקתי מול הטופס".');
   if(soft.length) lines.push('לא מצאנו במסמכים ' + soft.join(' ו') + '. בלי זה בדיקת הוותק תסתמך רק על התלוש.');
   document.getElementById('ckMissingTx').textContent = lines.join(' ');
   ckShow('ckMissing', lines.length > 0);
@@ -4031,13 +4055,15 @@ function ckEmpRow(e){
   const row = document.createElement('div');
   row.className = 'ck-row ck-emp';
   row.dataset.name = e.name;
+  if(e.to_unknown) row.dataset.toUnknown = '1';
   row.innerHTML = `
       <span class="ck-emp-n">${ckEsc(e.name)}</span>
       <span class="ck-emp-d">
         <label>מ־<input class="ck-in ck-in-m ck-emp-from" type="month" value="${ckEsc(e.from || '')}" aria-label="${ckEsc(e.name)}: חודש התחלה"></label>
         <label>עד <input class="ck-in ck-in-m ck-emp-to" type="month" value="${ckEsc(e.to || '')}" aria-label="${ckEsc(e.name)}: חודש סיום (ריק אם עדיין עובדים שם)"></label>
-      </span>`;
+      </span>${e.to_unknown ? `<small class="ck-emp-q">בתלושים שהועלו מ${ckEsc(e.name)} יש רק חודשי חל"ת. באיזה חודש שולם שכר לאחרונה? ממלאים אותו ב"עד".</small>` : ''}`;
   document.getElementById('ckEmps').appendChild(row);
+  row.querySelector('.ck-emp-to').addEventListener('input', ckCheckMissing);
 }
 
 // מעסיק שאין ממנו תלוש עדכני (למשל בחל"ת): שם, חודשים והכנסה חודשית משוערת
@@ -4062,11 +4088,11 @@ function ckRenderReview(list, values){
   box.innerHTML = list.map(r => {
     const has = Object.prototype.hasOwnProperty.call(values, r.key);
     const v = has ? values[r.key] : (r.reason === 'implausible' || r.reason === 'missing' || (r.reason === 'equals_pension' && r.field === 'f106_income_tax') ? null : r.value);
-    const why = r.reason === 'missing' ? 'לא נקרא מהתלוש.'
+    const why = r.reason === 'estimate' ? 'לא רשום בתלוש.' : r.reason === 'missing' ? 'לא נקרא מהתלוש.'
       : r.hint ? `נקרא ${r.value}.` : r.reason === 'implausible' ? `נקרא ${r.value}, ערך לא סביר.` : `נקרא ${r.value}, לא בביטחון מלא.`;
     const doc = r.period ? 'המסמך' : 'התלוש';
     return `<div class="ck-rev" data-key="${ckEsc(r.key)}">
-      <div class="ck-rev-h"><b>${ckEsc(r.label)} · ${ckEsc(r.employer)} ${ckEsc(r.period || ckMonthHe(r.month))}</b>
+      <div class="ck-rev-h"><b>${ckEsc(r.label)} · ${ckEsc(r.employer)} ${ckEsc(r.period || ckMonthHe(r.month))}${r.reason === 'estimate' && !has ? ' <span class="ck-tag">הערכה</span>' : ''}</b>
         <input class="ck-in ck-in-m ck-rev-v" type="number" step="any" inputmode="decimal" value="${v ?? ''}" aria-label="${ckEsc(r.label)}"></div>
       <small>${ckEsc(why)}${r.hint ? ' ' + ckEsc(r.hint) : ''}</small>
       <label class="ck-check"><input type="checkbox" class="ck-rev-ok"${has ? ' checked' : ''}><span>בדקתי מול ${doc}</span></label>
@@ -4074,6 +4100,33 @@ function ckRenderReview(list, values){
   }).join('');
   box.querySelectorAll('.ck-rev-v').forEach(el => el.addEventListener('input', () => { el.closest('.ck-rev').querySelector('.ck-rev-ok').checked = true; }));
   ckShow('ckReviewCard', list.length > 0);
+}
+
+// טופסי 106: שורה לכל טופס עם שלושת הערכים. "בדקתי מול הטופס" שולח את שלושתם, ושורה מסומנת נכנסת לחישוב רק אחרי זה
+const CK_F106 = [['income', 'f106_income', 'הכנסה חייבת'], ['income_tax', 'f106_income_tax', 'מס הכנסה'], ['pension_employee', 'f106_pension', 'פנסיה']];
+function ckRenderF106(list, values){
+  const box = document.getElementById('ckF106');
+  const fmt = v => v === null || v === undefined ? '' : v;
+  box.innerHTML = list.map(r => {
+    const has = r.confirmed || CK_F106.every(([, k]) => Object.prototype.hasOwnProperty.call(values, r.key + k));
+    const sus = r.suspect.length > 0 && !has;
+    return `<div class="ck-rev ck-f106${sus ? ' sus' : ''}" data-key="${ckEsc(r.key)}">
+      <div class="ck-rev-h"><b>${r.year} · ${ckEsc(r.employer)}${r.months ? ` <small>חודשים ${ckEsc(r.months)}</small>` : ''}</b>${sus ? '<span class="ck-tag">לבדוק</span>' : ''}</div>
+      <div class="ck-f106-v">${CK_F106.map(([f, k, l]) => {
+        const v = Object.prototype.hasOwnProperty.call(values, r.key + k) ? values[r.key + k] : r[f];
+        return `<label>${l}<input class="ck-in ck-f106-in${sus && r.suspect.includes(f) ? ' sus' : ''}" data-k="${k}" type="number" step="any" inputmode="decimal" value="${fmt(v)}" aria-label="טופס 106 ${r.year}, ${ckEsc(r.employer)}: ${l}"></label>`;
+      }).join('')}</div>
+      ${sus && r.reasons.length ? `<small class="ck-why">${r.reasons.map(ckEsc).join('. ')}.</small>` : ''}
+      <label class="ck-check"><input type="checkbox" class="ck-rev-ok"${has ? ' checked' : ''}><span>בדקתי מול הטופס</span></label>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('.ck-f106-in').forEach(el => el.addEventListener('input', () => { el.closest('.ck-f106').querySelector('.ck-rev-ok').checked = true; ckCheckMissing(); }));
+  box.querySelectorAll('.ck-rev-ok').forEach(el => el.addEventListener('change', () => {
+    const row = el.closest('.ck-f106');
+    if(el.checked){ row.classList.remove('sus'); row.querySelector('.ck-tag')?.remove(); row.querySelectorAll('.ck-in.sus').forEach(i => i.classList.remove('sus')); }
+    ckCheckMissing();
+  }));
+  ckShow('ckF106Card', list.length > 0);
 }
 
 function ckConfirmations(){
@@ -4095,6 +4148,10 @@ function ckConfirmations(){
     if(!row.querySelector('.ck-rev-ok').checked) return;
     const v = row.querySelector('.ck-rev-v').value;
     values[row.dataset.key] = v === '' ? null : Number(v);
+  });
+  document.querySelectorAll('#ckF106 .ck-f106').forEach(row => {
+    if(!row.querySelector('.ck-rev-ok').checked) return;
+    row.querySelectorAll('.ck-f106-in').forEach(i => { values[row.dataset.key + i.dataset.k] = i.value === '' ? null : Number(i.value); });
   });
   const fc = val('ckForecast');
   return {
@@ -4260,7 +4317,7 @@ function ckRenderFindings(){
 const CK_ACTION = {
   payslip: 'להעלות תלוש', payslip_previous: 'להעלות את התלוש הקודם', employment_details: 'להעלות פירוט נתוני העסקה',
   coordination_letter: 'להעלות אישור תיאום מס', form_106: 'להעלות טפסי 106',
-  children_birth_years: 'להשלים שנות לידה', employers: 'לבדוק תאריכי מעסיקים', slip_value: 'לאשר את הערך',
+  children_birth_years: 'להשלים שנות לידה', employers: 'לבדוק תאריכי מעסיקים', slip_value: 'לאשר את הערך', form_106_values: 'לבדוק את טופסי 106',
 };
 function ckRenderCoverage(R){
   const cov = R.coverage || [];
@@ -4296,7 +4353,7 @@ function ckCovAction(i){
   if(c.action === 'upload'){ document.getElementById('ckMoreFile').click(); return; }
   ckGo('confirm');
   setTimeout(() => {
-    const el = document.getElementById({ employers: 'ckEmpCard', slip_value: 'ckReviewCard' }[c.field] || 'ckKids');
+    const el = document.getElementById({ employers: 'ckEmpCard', slip_value: 'ckReviewCard', form_106_values: 'ckF106Card' }[c.field] || 'ckKids');
     el?.scrollIntoView({ behavior:'smooth', block:'center' });
     el?.querySelector('input')?.focus({ preventScroll:true });
   }, 400);

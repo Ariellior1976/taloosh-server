@@ -28,7 +28,8 @@ export const SLIP_FIELDS = {
 export const valueKey = (employer, month, field) => `${clean(employer)}|${clean(month)}|${field}`;
 // ערכים שהמשתמש יכול להשלים או לתקן מעבר לשדות התלוש: הפקדות לפנסיה מצטבר, וערכים בטופס 106
 export const EXTRA_FIELDS = {
-  ytd_pension: { label: 'הפקדות עובד לפנסיה מתחילת השנה' },
+  ytd_pension: { label: 'הפקדות לפנסיה מתחילת השנה' },
+  f106_income: { label: 'הכנסה חייבת (שדה 158/172)' },
   f106_income_tax: { label: 'מס הכנסה שנוכה (שדה 042)' },
   f106_pension: { label: 'הפקדות עובד לפנסיה (שדות 045/086)' },
 };
@@ -136,11 +137,35 @@ export function suspect106(row, confirmed = []) {
     if (tax !== null && (tax < 0 || (inc !== null && inc > 0 && tax > inc * 0.5))) out.income_tax = 'implausible';
     else if (low('income_tax')) out.income_tax = 'low_confidence';
   }
+  if (!confirmed.includes('income') && inc !== null && inc < 0) out.income = 'implausible';
+  else if (!confirmed.includes('income') && low('income')) out.income = 'low_confidence';
   if (!out.pension_employee && !confirmed.includes('pension_employee')) {
     if (pen !== null && (pen < 0 || (inc !== null && inc > 0 && pen > inc * 0.25))) out.pension_employee = 'implausible';
     else if (low('pension_employee')) out.pension_employee = 'low_confidence';
   }
   return out;
+}
+
+export const F106_KEYS = [['income', 'f106_income'], ['income_tax', 'f106_income_tax'], ['pension_employee', 'f106_pension']];
+const F106_FIELD = Object.fromEntries(F106_KEYS);
+
+/** אותו סכום בשדות שונים בשני טפסי 106 של אותו מעסיק מקבצים שונים (למשל ההכנסה של 2022 = המס של 2023): כנראה ערבוב
+ *  בין קבצים דומים. שני הערכים לא משמשים לחישוב עד שהמשתמש מאשר אותם. בין מעסיקים שונים לא בודקים: שם זה קורה גם
+ *  במקרה (ב-case-001 ההכנסה של אורט ב-2025 שווה באמת להפקדה לפנסיה במשרד החינוך ב-2021). */
+const sameEmployer106 = (a, b) => a.employer === b.employer;
+export function crossFile106(rows) {
+  const fields = ['income', 'income_tax', 'pension_employee'];
+  for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
+    const a = rows[i], b = rows[j];
+    if ((a.source_file !== null && a.source_file === b.source_file) || !sameEmployer106(a, b)) continue;
+    for (const fa of fields) for (const fb of fields) {
+      if (fa === fb) continue;
+      const va = num(a[fa]), vb = num(b[fb]);
+      if (va === null || vb === null || va < 1000 || Math.abs(va - vb) >= 1) continue;
+      if (!a.confirmed.includes(fa)) { a.suspect[fa] ||= 'cross_file'; (a.cross ||= []).push({ field: fa, year: b.year, employer: b.employer, other_field: fb }); }
+      if (!b.confirmed.includes(fb)) { b.suspect[fb] ||= 'cross_file'; (b.cross ||= []).push({ field: fb, year: a.year, employer: a.employer, other_field: fa }); }
+    }
+  }
 }
 
 export function split(extraction, values = {}) {
@@ -220,33 +245,37 @@ export function split(extraction, values = {}) {
     }
   }
   const forms_106 = {};
-  for (const d of docs.filter(x => x.kind === 'form_106' && Number.isInteger(num(x.year)))) {
+  const rows106 = [];
+  for (const [i, d] of docs.entries()) {
+    if (d.kind !== 'form_106' || !Number.isInteger(num(d.year))) continue;
     const year = num(d.year), employer = resolve(d.employer, d.deductions_file);
     const row = {
-      employer, year,
+      employer, year, doc: i, source_file: Number.isInteger(num(d.source_file)) ? num(d.source_file) : null,
       income: num(d.income), income_tax: num(d.income_tax), pension_employee: num(d.pension_employee),
       points: num(d.credit_points), months: d.months || null,
       prior_year_diff: d.prior_year_diff && num(d.prior_year_diff.year) ? d.prior_year_diff : null,
       severance_taxable: num(d.severance_taxable), severance_tax: num(d.severance_tax),
       low_conf: lowConfOf(d),
       suspect: {},
+      confirmed: [],
     };
-    const confirmed = [];
-    for (const [field, key] of [['income_tax', 'f106_income_tax'], ['pension_employee', 'f106_pension']]) {
+    // ערכים שהמשתמש בדק מול הטופס בשלב האישור
+    for (const [field, key] of F106_KEYS) {
       const k = valueKey(employer, form106Period(year), key);
-      if (Object.prototype.hasOwnProperty.call(values, k)) { row[field] = num(values[k]); confirmed.push(field); }
+      if (Object.prototype.hasOwnProperty.call(values, k)) { row[field] = num(values[k]); row.confirmed.push(field); }
     }
-    Object.assign(row.suspect, suspect106(row, confirmed));
-    row.low_conf = row.low_conf.filter(f => !confirmed.includes(f));
+    Object.assign(row.suspect, suspect106(row, row.confirmed));
+    row.low_conf = row.low_conf.filter(f => !row.confirmed.includes(f));
+    rows106.push(row);
     (forms_106[year] ||= []).push(row);
   }
+  crossFile106(rows106);
   return { payslips, names, employment_details, coordination_letters, forms_106 };
 }
 
 /** מעסיקים ותאריכים לפי התלושים. התחלה: "תחילת עבודה" מהתלוש, ולא לפני ינואר של שנת המס.
  *  מעסיק שהתלושים האחרונים שלו בלי ברוטו חיובי (למשל חל"ת) נחשב כמי שהפסיק לשלם. */
 const LEAVE_LINE = /חל["״']?ת/;
-const prevMonth = m => { const [y, mm] = m.split('-').map(Number); return mm === 1 ? `${y - 1}-12` : `${y}-${String(mm - 1).padStart(2, '0')}`; };
 const unpaid = p => !(num(p.gross) > 0) && ((num(p.net) !== null && num(p.net) < 0) || (p.deductions || []).some(d => LEAVE_LINE.test(d.name || '') && num(d.amount)));
 function guessEmployers(payslips, latestMonth) {
   const jan = `${latestMonth.slice(0, 4)}-01`;
@@ -256,11 +285,11 @@ function guessEmployers(payslips, latestMonth) {
     const last = ms[ms.length - 1].month;
     let to;
     if (paid.length) to = paid[paid.length - 1].month;
-    // רק תלושי חל"ת (ברוטו 0 וניכוי חל"ת): ההצעה היא החודש שלפני החל"ת הראשון שהועלה
-    else if (ms.every(unpaid)) to = prevMonth(ms[0].month);
+    // רק תלושי חל"ת (ברוטו 0 וניכוי חל"ת): לא מנחשים מתי השכר הפסיק. השדה נשאר ריק, ושואלים את המשתמש
+    else if (ms.every(unpaid)) return { name, from: null, to: null, to_unknown: true, on_leave: true };
     else to = last;
     const start = ms.map(p => p.employment_start).filter(Boolean).sort()[0] || null;
-    const from = start ? (start < jan ? jan : start) : (!paid.length && ms.every(unpaid) ? jan : ms[0].month);
+    const from = start ? (start < jan ? jan : start) : ms[0].month;
     return { name, from, to: to < latestMonth ? to : null };
   });
 }
@@ -281,6 +310,18 @@ export function ytdPension(slip, empSlips, fromMonth = null) {
   return { value: sum, source: 'months' };
 }
 
+/** הערכה של הפקדות העובד לפנסיה מתחילת השנה, כשהן לא רשומות בתלוש: לפי היחס בין ההפקדה החודשית להכנסה החודשית
+ *  בתלוש של אותו מעסיק, ובלעדיו 7% מההכנסה החייבת המצטברת. תמיד מסומנת "הערכה". */
+export const PENSION_RATE_ESTIMATE = 0.07;
+export function estimatePension(slip, empSlips) {
+  const ytd = num(slip?.ytd?.taxable);
+  if (ytd === null || ytd <= 0) return null;
+  const ref = [...empSlips].reverse().find(s => monthlyPension(s) > 0 && (num(s.taxable) ?? num(s.gross_for_tax)) > 0);
+  const rate = ref ? monthlyPension(ref) / (num(ref.taxable) ?? num(ref.gross_for_tax)) : PENSION_RATE_ESTIMATE;
+  const r = rate > 0.02 && rate < 0.15 ? rate : PENSION_RATE_ESTIMATE;
+  return { value: Math.round(ytd * r), rate: Math.round(r * 10000) / 10000, basis: ref ? 'slip_ratio' : 'default_rate' };
+}
+
 /** ערכים שכדאי שהמשתמש יאשר לפני הבדיקה: מחוץ לטווח הסביר, או שהמחלץ לא היה בטוח בהם. */
 function reviewList(parts, employers = []) {
   const { payslips } = parts;
@@ -293,21 +334,11 @@ function reviewList(parts, employers = []) {
       const mine = payslips.filter(p => p.employer === name && p.month.startsWith(y)).sort((a, b) => a.month.localeCompare(b.month));
       const s = [...mine].reverse().find(p => num(p.ytd?.taxable) !== null);
       if (!s || ytdPension(s, mine, employers.find(e => e.name === name)?.from).value !== null) continue;
+      const est = estimatePension(s, mine);
       out.push({ key: valueKey(s.employer, s.month, 'ytd_pension'), employer: s.employer, month: s.month, field: 'ytd_pension',
-        label: EXTRA_FIELDS.ytd_pension.label, value: null, reason: 'missing',
-        hint: 'בלי הסכום הזה זיכוי הפנסיה לא נכנס לחישוב חבות המס. בדרך כלל הוא בטבלת המצטבר בתחתית התלוש ("קופות גמל" או "פנסיה עובד").' });
-    }
-  }
-  for (const rows of Object.values(parts.forms_106 || {})) {
-    for (const r of rows) {
-      for (const [field, reason] of Object.entries(r.suspect || {})) {
-        const key = field === 'income_tax' ? 'f106_income_tax' : 'f106_pension';
-        out.push({ key: valueKey(r.employer, form106Period(r.year), key), employer: r.employer, month: null, period: `טופס 106 ${r.year}`,
-          field: key, label: EXTRA_FIELDS[key].label, value: num(r[field]), reason,
-          hint: reason !== 'equals_pension' ? null : key === 'f106_income_tax'
-            ? 'מס ההכנסה וההפקדה לפנסיה נקראו כאותו סכום, וכנראה אחד מהם הועתק מהשדה הלא נכון. אם בשדה 042 רשום 0 או שהוא ריק, רשמו 0.'
-            : 'אם זה הסכום שרשום בשדות 045/086, סמנו "בדקתי". אם לא, תקנו אותו.' });
-      }
+        label: EXTRA_FIELDS.ytd_pension.label, value: est?.value ?? null, reason: est ? 'estimate' : 'missing',
+        hint: (est ? `זו הערכה (${(est.rate * 100).toFixed(1)}% מההכנסה החייבת מתחילת השנה${est.basis === 'slip_ratio' ? ', לפי היחס בתלוש' : ''}). ` : '')
+          + 'הסכום בדרך כלל בטבלת המצטבר בתחתית התלוש ("קופות גמל" או "פנסיה עובד"). כל עוד הוא לא נבדק, אין מכתב לרשות המסים.' });
     }
   }
   for (const s of payslips) {
@@ -348,6 +379,26 @@ export function documentsSummary(extraction) {
   });
 }
 
+const WHY_106 = {
+  equals_pension: () => 'מס ההכנסה וההפקדה לפנסיה נקראו כאותו סכום',
+  implausible: f => `נקרא ערך לא סביר ב${{ income: 'הכנסה', income_tax: 'מס', pension_employee: 'פנסיה' }[f]}`,
+  low_confidence: f => `${{ income: 'ההכנסה', income_tax: 'המס', pension_employee: 'הפנסיה' }[f]} לא נקרא בביטחון`,
+};
+/** שורה לכל טופס 106: שנה, מעסיק, הכנסה, מס ופנסיה, עם הסיבה לבדוק אותו אם יש. המשתמש מסמן "בדקתי מול הטופס". */
+export function forms106Review(parts) {
+  return Object.values(parts.forms_106 || {}).flat().sort((a, b) => a.year - b.year || a.employer.localeCompare(b.employer)).map(r => {
+    const reasons = Object.entries(r.suspect || {}).map(([f, why]) => {
+      if (why !== 'cross_file') return WHY_106[why]?.(f);
+      const c = (r.cross || []).find(x => x.field === f);
+      return `${fmtN(r[f])} נקרא גם בטופס 106 של ${c?.employer} ל-${c?.year}, בשדה אחר. ייתכן שהקבצים התערבבו`;
+    }).filter(Boolean);
+    return { key: valueKey(r.employer, form106Period(r.year), ''), year: r.year, employer: r.employer, months: r.months,
+      income: r.income, income_tax: r.income_tax, pension_employee: r.pension_employee,
+      suspect: Object.keys(r.suspect || {}), reasons: [...new Set(reasons)], confirmed: r.confirmed.length === F106_KEYS.length };
+  });
+}
+const fmtN = v => num(v) === null ? '' : Math.round(num(v)).toLocaleString('en-US');
+
 /** מה להציג מראש בשלב האישור. */
 function requirementsByGoal(extraction) {
   const c = normalize(extraction, {});
@@ -381,6 +432,7 @@ export function prefill(extraction) {
     forecast_monthly_taxable: forecast.value,
     forecast_source: forecast.source,
     review: reviewList(parts, employers),
+    forms_106: forms106Review(parts),
     // רק להשוואה: לא ממלאים מזה את רשימת הילדים (R02: לא מסתמכים על רשומת המעסיק)
     employer_children_birth_years: empKids ? empKids.employer_children_birth_years : [],
     documents: documentsSummary(extraction),
