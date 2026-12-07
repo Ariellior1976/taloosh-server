@@ -385,7 +385,7 @@ function r04(c, out, pos) {
   const stopped = c.employers.filter(e => e.to && e.to < c.latest_month && yearOf(e.to) === c.year);
   const brackets = TAX.income_tax_brackets[String(c.year)]?.brackets || [];
   const lines = [], problems = [];
-  const data = { letters: [] };
+  const data = { letters: [], coord_employer: usable ? pos.coordName : null, coordinated_annual: usable ? r2(pos.coordAnnual) : null };
   for (const l of letters) {
     const rate = num(l.rate), ceiling = num(l.ceiling), above = num(l.above);
     const issues = [];
@@ -635,7 +635,7 @@ function r07(c, out) {
       ' אם בתקופה הזו יש לך ביטוח כשכיר אצל מעסיק אחר, כדאי לבקש מחשב השכר הסבר לניכוי.',
       { recipient: 'payroll', employer: emp, to_clarify: true,
         amount: monthly ? { low: r2(monthly), high: r2(monthly), period: 'month', label: 'ניכוי חודשי' } : null,
-        data: { months: months.map(m => m.month), monthly: r2(monthly), accumulated: r2(total), items: lines.map(d => ({ name: d.name, monthly: r2(d.last), accumulated: r2(d.total) })) } });
+        data: { months: months.map(m => m.month), net: months.map(m => ({ month: m.month, net: m.net })), monthly: r2(monthly), accumulated: r2(total), items: lines.map(d => ({ name: d.name, monthly: r2(d.last), accumulated: r2(d.total) })) } });
     unverify(f, NOTE_R07);
     out.findings.push(f);
   }

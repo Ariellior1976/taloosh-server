@@ -23,7 +23,7 @@ data/tax-tables.json          מדרגות מס 2021-2026, שווי נקודת �
 data/child-credit-points.json נקודות זיכוי לילדים לפי גיל, שנה והורה
 data/teacher-employment.json  עוז לתמורה, אופק חדש, ותק, הבראה, חל"ת, מערכות שכר
 rules/payslip-checks.md       11 כללי בדיקה (R01-R11) עם דוגמאות
-letters/templates.md          6 תבניות (T01-T06), כולל גרסאות נקיות לאתרים ממשלתיים
+letters/templates.md          כללי המכתבים (התבניות עצמן בקוד: server/engine/letters.js)
 tests/case-001.json           מקרה בדיקה אמיתי ללא פרטים מזהים, עם ממצאים צפויים
 tests/reference_calc.py       מחשבון ייחוס בפייתון; כל הבדיקות עוברות
 specs/analytics.md            מפרט מעקב שימוש ולוח בקרה
