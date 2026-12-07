@@ -469,6 +469,7 @@ function r06(c, out) {
       a.tax += (num(r.income_tax) ?? 0) + (num(r.severance_tax) ?? 0);
       a.pension += num(r.pension_employee) ?? 0;
       if (num(r.severance_taxable)) a.notes.push(`כולל ${fmt(r.severance_taxable)} ₪ חייבים ממענק פרישה`);
+      for (const x of r.prior_year_diffs || []) if (x.income) a.notes.push(`כולל הפרשים של ${fmt(x.income)} ₪ ל-${x.year} (סעיף 8(ג)), שנשארים בשנה שבה שולמו`);
       const d = r.prior_year_diff;
       // הפרשים לשנה קודמת עוברים לשנה שלהם רק כשגם היא נבדקת; אחרת נשארים בשנה שבה שולמו, כדי לא להקטין את ההכנסה שלה
       if (d && num(d.year) && agg[d.year] && (num(d.income) || num(d.income_tax))) {
