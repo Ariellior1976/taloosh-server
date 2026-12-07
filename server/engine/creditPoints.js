@@ -45,9 +45,9 @@ export function childPoints(birthYears, year, parent = 'father') {
  */
 export function creditPoints(person, year) {
   const male = person.gender === 'male';
-  let points = male ? TAX.base_credit_points.resident_man : TAX.base_credit_points.resident_woman;
+  const base = male ? TAX.base_credit_points.resident_man : TAX.base_credit_points.resident_woman;
   const kids = childPoints(person.children_birth_years || [], year, male ? 'father' : 'mother');
-  points += kids.points;
-  if (person.degree === 'MA' && person.degree_completed_year === year - 1) points += 0.5;
-  return { points, unverified: kids.unverified };
+  const degree = person.degree === 'MA' && person.degree_completed_year === year - 1 ? 0.5 : 0;
+  // parts: פירוט להצגה (בסיס, ילדים, תואר)
+  return { points: base + kids.points + degree, unverified: kids.unverified, parts: { base, children: kids.points, degree } };
 }

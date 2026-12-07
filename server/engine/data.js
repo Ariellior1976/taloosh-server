@@ -12,3 +12,9 @@ function load(name) {
 export const TAX = load('tax-tables.json');
 export const KIDS = load('child-credit-points.json');
 export const SALARY = load('salary-tables.json');
+export const TEACHER = load('teacher-employment.json');
+// מעסיקים שתיק הניכויים שלהם ידוע (payroll_systems ב-teacher-employment.json): תיק → שם המעסיק.
+// בתלוש של משרד החינוך מופיע בראש הדף שם בית הספר, אבל המעסיק הוא בעל תיק הניכויים
+export const KNOWN_EMPLOYERS = Object.fromEntries(Object.values(TEACHER.payroll_systems || {})
+  .map(x => String(x.employer || '').match(/^(.+?)\s+-.*תיק ניכויים\s*(\d{6,})/))
+  .filter(Boolean).map(m => [m[2], m[1].trim()]));

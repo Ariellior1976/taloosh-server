@@ -2,6 +2,7 @@
 // prefill: מה שאפשר להציג למשתמש מראש בשלב האישור (חוזה, ותק, מעסיקים), כדי לא לשאול שוב מה שכתוב בתלוש.
 
 import { GOALS, goalRequirements, cleanGoals, cleanMarks } from '../engine/documents.js';
+import { KNOWN_EMPLOYERS } from '../engine/data.js';
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) ? null : Number(v);
@@ -29,6 +30,8 @@ export const valueKey = (employer, month, field) => `${clean(employer)}|${clean(
 // ערכים שהמשתמש יכול להשלים או לתקן מעבר לשדות התלוש: הפקדות לפנסיה מצטבר, וערכים בטופס 106
 export const EXTRA_FIELDS = {
   ytd_pension: { label: 'הפקדות לפנסיה מתחילת השנה' },
+  ytd_taxable: { label: 'הכנסה חייבת מתחילת השנה' },
+  ytd_income_tax: { label: 'מס הכנסה מתחילת השנה' },
   f106_income: { label: 'הכנסה חייבת (שדה 158/172)' },
   f106_income_tax: { label: 'מס הכנסה שנוכה (שדה 042)' },
   f106_pension: { label: 'הפקדות עובד לפנסיה (שדות 045/086)' },
@@ -91,6 +94,34 @@ export function employerKey(name) {
 }
 const fileKey = v => { const d = String(v ?? '').replace(/\D/g, ''); return d.length >= 6 ? d : null; };
 const nameMatch = (a, b) => !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 3 && (a.includes(b) || b.includes(a))));
+
+// המעסיק הוא בעל תיק הניכויים. בתיק ידוע (משרד החינוך) השם שנקרא, אם הוא שם אחר (בית הספר, סמל המוסד), נשמר ב-workplace
+function canonDoc(d) {
+  const raw = clean(d?.employer) || null, workplace = clean(d?.workplace) || null;
+  const known = KNOWN_EMPLOYERS[fileKey(d?.deductions_file)];
+  if (!known) return { ...d, employer_raw: raw, workplace };
+  const isKnown = !!raw && nameMatch(employerKey(raw), employerKey(known));
+  return { ...d, employer: known, employer_raw: raw, workplace: workplace || (isKnown ? null : raw) };
+}
+
+/** כל השמות שבהם מעסיק הופיע במסמכים (שם שנקרא, מקום עבודה), לפי השם הקנוני. להתאמה של מעסיק שנשמר או נוסף ידנית. */
+function employerAliases(parts) {
+  const al = {};
+  const add = (name, ...xs) => { if (!name) return; const set = (al[name] ||= new Set([employerKey(name)])); xs.map(employerKey).filter(Boolean).forEach(k => set.add(k)); };
+  for (const s of parts.payslips) add(s.employer, s.employer_raw, s.workplace);
+  for (const rows of Object.values(parts.forms_106)) for (const r of rows) add(r.employer, r.employer_raw, r.workplace);
+  return al;
+}
+/** שם של מעסיק שאושר או נוסף ידנית → השם שלו במסמכים: קודם לפי השם, ואחר כך לפי שם אחר שבו הופיע (רק אם יש התאמה אחת) */
+function canonEmployerName(name, al) {
+  const names = Object.keys(al), k = employerKey(name);
+  if (!k || names.includes(name)) return name;
+  const byName = names.filter(x => nameMatch(employerKey(x), k));
+  if (byName.length === 1) return byName[0];
+  if (byName.length) return name;
+  const byAlias = names.filter(x => [...al[x]].some(a => nameMatch(a, k)));
+  return byAlias.length === 1 ? byAlias[0] : name;
+}
 
 /** מקבץ את השמות ממסמכים שונים למעסיק אחד. resolve(name, file) → השם הקנוני (כמו בתלוש, אם יש). */
 export function employerIndex(docs) {
@@ -169,7 +200,7 @@ export function crossFile106(rows) {
 }
 
 export function split(extraction, values = {}) {
-  const docs = Array.isArray(extraction?.documents) ? extraction.documents : [];
+  const docs = (Array.isArray(extraction?.documents) ? extraction.documents : []).map(canonDoc);
   const resolve = employerIndex(docs);
   const payslips = docs.filter(d => d.kind === 'payslip' && MONTH_RE.test(clean(d.month))).map(d => {
     const s = {
@@ -201,14 +232,21 @@ export function split(extraction, values = {}) {
       const r = suspectReason(f, num(s[f]), lowConf);
       if (r) s.suspect[f] = r;
     }
-    if (lowConf.some(f => f === 'ytd' || f.startsWith('ytd.'))) s.suspect.ytd = 'low_confidence';
-    // הפקדות לפנסיה מצטבר שהמשתמש השלים מהתלוש (שדה ריק: לא מופיע בתלוש)
-    const pk = valueKey(s.employer, s.month, 'ytd_pension');
-    if (Object.prototype.hasOwnProperty.call(values, pk)) {
-      s.ytd = { ...(s.ytd || {}), pension_employee: num(values[pk]) };
-      s.ytd_pension_confirmed = true;
-      if (s.suspect.ytd && !lowConf.some(f => f === 'ytd' || (f.startsWith('ytd.') && f !== 'ytd.pension_employee'))) delete s.suspect.ytd;
+    // סכומים מצטברים שהמחלץ לא היה בטוח בהם: כל שדה בנפרד. "ytd" לבד = כל הטבלה.
+    // הכנסה ומס מצטברים לא בטוחים חוסמים את חישוב החבות (suspect.ytd); הפקדות לפנסיה לא בטוחות נחשבות הערכה עד שמאשרים
+    const ytdLow = f => lowConf.includes('ytd') || lowConf.includes(`ytd.${f}`);
+    for (const [f, extra] of [['taxable', 'ytd_taxable'], ['income_tax', 'ytd_income_tax'], ['pension_employee', 'ytd_pension']]) {
+      const k = valueKey(s.employer, s.month, extra);
+      if (Object.prototype.hasOwnProperty.call(values, k)) {
+        s.ytd = { ...(s.ytd || {}), [f]: num(values[k]) };
+        confirmed.push(`ytd.${f}`);
+        if (f === 'pension_employee') s.ytd_pension_confirmed = true;
+      } else if (ytdLow(f) && (f !== 'pension_employee' || num(s.ytd?.[f]) !== null)) {
+        (s.ytd_low ||= []).push(f);
+      }
     }
+    if ((s.ytd_low || []).some(f => f !== 'pension_employee')) s.suspect.ytd = 'low_confidence';
+    if (lowConf.includes('ytd') && confirmed.filter(f => f.startsWith('ytd.')).length === 3) confirmed.push('ytd');
     // ערך שהמשתמש בדק מול התלוש כבר לא נחשב "לא נקרא בביטחון"
     s.low_conf = lowConf.filter(f => !confirmed.includes(f));
     return s;
@@ -250,7 +288,7 @@ export function split(extraction, values = {}) {
     if (d.kind !== 'form_106' || !Number.isInteger(num(d.year))) continue;
     const year = num(d.year), employer = resolve(d.employer, d.deductions_file);
     const row = {
-      employer, year, doc: i, source_file: Number.isInteger(num(d.source_file)) ? num(d.source_file) : null,
+      employer, employer_raw: d.employer_raw, workplace: d.workplace, year, doc: i, source_file: Number.isInteger(num(d.source_file)) ? num(d.source_file) : null,
       income: num(d.income), income_tax: num(d.income_tax), pension_employee: num(d.pension_employee),
       points: num(d.credit_points), months: d.months || null,
       // הפרשי 8(ג): כלולים בהכנסה ונשארים בשנה שבה שולמו (פריסה לשנים קודמות היא בקשה של הנישום). רק לתצוגה
@@ -340,7 +378,18 @@ function reviewList(parts, employers = []) {
     for (const name of new Set(payslips.map(p => p.employer))) {
       const mine = payslips.filter(p => p.employer === name && p.month.startsWith(y)).sort((a, b) => a.month.localeCompare(b.month));
       const s = [...mine].reverse().find(p => num(p.ytd?.taxable) !== null);
-      if (!s || ytdPension(s, mine, employers.find(e => e.name === name)?.from).value !== null) continue;
+      if (!s) continue;
+      // סכומים מצטברים שנקראו בלי ביטחון: מבקשים לאשר כל אחד מול התלוש
+      for (const [f, extra, hint] of [
+        ['taxable', 'ytd_taxable', 'בטבלת המצטבר בתחתית התלוש: "הכנסה חייבת" או "שכר חייב במס".'],
+        ['income_tax', 'ytd_income_tax', 'בטבלת המצטבר בתחתית התלוש: "מס הכנסה".'],
+        ['pension_employee', 'ytd_pension', 'בטבלת המצטבר בתחתית התלוש: ניכוי העובד לקופות הגמל והפנסיה, בלי קרן השתלמות. כל עוד הוא לא נבדק, זיכוי הפנסיה לפי הערכה ואין מכתב לרשות המסים.'],
+      ]) {
+        if (!(s.ytd_low || []).includes(f)) continue;
+        out.push({ key: valueKey(s.employer, s.month, extra), employer: s.employer, month: s.month, field: extra,
+          label: EXTRA_FIELDS[extra].label, value: num(s.ytd?.[f]), reason: 'low_confidence', hint });
+      }
+      if ((s.ytd_low || []).includes('pension_employee') || ytdPension(s, mine, employers.find(e => e.name === name)?.from).value !== null) continue;
       const est = estimatePension(s, mine);
       out.push({ key: valueKey(s.employer, s.month, 'ytd_pension'), employer: s.employer, month: s.month, field: 'ytd_pension',
         label: EXTRA_FIELDS.ytd_pension.label, value: est?.value ?? null, reason: est ? 'estimate' : 'missing',
@@ -415,7 +464,14 @@ function requirementsByGoal(extraction) {
 export function prefill(extraction) {
   const parts = split(extraction);
   const latest = parts.payslips.map(p => p.month).sort().pop() || null;
-  const employers = latest ? guessEmployers(parts.payslips, latest) : [];
+  const al = employerAliases(parts);
+  // aliases: השמות האחרים שבהם המעסיק הופיע, כדי שהדפדפן יאחד איתו מעסיק שנשמר בפרופיל או נוסף ידנית
+  const employers = (latest ? guessEmployers(parts.payslips, latest) : []).map(e => {
+    const slip = parts.payslips.find(s => s.employer === e.name && (s.deductions_file || s.workplace));
+    const aliases = [...(al[e.name] || [])].filter(k => k !== employerKey(e.name));
+    return { ...e, ...(slip?.deductions_file ? { deductions_file: slip.deductions_file } : {}),
+      ...(slip?.workplace ? { workplace: slip.workplace } : {}), ...(aliases.length ? { aliases } : {}) };
+  });
   const bySlip = [...parts.payslips].sort((a, b) => a.month.localeCompare(b.month));
   const reform = [...bySlip].reverse().find(p => ['oz', 'ofek', 'old'].includes(p.reform))?.reform || null;
   const det = [...parts.employment_details].filter(d => d.seniority_for_pay !== null)
@@ -480,6 +536,19 @@ export function normalize(extraction, confirmations = {}) {
       })).filter(e => e.name)
     : (latest ? guessEmployers(parts.payslips, latest) : []);
 
+  // מעסיק שנשמר בפרופיל או נוסף ידנית בשם אחר (למשל שם בית הספר) הוא אותו מעסיק כמו במסמכים: שורה אחת
+  const al = employerAliases(parts);
+  const merged = [];
+  for (const e of employers) {
+    const name = canonEmployerName(e.name, al);
+    const prev = merged.find(x => x.name === name);
+    if (!prev) { merged.push({ ...e, name }); continue; }
+    const keep = prev.manual && !e.manual ? e : prev, other = keep === prev ? e : prev;
+    merged[merged.indexOf(prev)] = { ...keep, name, manual: prev.manual && e.manual,
+      from: keep.from ?? other.from, to: keep.to === null || other.to === null ? (keep.to ?? null) : keep.to,
+      monthly_estimate: keep.monthly_estimate ?? other.monthly_estimate ?? null };
+  }
+  employers = merged;
   // מסמכים שבהם שם המעסיק כתוב קצת אחרת משם המעסיק שאושר
   const names = employers.map(e => e.name);
   for (const s of parts.payslips) s.employer = matchEmployer(s.employer, names) || s.employer;
