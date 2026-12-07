@@ -1013,6 +1013,15 @@ body.home-mode #pg-az{padding-top:0}
 #pg-az .ck-how p{margin:2px 0 6px}
 #pg-az .ck-how a{color:#1F6F66;font-weight:500}
 #pg-az .ck-letno{margin:10px 0 0 !important;font-size:14px !important;color:#6B7280 !important}
+#pg-az .ck-letfix{border:0;background:none;padding:0;margin-inline-start:4px;font:inherit;font-weight:600;color:#1F6F66;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#pg-az .ck-letfix:hover{color:#174F49}
+#pg-az .ck-flash{animation:ckFlash 2.4s cubic-bezier(.2,.7,.2,1)}
+@keyframes ckFlash{0%,30%{background:#FFF6E2;box-shadow:0 0 0 3px rgba(224,160,74,.35)}100%{background:transparent;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){#pg-az .ck-flash{animation:none;outline:3px solid rgba(224,160,74,.5)}}
+#pg-az .ck-f106-sub{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding-top:10px;border-top:1px dashed #E6E0D6}
+#pg-az .ck-f106-sub-t{font-size:13.5px;font-weight:600;color:#1D2330}
+#pg-az .ck-f106-diff{grid-template-columns:auto repeat(2,minmax(0,1fr));align-items:end}
+#pg-az .ck-f106-yr{font-size:13.5px;color:#6B7280;padding-bottom:12px;white-space:nowrap}
 #pg-az .ck-cov-note{display:block;margin-top:3px;font-size:13px;line-height:1.55;color:#7A4A12}
 #pg-az .ck-slots-empty{font-size:15px;color:#6B7280;line-height:1.6;padding:4px 2px;margin:0}
 
@@ -1039,6 +1048,8 @@ body.home-mode #pg-az{padding-top:0}
 #pg-az .ck-f106-v{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
 #pg-az .ck-f106-v label{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:#6B7280}
 #pg-az .ck-f106-v .ck-in{width:100%;min-width:0}
+/* מספר שלילי (הפרשים) מוצג "-1000" ולא "1000-" */
+#pg-az input.ck-in[type=number]{direction:ltr;text-align:right}
 #pg-az .ck-f106-v .ck-in.sus{border-color:#D9A54A;background:#FFFCF6;box-shadow:0 0 0 3px rgba(217,165,74,.16)}
 #pg-az .ck-f106 .ck-rev-h small{font-size:13.5px;color:#8A8F99;font-weight:400;margin-inline-start:6px}
 #pg-az .ck-f106 .ck-why{color:#8A5A0B}
@@ -4130,8 +4141,15 @@ function ckRenderReview(list, values){
     const why = r.reason === 'estimate' ? 'לא רשום בתלוש.' : r.reason === 'missing' ? 'לא נקרא מהתלוש.'
       : r.hint ? `נקרא ${r.value}.` : r.reason === 'implausible' ? `נקרא ${r.value}, ערך לא סביר.` : `נקרא ${r.value}, לא בביטחון מלא.`;
     const doc = r.period ? 'המסמך' : 'התלוש';
+    const head = `${ckEsc(r.label)} · ${[r.employer, r.period || ckMonthHe(r.month)].filter(Boolean).map(ckEsc).join(' ')}`;
+    // רשימה (למשל רכיבי השכר): אין מספר אחד לתקן, רק סימון שנבדק
+    if(r.type === 'check') return `<div class="ck-rev" data-key="${ckEsc(r.key)}" data-check="1">
+      <div class="ck-rev-h"><b>${head}</b></div>
+      <small>לא נקרא בביטחון מלא.${r.hint ? ' ' + ckEsc(r.hint) : ''}</small>
+      <label class="ck-check"><input type="checkbox" class="ck-rev-ok"${has ? ' checked' : ''}><span>בדקתי מול ${doc}</span></label>
+    </div>`;
     return `<div class="ck-rev" data-key="${ckEsc(r.key)}">
-      <div class="ck-rev-h"><b>${ckEsc(r.label)} · ${ckEsc(r.employer)} ${ckEsc(r.period || ckMonthHe(r.month))}${r.reason === 'estimate' && !has ? ' <span class="ck-tag">הערכה</span>' : ''}</b>
+      <div class="ck-rev-h"><b>${head}${r.reason === 'estimate' && !has ? ' <span class="ck-tag">הערכה</span>' : ''}</b>
         <input class="ck-in ck-in-m ck-rev-v" type="number" step="any" inputmode="decimal" value="${v ?? ''}" aria-label="${ckEsc(r.label)}"></div>
       <small>${ckEsc(why)}${r.hint ? ' ' + ckEsc(r.hint) : ''}</small>
       <label class="ck-check"><input type="checkbox" class="ck-rev-ok"${has ? ' checked' : ''}><span>בדקתי מול ${doc}</span></label>
@@ -4147,22 +4165,37 @@ function ckRenderF106(list, values){
   const box = document.getElementById('ckF106');
   const fmt = v => v === null || v === undefined ? '' : v;
   box.innerHTML = list.map(r => {
-    const has = r.confirmed || CK_F106.every(([, k]) => Object.prototype.hasOwnProperty.call(values, r.key + k));
-    const sus = r.suspect.length > 0 && !has;
+    // השרת שולח את כל מה שאפשר לאשר בטופס: שלושת הערכים, ושורות ההפרשים ומענק הפרישה אם יש
+    const fields = r.fields || CK_F106.map(([f, k, label]) => ({ k, field: f, label, value: r[f] }));
+    const has = r.confirmed || fields.every(x => Object.prototype.hasOwnProperty.call(values, r.key + x.k));
+    const low = r.low || [];
+    const lowGroup = g => low.some(x => (g === 'diffs' ? x.startsWith('prior_year_diff') : x.startsWith('severance')));
+    const sus = (r.suspect.length > 0 || fields.some(x => x.group && lowGroup(x.group))) && !has;
+    const input = x => {
+      const v = Object.prototype.hasOwnProperty.call(values, r.key + x.k) ? values[r.key + x.k] : x.value;
+      const mark = sus && (x.field ? r.suspect.includes(x.field) : lowGroup(x.group));
+      const what = x.group === 'diffs' ? `הפרשים ל-${x.year}, ${x.label}` : x.label;
+      return `<label>${ckEsc(x.label)}<input class="ck-in ck-f106-in${mark ? ' sus' : ''}" data-k="${ckEsc(x.k)}" type="number" step="any" inputmode="decimal" value="${fmt(v)}" aria-label="טופס 106 ${r.year}, ${ckEsc(r.employer)}: ${ckEsc(what)}"></label>`;
+    };
+    const diffYears = [...new Set(fields.filter(x => x.group === 'diffs').map(x => x.year))];
+    const diffs = diffYears.length ? `<div class="ck-f106-sub"><span class="ck-f106-sub-t">הפרשים לשנים קודמות${lowGroup('diffs') && !has ? ' <span class="ck-tag">לבדוק</span>' : ''}</span>
+      ${diffYears.map(y => `<div class="ck-f106-v ck-f106-diff"><span class="ck-f106-yr">שנת ${y}</span>${fields.filter(x => x.group === 'diffs' && x.year === y).map(input).join('')}</div>`).join('')}</div>` : '';
+    const sev = fields.some(x => x.group === 'severance') ? `<div class="ck-f106-sub"><span class="ck-f106-sub-t">מענק פרישה${lowGroup('severance') && !has ? ' <span class="ck-tag">לבדוק</span>' : ''}</span>
+      <div class="ck-f106-v">${fields.filter(x => x.group === 'severance').map(input).join('')}</div></div>` : '';
+    const lowWhy = [lowGroup('diffs') ? 'שורת ההפרשים לשנים קודמות לא נקראה בביטחון' : '', lowGroup('severance') ? 'מענק הפרישה לא נקרא בביטחון' : ''].filter(Boolean);
+    const why = [...r.reasons, ...lowWhy];
     return `<div class="ck-rev ck-f106${sus ? ' sus' : ''}" data-key="${ckEsc(r.key)}">
       <div class="ck-rev-h"><b>${r.year} · ${ckEsc(r.employer)}${r.months ? ` <small>חודשים ${ckEsc(r.months)}</small>` : ''}</b>${sus ? '<span class="ck-tag">לבדוק</span>' : ''}</div>
-      <div class="ck-f106-v">${CK_F106.map(([f, k, l]) => {
-        const v = Object.prototype.hasOwnProperty.call(values, r.key + k) ? values[r.key + k] : r[f];
-        return `<label>${l}<input class="ck-in ck-f106-in${sus && r.suspect.includes(f) ? ' sus' : ''}" data-k="${k}" type="number" step="any" inputmode="decimal" value="${fmt(v)}" aria-label="טופס 106 ${r.year}, ${ckEsc(r.employer)}: ${l}"></label>`;
-      }).join('')}</div>
-      ${sus && r.reasons.length ? `<small class="ck-why">${r.reasons.map(ckEsc).join('. ')}.</small>` : ''}
+      <div class="ck-f106-v">${fields.filter(x => !x.group).map(input).join('')}</div>
+      ${diffs}${sev}
+      ${sus && why.length ? `<small class="ck-why">${why.map(ckEsc).join('. ')}.</small>` : ''}
       <label class="ck-check"><input type="checkbox" class="ck-rev-ok"${has ? ' checked' : ''}><span>בדקתי מול הטופס</span></label>
     </div>`;
   }).join('');
   box.querySelectorAll('.ck-f106-in').forEach(el => el.addEventListener('input', () => { el.closest('.ck-f106').querySelector('.ck-rev-ok').checked = true; ckCheckMissing(); }));
   box.querySelectorAll('.ck-rev-ok').forEach(el => el.addEventListener('change', () => {
     const row = el.closest('.ck-f106');
-    if(el.checked){ row.classList.remove('sus'); row.querySelector('.ck-tag')?.remove(); row.querySelectorAll('.ck-in.sus').forEach(i => i.classList.remove('sus')); }
+    if(el.checked){ row.classList.remove('sus'); row.querySelectorAll('.ck-tag').forEach(t => t.remove()); row.querySelectorAll('.ck-in.sus').forEach(i => i.classList.remove('sus')); }
     ckCheckMissing();
   }));
   ckShow('ckF106Card', list.length > 0);
@@ -4185,6 +4218,7 @@ function ckConfirmations(){
   const values = {};
   document.querySelectorAll('#ckReview .ck-rev').forEach(row => {
     if(!row.querySelector('.ck-rev-ok').checked) return;
+    if(row.dataset.check){ values[row.dataset.key] = 1; return; }
     const v = row.querySelector('.ck-rev-v').value;
     values[row.dataset.key] = v === '' ? null : Number(v);
   });
@@ -4287,6 +4321,17 @@ function ckHebCount(n){
   const w = ['','נושא אחד','שני נושאים','שלושה נושאים','ארבעה נושאים','חמישה נושאים','שישה נושאים','שבעה נושאים','שמונה נושאים','תשעה נושאים','עשרה נושאים'];
   return w[n] || (n + ' נושאים');
 }
+// מהודעה "מכתב לא זמין" לשורה שצריך לאשר בשלב האישור
+function ckFixLetter(key){
+  ckGo('confirm');
+  let n = 0;
+  const find = () => {
+    const el = [...document.querySelectorAll('#ck-confirm [data-key]')].find(x => x.dataset.key === key);
+    if(el){ el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('ck-flash'); setTimeout(() => el.classList.remove('ck-flash'), 2400); (el.querySelector('input.ck-in') || el.querySelector('input'))?.focus({ preventScroll: true }); return; }
+    if(++n < 30) setTimeout(find, 100);
+  };
+  setTimeout(find, 150);
+}
 function ckFindingHtml(f, i){
   const arrow = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   const sev = f.severity === 'high' ? 'high' : f.severity === 'medium' ? 'mid' : 'info';
@@ -4295,7 +4340,8 @@ function ckFindingHtml(f, i){
   const rcp = ckRcpOf(f);
   const tag = f.to_clarify ? '<span class="ck-tag">לבירור</span>' : '';
   const canLetter = rcp && sev !== 'info' && f.letter?.ok;
-  const noLetter = rcp && sev !== 'info' && !canLetter && f.letter?.reason ? `<p class="ck-letno">${ckEsc(f.letter.reason)}</p>` : '';
+  const fixBtn = f.letter?.fix ? ` <button type="button" class="ck-letfix" onclick="ckFixLetter(this.dataset.key)" data-key="${ckEsc(f.letter.fix)}">לאשר עכשיו</button>` : '';
+  const noLetter = rcp && sev !== 'info' && !canLetter && f.letter?.reason ? `<p class="ck-letno">${ckEsc(f.letter.reason)}${fixBtn}</p>` : '';
   const unv = !f.verified && f.unverified_reasons?.length
     ? `<p class="ck-unv">הנתון הזה עדיין לא אומת. ${ckEsc(f.unverified_reasons.join(' '))}</p>` : '';
   return `

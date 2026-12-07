@@ -411,7 +411,8 @@ function r04(c, out, pos) {
         issues.push(`התקרה נמוכה מההכנסה הצפויה מ${pos.coordName} (כ-${fmt(pos.coordAnnual)} ₪), ולכן בחודשים האחרונים ינוכה ${Math.round(above * 100)}%`);
       }
     }
-    const entry = { id: l.id || null, date: l.date || null, rate, ceiling, above, issues };
+    // id_low / date_low: נקראו בלי ביטחון. המכתב לא מצטט אותם
+    const entry = { id: l.id || null, date: l.date || null, id_low: !!l.id_low, date_low: !!l.date_low, rate, ceiling, above, issues };
     if (usable && pos.needLo !== null) {
       const t = coordinationTax(pos.coordAnnual, rate, ceiling ?? Infinity, above);
       entry.annual_tax = r2(t);

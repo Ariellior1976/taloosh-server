@@ -2,6 +2,7 @@
 // הכלל: בדיקה רצה רק עם המסמכים שלה. מסמך שהמשתמש סימן "אין לי את זה" מבטל את הכללים שתלויים בו,
 // ומכתב יוצא רק על ממצא שכל מסמכי החובה שלו הועלו וכל הערכים שהוא נשען עליהם נקראו בביטחון.
 import { pensionCreditVerified } from './liability.js';
+import { valueKey, form106Period, edPeriod, clPeriod } from './keys.js';
 
 export const GOALS = { seniority: 'ותק', tax: 'מס ותיאום מס', refund: 'החזר לשנים קודמות', monthly: 'תלוש חודשי' };
 export const DOC_KINDS = ['payslip', 'payslip_previous', 'employment_details', 'coordination_letter', 'form_106'];
@@ -154,8 +155,12 @@ const FIELD_HE = {
   income_tax: 'ניכוי מס ההכנסה', ytd: 'הסכומים המצטברים', net: 'הנטו', position_pct: 'אחוז המשרה',
   weekly_hours: 'השעות השבועיות', base_hours: 'בסיס השעות', components: 'רכיבי השכר', pension_employee: 'הפקדת העובד לפנסיה',
 };
-// ערכים שאפשר לאשר במסך האישור (SLIP_FIELDS ב-normalize)
-const REVIEWABLE = ['credit_points', 'seniority_on_slip', 'position_pct', 'weekly_hours', 'base_hours', 'gross', 'gross_for_ni', 'taxable', 'ni', 'health', 'income_tax', 'pension_employee'];
+// שדות בטופס 106 שנכנסים למכתב ההחזר. שדה אחר שלא נקרא בביטחון (חודשים, נקודות זיכוי, ביטוח לאומי) לא חוסם:
+// המכתב לא מצטט אותו, או שהחישוב כבר מתעלם ממנו
+const BLOCK_106 = ['income', 'income_tax', 'pension_employee', 'severance_taxable', 'severance_tax', 'prior_year_diffs', 'prior_year_diff'];
+const HE_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+const heMonthName = m => `${HE_MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+const heDay = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? String(d).split('-').reverse().join('.') : String(d);
 const lowIn = (list, field) => (list || []).some(x => x === field || x.startsWith(field + '.'));
 
 function slipsFor(c, f) {
@@ -193,21 +198,49 @@ export function letterCheck(c, f) {
     if (a && !pensionCreditVerified() && Math.round(a.low) === Math.round(a.high) && a.high > 0)
       return { ok: false, reason: 'מכתב לא זמין: הסכום יצא מספר אחד, אבל הוא תלוי בתקרת זיכוי הפנסיה שעדיין לא אומתה, ולכן היה צריך לצאת טווח. כנראה ההפקדות לפנסיה לא נקראו נכון.' };
   }
+  // כלל: כל שדה שחוסם מכתב ניתן לאישור בשלב האישור. fix: המפתח של השורה שצריך לאשר (data-key במסך האישור)
+  const block = (what, doc, fix) => ({ ok: false, reason: `מכתב לא זמין: צריך לאשר בשלב האישור את ${what} ב${doc}.`, fix });
   for (const s of slipsFor(c, f)) {
-    // חודש בלי שכר (למשל חל"ת): שדה ריק שסומן "לא בטוח" לא נכנס לחישוב, ולא חוסם מכתב
-    const unpaid = !(Number(s.gross) > 0);
-    const bad = (RULE_FIELDS[f.rule] || []).find(x => s.suspect?.[x]
-      || (lowIn(s.low_conf, x) && !(unpaid && !x.includes('.') && (s[x] === null || s[x] === undefined))));
-    if (bad) return { ok: false, reason: `מכתב לא זמין: לא בטוח שקראנו נכון את ${FIELD_HE[bad] || bad} בתלוש של ${s.employer} (${heMonth(s.month)}).`
-      + (REVIEWABLE.includes(bad) ? ' אפשר לאשר את הערך מול התלוש בשלב האישור, בכרטיס "ערכים שכדאי לאשר".' : ' אפשר להעלות צילום ברור יותר של התלוש.') };
+    const doc = `תלוש של ${s.employer} ל${heMonthName(s.month)}`;
+    for (const x of RULE_FIELDS[f.rule] || []) {
+      if (x === 'ytd') {
+        // הכנסה ומס מצטברים (הפקדות לפנסיה: בבדיקת זיכוי הפנסיה למעלה)
+        const f2 = (s.ytd_low || []).find(y => y !== 'pension_employee');
+        if (s.suspect?.ytd && f2) return block(f2 === 'taxable' ? 'ההכנסה החייבת מתחילת השנה' : 'מס ההכנסה מתחילת השנה', doc,
+          valueKey(s.employer, s.month, f2 === 'taxable' ? 'ytd_taxable' : 'ytd_income_tax'));
+      } else if (x === 'components') {
+        if (lowIn(s.low_conf, 'components')) return block(FIELD_HE.components, doc, valueKey(s.employer, s.month, 'components_ok'));
+      } else if (s.suspect?.[x]) {
+        // ערך שנקרא בלי ביטחון או לא סביר. שדה שלא נקרא בכלל לא חוסם: הכלל לא משתמש בו
+        return block(FIELD_HE[x] || x, doc, valueKey(s.employer, s.month, x));
+      }
+    }
   }
-  const docLow = {
-    R01: () => c.employment_details.some(d => ['seniority_for_pay', 'seniority_for_salary'].some(x => lowIn(d.low_confidence_fields, x) || lowIn(d.unclear_fields, x))) && 'פירוט נתוני ההעסקה',
-    R04: () => c.coordination_letters.some(l => l.source === 'letter' && l.low_conf?.length) && 'אישור תיאום המס',
-    R05: () => c.coordination_letters.some(l => l.source === 'letter' && l.low_conf?.length) && 'אישור תיאום המס',
-    R06: () => (f.data?.years || []).some(i => (c.forms_106[i.year] || []).some(r => r.low_conf?.length)) && 'טופס 106',
-  }[f.rule]?.();
-  if (docLow) return { ok: false, reason: `מכתב לא זמין: לא בטוח שקראנו נכון את כל הערכים ב${docLow}. אפשר להעלות צילום ברור יותר.` };
+  if (f.rule === 'R01') {
+    const d = c.employment_details.find(d => ['seniority_for_pay', 'seniority_for_salary'].some(x => lowIn(d.low_confidence_fields, x) || lowIn(d.unclear_fields, x)));
+    if (d) return block('הוותק לשכר', `פירוט נתוני ההעסקה${d.date ? ` מיום ${heDay(d.date)}` : ''}`, valueKey(d.employer || '', edPeriod(d), 'ed_seniority'));
+  }
+  if (['R04', 'R05'].includes(f.rule)) {
+    for (const l of c.coordination_letters.filter(l => l.source === 'letter')) {
+      const x = ['rate', 'ceiling', 'above'].find(k => (l.low_conf || []).includes(k));
+      if (x) return block({ rate: 'שיעור המס עד התקרה', ceiling: 'התקרה', above: 'שיעור המס מעל התקרה' }[x],
+        `אישור תיאום המס${l.id && !l.id_low ? ` מספר ${l.id}` : ''}`, valueKey(l.employer_raw || '', clPeriod(l), `cl_${x}`));
+    }
+  }
+  if (f.rule === 'R06') {
+    for (const y of (f.data?.years || []).map(i => i.year)) {
+      for (const r of c.forms_106[y] || []) {
+        const low = (r.low_conf || []).filter(x => BLOCK_106.some(b => x === b || x.startsWith(b + '.')));
+        if (!low.length) continue;
+        const diffs = low.some(x => x.startsWith('prior_year_diff'));
+        const years = [...(r.prior_year_diffs || []).map(d => d.year), ...(r.prior_year_diff ? [r.prior_year_diff.year] : [])];
+        const what = diffs ? `שורת ההפרשים ${years.length ? `ל-${[...new Set(years)].join(' ול-')}` : 'לשנים קודמות'}`
+          : low.some(x => x.startsWith('severance')) ? 'מענק הפרישה'
+            : { income: 'ההכנסה החייבת', income_tax: 'מס ההכנסה', pension_employee: 'ההפקדה לפנסיה' }[low[0]];
+        return block(what, `טופס 106 של ${r.employer} ${y}`, valueKey(r.employer, form106Period(y), ''));
+      }
+    }
+  }
   return { ok: true, reason: null };
 }
 

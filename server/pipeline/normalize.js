@@ -3,6 +3,7 @@
 
 import { GOALS, goalRequirements, cleanGoals, cleanMarks } from '../engine/documents.js';
 import { KNOWN_EMPLOYERS } from '../engine/data.js';
+import { valueKey, form106Period, edPeriod, clPeriod } from '../engine/keys.js';
 import { niHealth, niYears } from '../engine/nationalInsurance.js';
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -23,13 +24,15 @@ export const SLIP_FIELDS = {
   gross: { label: 'ברוטו' },
   gross_for_ni: { label: 'ברוטו לביטוח לאומי' },
   taxable: { label: 'הכנסה חייבת במס החודש' },
+  gross_for_tax: { label: 'ברוטו למס' },
+  net: { label: 'נטו' },
   ni: { label: 'ביטוח לאומי' },
   health: { label: 'מס בריאות' },
   income_tax: { label: 'מס הכנסה' },
   // רק לאישור כשלא מתאים להפרש בין הסכומים המצטברים (ytd_delta), לא כשהמחלץ סימן אותו "לא בטוח"
   pension_employee: { label: 'הפקדת עובד לפנסיה החודש', reviewOnly: true },
 };
-export const valueKey = (employer, month, field) => `${clean(employer)}|${clean(month)}|${field}`;
+export { valueKey, form106Period, edPeriod, clPeriod };
 // ערכים שהמשתמש יכול להשלים או לתקן מעבר לשדות התלוש: הפקדות לפנסיה מצטבר, וערכים בטופס 106
 export const EXTRA_FIELDS = {
   ytd_pension: { label: 'הפקדות לפנסיה מתחילת השנה' },
@@ -39,7 +42,12 @@ export const EXTRA_FIELDS = {
   f106_income_tax: { label: 'מס הכנסה שנוכה (שדה 042)' },
   f106_pension: { label: 'הפקדות עובד לפנסיה (שדות 045/086)' },
 };
-export const form106Period = year => `106-${year}`;
+// שדות שאין להם מספר אחד לאשר (רשימה): המשתמש מסמן "בדקתי מול התלוש", והערך נשלח כ-1
+export const CHECK_FIELDS = {
+  components: { label: 'רכיבי השכר', hint: 'בדקו שהרכיבים והסכומים ברשימה תואמים לתלוש. אם משהו לא תואם, עדיף להעלות צילום ברור יותר.' },
+};
+export const CL_FIELDS = [['rate', 'cl_rate', true, 'שיעור המס עד התקרה (%)'], ['ceiling', 'cl_ceiling', false, 'תקרה שנתית'], ['above', 'cl_above', true, 'שיעור המס מעל התקרה (%)']];
+const coveredBy = (field, confirmed) => confirmed.some(c => field === c || field.startsWith(c + '.'));
 
 // ניכוי עובד לפנסיה שנרשם בטעות בין הניכויים האחרים
 const PENSION_LINE = /פנסי|גמל|מקפת|מבטחים/;
@@ -181,6 +189,27 @@ export function suspect106(row, confirmed = []) {
 }
 
 export const F106_KEYS = [['income', 'f106_income'], ['income_tax', 'f106_income_tax'], ['pension_employee', 'f106_pension']];
+const F106_LABEL = { income: 'הכנסה חייבת', income_tax: 'מס הכנסה', pension_employee: 'פנסיה' };
+// קבוצות בכרטיס 106 מעבר לשלושת הערכים: אישור הקבוצה מכסה את השדות האלה ב-low_confidence_fields
+export const F106_GROUPS = { diffs: ['prior_year_diffs', 'prior_year_diff'], severance: ['severance_taxable', 'severance_tax'] };
+/** ערכים נוספים בטופס 106 שאפשר לאשר: כל שורת הפרשים (הכנסה ומס) ומענק הפרישה. set: מעדכן את השורה בערך שאושר. */
+export function f106Extras(row) {
+  const out = [];
+  for (const d of row.prior_year_diffs || []) {
+    out.push({ k: `f106_diff_${d.year}_income`, group: 'diffs', year: d.year, label: 'הכנסה', value: d.income, set: v => { d.income = v; } });
+    out.push({ k: `f106_diff_${d.year}_tax`, group: 'diffs', year: d.year, label: 'מס', value: d.income_tax, set: v => { d.income_tax = v; } });
+  }
+  const x = row.prior_year_diff;
+  if (x) {
+    out.push({ k: `f106_pyd_${num(x.year)}_income`, group: 'diffs', year: num(x.year), label: 'הכנסה (תיקון שומה)', value: num(x.income), set: v => { x.income = v; } });
+    out.push({ k: `f106_pyd_${num(x.year)}_tax`, group: 'diffs', year: num(x.year), label: 'מס (תיקון שומה)', value: num(x.income_tax), set: v => { x.income_tax = v; } });
+  }
+  if (num(row.severance_taxable) !== null || num(row.severance_tax) !== null) {
+    out.push({ k: 'f106_sev_taxable', group: 'severance', label: 'מענק פרישה חייב', value: num(row.severance_taxable), set: v => { row.severance_taxable = v; } });
+    out.push({ k: 'f106_sev_tax', group: 'severance', label: 'מס על המענק', value: num(row.severance_tax), set: v => { row.severance_tax = v; } });
+  }
+  return out;
+}
 const F106_FIELD = Object.fromEntries(F106_KEYS);
 
 /** אותו סכום בשדות שונים בשני טפסי 106 של אותו מעסיק מקבצים שונים (למשל ההכנסה של 2022 = המס של 2023): כנראה ערבוב
@@ -299,29 +328,54 @@ export function split(extraction, values = {}) {
     }
     if ((s.ytd_low || []).some(f => f !== 'pension_employee')) s.suspect.ytd = 'low_confidence';
     if (lowConf.includes('ytd') && confirmed.filter(f => f.startsWith('ytd.')).length === 3) confirmed.push('ytd');
-    // ערך שהמשתמש בדק מול התלוש כבר לא נחשב "לא נקרא בביטחון"
-    s.low_conf = lowConf.filter(f => !confirmed.includes(f));
+    for (const f of Object.keys(CHECK_FIELDS)) {
+      if (Object.prototype.hasOwnProperty.call(values, valueKey(s.employer, s.month, `${f}_ok`))) confirmed.push(f);
+    }
+    // ערך שהמשתמש בדק מול התלוש כבר לא נחשב "לא נקרא בביטחון" (גם שדות משנה, למשל components.0.amount)
+    s.low_conf = lowConf.filter(f => !coveredBy(f, confirmed));
     s.confirmed = confirmed;
     return s;
   });
   checkYtdDelta(payslips);
   const names = [...new Set(payslips.map(p => p.employer))];
   // ותק לשכר ("ותק בהוראה לשכר"), לא ותק בפועל. seniority_for_salary: שם השדה בחילוצים ישנים
-  const employment_details = docs.filter(d => d.kind === 'employment_details').map(d => ({
-    ...d,
-    seniority_for_pay: num(d.seniority_for_pay) ?? num(d.seniority_for_salary),
-    seniority_actual: num(d.seniority_actual),
-  }));
-  const coordination_letters = docs.filter(d => d.kind === 'coordination_letter' && num(d.rate) !== null).map(d => ({
-    id: clean(d.letter_id) || null,
-    date: clean(d.date) || null,
-    // אחרי האיחוד השם הקנוני של המעסיק זהה לשם בתלוש; שם אחר = מעסיק בלי תלוש (או תיק ניכויים אחר)
-    employer: names.includes(resolve(d.employer, d.deductions_file)) ? resolve(d.employer, d.deductions_file) : null,
-    employer_raw: resolve(d.employer, d.deductions_file),
-    rate: num(d.rate), ceiling: num(d.ceiling), above: num(d.above),
-    source: 'letter',
-    low_conf: lowConfOf(d),
-  }));
+  const employment_details = docs.filter(d => d.kind === 'employment_details').map(d => {
+    const out = { ...d, seniority_for_pay: num(d.seniority_for_pay) ?? num(d.seniority_for_salary), seniority_actual: num(d.seniority_actual) };
+    // ותק שהמשתמש בדק מול המסמך בשלב האישור
+    const k = valueKey(d.employer || '', edPeriod(d), 'ed_seniority');
+    if (Object.prototype.hasOwnProperty.call(values, k)) {
+      out.seniority_for_pay = num(values[k]);
+      const drop = l => (Array.isArray(l) ? l : []).filter(f => !['seniority_for_pay', 'seniority_for_salary'].includes(String(f)));
+      out.low_confidence_fields = drop(d.low_confidence_fields);
+      out.unclear_fields = drop(d.unclear_fields);
+    }
+    return out;
+  });
+  const coordination_letters = docs.filter(d => d.kind === 'coordination_letter' && num(d.rate) !== null).map(d => {
+    const low = lowConfOf(d);
+    const l = {
+      id: clean(d.letter_id) || null,
+      date: clean(d.date) || null,
+      // אחרי האיחוד השם הקנוני של המעסיק זהה לשם בתלוש; שם אחר = מעסיק בלי תלוש (או תיק ניכויים אחר)
+      employer: names.includes(resolve(d.employer, d.deductions_file)) ? resolve(d.employer, d.deductions_file) : null,
+      employer_raw: resolve(d.employer, d.deductions_file),
+      rate: num(d.rate), ceiling: num(d.ceiling), above: num(d.above),
+      source: 'letter',
+      // מספר ותאריך שלא נקראו בביטחון לא חוסמים: המכתב פשוט לא מצטט אותם
+      id_low: low.includes('letter_id'), date_low: low.includes('date'),
+    };
+    // שיעורים ותקרה שהמשתמש בדק מול האישור (שיעורים באחוזים במסך)
+    const confirmed = [];
+    for (const [f, k, pct] of CL_FIELDS) {
+      const key = valueKey(l.employer_raw || '', clPeriod(d), k);
+      if (!Object.prototype.hasOwnProperty.call(values, key)) continue;
+      const v = num(values[key]);
+      l[f] = v === null ? null : pct ? Math.round(v * 100) / 10000 : v;
+      confirmed.push(f);
+    }
+    l.low_conf = low.filter(f => !['letter_id', 'date'].includes(f) && !coveredBy(f, confirmed));
+    return l;
+  });
   // טבלת "אישורי פקיד שומה" בתלוש: משמשת כאישור כשאין אישור נפרד של אותו מעסיק לאותה שנה
   const seen = new Set();
   for (const s of [...payslips].sort((a, b) => b.month.localeCompare(a.month))) {
@@ -377,7 +431,17 @@ export function split(extraction, values = {}) {
       row.prior_year_diff = null;
       if (!row.confirmed.includes('income')) row.suspect.income ||= 'diff_field';
     }
-    row.low_conf = row.low_conf.filter(f => !row.confirmed.includes(f));
+    // הפרשים לשנים קודמות ומענק פרישה נכנסים למכתב ההחזר, ולכן אפשר לאשר אותם בכרטיס של הטופס
+    const extras = f106Extras(row);
+    const keyOf = k => valueKey(employer, form106Period(year), k);
+    const given = k => Object.prototype.hasOwnProperty.call(values, keyOf(k));
+    for (const x of extras) if (given(x.k)) x.set(num(values[keyOf(x.k)]));
+    for (const [g, fields] of Object.entries(F106_GROUPS)) {
+      const mine = extras.filter(x => x.group === g);
+      // שדה שסומן "לא בטוח" אבל לא נקרא בכלל (למשל שורת הפרשים ריקה): אין מה לאשר, ואין במה להשתמש
+      if (!mine.length || mine.every(x => given(x.k))) row.confirmed.push(...fields);
+    }
+    row.low_conf = row.low_conf.filter(f => !coveredBy(f, row.confirmed));
     rows106.push(row);
     (forms_106[year] ||= []).push(row);
   }
@@ -448,8 +512,6 @@ function reviewList(parts, employers = []) {
       if (!s) continue;
       // סכומים מצטברים שנקראו בלי ביטחון: מבקשים לאשר כל אחד מול התלוש
       for (const [f, extra, hint] of [
-        ['taxable', 'ytd_taxable', 'בטבלת המצטבר בתחתית התלוש: "הכנסה חייבת" או "שכר חייב במס".'],
-        ['income_tax', 'ytd_income_tax', 'בטבלת המצטבר בתחתית התלוש: "מס הכנסה".'],
         ['pension_employee', 'ytd_pension', 'בטבלת המצטבר בתחתית התלוש: ניכוי העובד לקופות הגמל והפנסיה, בלי קרן השתלמות. כל עוד הוא לא נבדק, זיכוי הפנסיה לפי הערכה ואין מכתב לרשות המסים.'],
       ]) {
         if (!(s.ytd_low || []).includes(f)) continue;
@@ -465,6 +527,21 @@ function reviewList(parts, employers = []) {
     }
   }
   for (const s of payslips) {
+    // סכומים מצטברים שנקראו בלי ביטחון (הכנסה ומס): בכל תלוש, כי כל תלוש כזה יכול לחסום מכתב
+    for (const [f, extra, hint] of [
+      ['taxable', 'ytd_taxable', 'בטבלת המצטבר בתחתית התלוש: "הכנסה חייבת" או "שכר חייב במס".'],
+      ['income_tax', 'ytd_income_tax', 'בטבלת המצטבר בתחתית התלוש: "מס הכנסה".'],
+    ]) {
+      if (!(s.ytd_low || []).includes(f)) continue;
+      out.push({ key: valueKey(s.employer, s.month, extra), employer: s.employer, month: s.month, field: extra,
+        label: EXTRA_FIELDS[extra].label, value: num(s.ytd?.[f]), reason: 'low_confidence', hint });
+    }
+    // רשימות (רכיבי שכר): אישור בסימון
+    for (const [f, spec] of Object.entries(CHECK_FIELDS)) {
+      if (!(s.low_conf || []).some(x => x === f || x.startsWith(f + '.'))) continue;
+      out.push({ key: valueKey(s.employer, s.month, `${f}_ok`), employer: s.employer, month: s.month, field: `${f}_ok`,
+        type: 'check', label: spec.label, value: null, reason: 'low_confidence', hint: spec.hint });
+    }
     for (const [field, reason] of Object.entries(s.suspect || {})) {
       if (!SLIP_FIELDS[field]) continue;
       out.push({ key: valueKey(s.employer, s.month, field), employer: s.employer, month: s.month, field,
@@ -476,8 +553,24 @@ function reviewList(parts, employers = []) {
             ? `לפי הסכומים המצטברים בתלוש הזה ובתלוש של ${s.ytd_delta[field].prev_month}, נוכו החודש ${fmtN(s.ytd_delta[field].value)}. זה הערך שמוצע כאן. מה רשום בתלוש?` : null });
     }
   }
+  // ותק לשכר בפירוט נתוני ההעסקה
+  for (const d of parts.employment_details || []) {
+    const low = [...(d.low_confidence_fields || []), ...(d.unclear_fields || [])].map(String);
+    if (!low.some(f => ['seniority_for_pay', 'seniority_for_salary'].includes(f))) continue;
+    out.push({ key: valueKey(d.employer || '', edPeriod(d), 'ed_seniority'), employer: d.employer || '', period: `פירוט נתוני העסקה${d.date ? ` ${heDateN(d.date)}` : ''}`,
+      field: 'ed_seniority', label: 'ותק לשכר', value: d.seniority_for_pay, reason: 'low_confidence', hint: 'בפירוט נתוני ההעסקה: "ותק בהוראה לשכר".' });
+  }
+  // שיעורים ותקרה באישור תיאום מס
+  for (const l of (parts.coordination_letters || []).filter(l => l.source === 'letter')) {
+    for (const [f, k, pct, label] of CL_FIELDS) {
+      if (!(l.low_conf || []).includes(f)) continue;
+      out.push({ key: valueKey(l.employer_raw || '', clPeriod(l), k), employer: l.employer_raw || '', period: `אישור תיאום${l.id && !l.id_low ? ` ${l.id}` : ''}${l.date && !l.date_low ? ` מ-${heDateN(l.date)}` : ''}`,
+        field: k, label, value: l[f] === null ? null : pct ? Math.round(l[f] * 10000) / 100 : l[f], reason: 'low_confidence' });
+    }
+  }
   return out;
 }
+const heDateN = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? String(d).split('-').reverse().join('.') : String(d);
 
 function guessCoordinated(parts, employers, latestMonth) {
   const letters = [...parts.coordination_letters].sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -521,7 +614,12 @@ export function forms106Review(parts) {
     }).filter(Boolean);
     return { key: valueKey(r.employer, form106Period(r.year), ''), year: r.year, employer: r.employer, months: r.months,
       income: r.income, income_tax: r.income_tax, pension_employee: r.pension_employee,
-      suspect: Object.keys(r.suspect || {}), reasons: [...new Set(reasons)], confirmed: r.confirmed.length === F106_KEYS.length };
+      suspect: Object.keys(r.suspect || {}), reasons: [...new Set(reasons)], confirmed: false,
+      // כל מה שאפשר לאשר בכרטיס: שלושת הערכים, ושורות ההפרשים ומענק הפרישה אם יש
+      fields: [...F106_KEYS.map(([f, k]) => ({ k, field: f, label: F106_LABEL[f], value: r[f] })),
+        ...f106Extras(r).map(({ k, group, year, label, value }) => ({ k, group, year, label, value }))],
+      // שדות שסומנו "לא בטוח" ועוד לא אושרו: הכרטיס מסמן אותם לבדיקה
+      low: r.low_conf || [] };
   });
 }
 const fmtN = v => num(v) === null ? '' : Math.round(num(v)).toLocaleString('en-US');
