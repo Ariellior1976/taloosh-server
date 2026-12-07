@@ -262,6 +262,8 @@ export function split(extraction, values = {}) {
       ytd: d.ytd || null,
       employer_children_birth_years: yearsFromDates(d.employer_children_birth_dates),
       employment_start: toMonth(d.employment_start),
+      // התאריך המלא כמו שרשום בתלוש, למכתבים (employment_start נחתך לחודש)
+      employment_start_date: /^\d{4}-\d{2}-\d{2}$/.test(clean(d.employment_start)) ? clean(d.employment_start) : null,
       coordination_table: Array.isArray(d.coordination_table) ? d.coordination_table.filter(r => r && num(r.rate) !== null) : [],
     };
     // ערכים שהמשתמש אישר או תיקן גוברים על מה שנקרא
@@ -346,6 +348,8 @@ export function split(extraction, values = {}) {
       points: num(d.credit_points) !== null && num(d.credit_points) >= 0 && num(d.credit_points) <= 15 && !lowConfOf(d).includes('credit_points') ? num(d.credit_points) : null,
       months: d.months || null,
       coordination: d.coordination && num(d.coordination.rate) !== null ? d.coordination : null,
+      // היה תיאום מס אצל המעסיק בשנה הזו: פרטי תיאום בטופס, או אופן חישוב "מתואם"
+      coordinated: !!(d.coordination && num(d.coordination.rate) !== null) || /מתואם|תיאום/.test(clean(d.tax_method)),
       // הפרשי 8(ג): כלולים בהכנסה ונשארים בשנה שבה שולמו (פריסה לשנים קודמות היא בקשה של הנישום). רק לתצוגה
       prior_year_diffs: (Array.isArray(d.prior_year_diffs) ? d.prior_year_diffs : [])
         .filter(x => x && Number.isInteger(num(x.year)) && num(x.income) !== null)
@@ -645,6 +649,9 @@ export function normalize(extraction, confirmations = {}) {
       children_confirmed: p.children_confirmed === true,
       degree,
       degree_completed_year: num(p.degree_completed_year),
+      // סוג התואר כמו שנבחר (b/m/d) וחודש הסיום, לניסוח המכתב
+      degree_kind: ['b', 'm', 'd', 'diploma'].includes(p.degree) ? p.degree : (p.degree === 'MA' ? 'm' : p.degree === 'PhD' ? 'd' : null),
+      degree_date: toMonth(p.degree_date),
       reform: p.reform || p.contract || null,
       seniority: num(p.seniority),
       birth_year: num(p.birth_year),
