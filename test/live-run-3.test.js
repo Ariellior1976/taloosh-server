@@ -146,40 +146,38 @@ test('"עד": תלוש אחרון בלי ברוטו ועם ניכוי חל"ת. �
 });
 
 // ── 3. בדיקת אינטגרציה על פלט החילוץ האמיתי (הקובץ לא בגיט: נתוני שכר אמיתיים) ──
-const LIVE3 = path.join(here, 'fixtures/live-run-3-extraction.json');
+// documents: מה שהמחלץ צריך להחזיר (בדיקת המשתמש מול הטפסים). _meta.raw_documents: מה שהוא החזיר בפועל בריצה השלישית.
+const FIXTURES = path.join(here, 'fixtures');
+const LIVE3 = path.join(FIXTURES, 'live-run-3-extraction.json');
 const skip3 = !fs.existsSync(LIVE3) && 'חסר test/fixtures/live-run-3-extraction.json (הורדה מהאתר עם ?debug=1)';
 const load3 = () => JSON.parse(fs.readFileSync(LIVE3, 'utf8'));
+const expected3 = () => ({ documents: load3().documents });
+const raw3 = () => { const f = load3(); return { documents: f._meta?.raw_documents || f.documents }; };
 // הרשות המקומית: השם האמיתי לא נכתב כאן (הריפו ציבורי). נלקח מהקובץ: המעסיק של קובץ 9 (טופס 106 של 2022)
 const ORT = 'אורט ישראל מפעל 8701';
 const RG = skip3 ? 'רשות מקומית' : load3().documents.find(d => d.source_file === 9).employer;
-const LIVE_NAME = { [MOE]: MOE, 'רשות מקומית': RG, [NET]: ORT };
 const has = (text, part) => assert.ok(text.includes(part), `${text} ⊅ ${part}`);
 const run3 = (ex, values = {}, employers) => {
   const p = prefill(ex);
   return { p, r: runRules(normalize(ex, { person: PERSON, employers: employers || p.employers, forecast_monthly_taxable: FORECAST, values })) };
 };
 const years = r => Object.fromEntries((get(r, 'R06')?.data.years || []).map(i => [i.year, i]));
+// משרד החינוך בחל"ת מ-09/2026: החודש האחרון עם שכר הוא 08/2026 (כמו ב-case-001)
+const EMPLOYERS3 = [{ name: ORT, from: '2026-01', to: null }, { name: MOE, from: null, to: '2026-08' }];
+// case-001 עם ההפקדות לפנסיה שבתלושים (הסכומים נלקחים מהקובץ המקומי, לא נכתבים כאן)
+const slip3 = (employer, month = '2026-10') => load3().documents.find(d => d.kind === 'payslip' && d.employer === employer && d.month === month);
+const caseWithSlipPension = () => {
+  const moe = slip3(MOE), ort = slip3(ORT);
+  return runRules(normalize({ documents: CASE.documents.map(d =>
+    d.kind === 'payslip' && d.employer === MOE && d.ytd ? { ...d, ytd: { ...d.ytd, pension_employee: moe.ytd.pension_employee } }
+    : d.kind === 'payslip' && d.employer === NET ? { ...d, pension_employee: ort.pension_employee, ...(d.ytd ? { ytd: { ...d.ytd, pension_employee: ort.ytd.pension_employee } } : {}) } : d) },
+    { person: PERSON, employers: CASE._meta.confirmations.employers, forecast_monthly_taxable: FORECAST }));
+};
 
-// מה שהמשתמש מאשר בשלב האישור כשהוא בודק מול הטפסים: שלושת הערכים בכל שורת 106 כפי שנרשמו ב-case-001,
-// הפקדות לפנסיה מתחילת השנה, ו"עד" של משרד החינוך (08/2026)
-const CONFIRMED = (() => {
-  const values = {};
-  for (const d of CASE.documents.filter(d => d.kind === 'form_106')) {
-    const per = form106Period(d.year), e = LIVE_NAME[d.employer];
-    values[valueKey(e, per, 'f106_income')] = d.income;
-    values[valueKey(e, per, 'f106_income_tax')] = d.income_tax;
-    values[valueKey(e, per, 'f106_pension')] = d.pension_employee;
-  }
-  values[valueKey(MOE, '2026-10', 'ytd_pension')] = 7790;
-  values[valueKey(ORT, '2026-10', 'ytd_pension')] = 2650;
-  return values;
-})();
-const CONF_EMPLOYERS = [{ name: ORT, from: '2026-01', to: null }, { name: MOE, from: null, to: '2026-08' }];
-
-test('אינטגרציה, בלי אישורים: ערבוב בין קבצים מסומן, השנים שתלויות בו לא נבדקות, הפנסיה מוערכת ו"עד" לא מנוחש', { skip: skip3 }, () => {
-  const { p, r } = run3(load3());
+test('אינטגרציה, הפלט הגולמי בלי אישורים: שורת 106 שגויה מסומנת, השנים שתלויות בה לא נבדקות, הפנסיה מוערכת ו"עד" לא מנוחש', { skip: skip3 }, () => {
+  const { p, r } = run3(raw3());
   const row = (y, e) => p.forms_106.find(x => x.year === y && x.employer === e);
-  // הכנסה 2022 של הרשות המקומית (9,535) = המס בטופס 2023 שלה
+  // הכנסה 2022 של הרשות המקומית נקראה מ"הכנסה חייבת רגילה" (9,535), שבמקרה שווה למס בטופס 2023 שלה. הבדיקה תופסת את זה
   assert.deepEqual(row(2022, RG).suspect, ['income']);
   has(row(2022, RG).reasons[0], `9,535 נקרא גם בטופס 106 של ${RG} ל-2023, בשדה אחר`);
   assert.deepEqual(row(2023, RG).suspect, ['income_tax']);
@@ -191,46 +189,103 @@ test('אינטגרציה, בלי אישורים: ערבוב בין קבצים מ
   const ask = r.needs_input.find(n => n.rule === 'R06');
   assert.equal(ask.field, 'form_106_values');
   has(ask.title, `ההכנסה (9,535 ₪) זהה למס בטופס של ${RG} ל-2023, כנראה ערבוב בין קבצים`);
-  // פנסיה מצטברת: לא רשומה באף תלוש. שדה לכל מעסיק, ממולא בהערכה
   const pen = Object.fromEntries(p.review.filter(x => x.field === 'ytd_pension').map(x => [x.employer, x]));
   assert.equal(pen[ORT].reason, 'estimate');
-  const ortSlip = load3().documents.find(d => d.kind === 'payslip' && d.month === '2026-10' && d.employer === ORT);
-  assert.equal(pen[ORT].value, Math.round(ortSlip.ytd.taxable * ortSlip.pension_employee / ortSlip.taxable));
   assert.equal(pen[MOE].reason, 'estimate');
-  // משרד החינוך: רק תלוש חל"ת. "עד" ריק, ומבקשים מהמשתמש
   const moe = p.employers.find(e => e.name === MOE);
   assert.equal(moe.to, null);
   assert.equal(moe.to_unknown, true);
 });
 
-test('אינטגרציה, אחרי אישור מול הטפסים: 2024, 2025 וחבות 2026 בטווחי case-001; ההפרש ב-2022/2023 ובגבול התחתון של 2026 מוסבר בשני ערכים', { skip: skip3 }, () => {
-  const ex = load3();
-  const { r } = run3(ex, CONFIRMED, CONF_EMPLOYERS);
+test('אינטגרציה, הפלט הצפוי (ערכי הטפסים והתלושים): R06 בטווחי case-001, וחבות 2026 כמו case-001 עם הפנסיה שבתלושים', { skip: skip3 }, () => {
+  const { p, r } = run3(expected3(), {}, EMPLOYERS3);
+  // אין מה לאשר: אף שורת 106 לא חשודה, והפנסיה מתחילת השנה רשומה בתלושים
+  assert.deepEqual(p.forms_106.filter(x => x.suspect.length).map(x => `${x.year} ${x.employer}`), []);
+  assert.deepEqual(p.review, []);
+  assert.deepEqual(r.needs_input, []);
   const y = years(r);
-  assert.ok(!r.needs_input.some(n => n.rule === 'R06'));
-  near(y[2024].refund_low, 1, 30); near(y[2024].refund_high, 546, 30);
-  near(y[2025].refund_low, 160, 30); near(y[2025].refund_high, 1059, 30);
-  const r05 = get(r, 'R05');
-  near(r05.amount.high, 11874, 30);
-  assert.equal(r05.letter.ok, true);
+  assert.ok(!y[2021], '2021: אין החזר');
+  // 2022: מס משרד החינוך בטופס 3,582, ב-case-001 3,612. ההחזר קטן בדיוק ב-30
+  near(y[2022].refund_low, 460.5 - 30, 1); near(y[2022].refund_high, 460.5 - 30, 1);
+  near(y[2023].refund_low, 3406, 2); near(y[2023].refund_high, 3992, 2);
+  near(y[2024].refund_low, 1, 2); near(y[2024].refund_high, 546, 2);
+  near(y[2025].refund_low, 160, 2); near(y[2025].refund_high, 1059, 2);
+  // הפרשי 8(ג) נשארים בשנה שבה שולמו (כמו ב-case-001); הפרשים לתיקון שומה (2,586 ל-2023) עוברים
+  assert.match(get(r, 'R06').detail, /כולל הפרשים של 3,512 ₪ ל-2022 \(סעיף 8\(ג\)\), שנשארים בשנה שבה שולמו/);
+  assert.match(get(r, 'R06').detail, /הפרשים של 2,586 ₪ שויכו ל-2023/);
+  // 2026: אותו חישוב כמו case-001 כשמכניסים לו את ההפקדות לפנסיה שבתלושים
+  const c = caseWithSlipPension();
+  for (const rule of ['R05', 'R04']) {
+    near(get(r, rule).amount.low, get(c, rule).amount.low, 2);
+    near(get(r, rule).amount.high, get(c, rule).amount.high, 2);
+  }
+  near(get(r, 'R05').amount.high, 11874, 2); // הגבול העליון לא תלוי בפנסיה מתחת לתקרה
+  assert.equal(get(r, 'R05').letter.ok, true);
+  assert.equal(get(r, 'R04').letter.ok, true);
+});
 
-  // שני ערכים בפלט האמיתי שלא מופיעים ב-case-001:
-  //  (א) בטופס 106 של הרשות המקומית ל-2023 נקראו הפרשים של −1,676 ₪ ששייכים ל-2022 (ב-case-001 אין)
-  //  (ב) ההפקדה החודשית לפנסיה באורט שונה מזו שב-case-001 (שם: 420)
-  // כשמחליפים רק אותם בערכי case-001, הכול בטווחי case-001. אילו מהם נכונים יקבע המשתמש מול הטפסים.
-  const asCase = {
-    documents: ex.documents.map(d =>
-      d.kind === 'form_106' && d.year === 2023 && d.source_file === 10 ? { ...d, prior_year_diff: null }
-      : d.kind === 'payslip' && d.month === '2026-10' && d.deductions_file === '930001508' ? { ...d, pension_employee: 420 } : d),
-  };
-  const c = run3(asCase, CONFIRMED, CONF_EMPLOYERS).r;
-  const yc = years(c);
-  const expect = { 2022: [460, 460], 2023: [3406, 3992], 2024: [1, 546], 2025: [160, 1059] };
-  for (const [yr, [lo, hi]] of Object.entries(expect)) { near(yc[yr].refund_low, lo, 30); near(yc[yr].refund_high, hi, 30); }
-  assert.ok(!yc[2021], '2021: אין החזר');
-  near(get(c, 'R05').amount.low, 10778, 30); near(get(c, 'R05').amount.high, 11874, 30);
-  near(get(c, 'R04').amount.low, 3833, 30); near(get(c, 'R04').amount.high, 4929, 30);
-  // וההפרש בפלט האמיתי הוא בדיוק 20% מההפרשים (מדרגת המס של השנים האלה)
-  near(y[2022].refund_low - yc[2022].refund_low, 1676 * 0.2, 2);
-  near(yc[2023].refund_low - y[2023].refund_low, 1676 * 0.2, 2);
+test('אינטגרציה, הפלט הגולמי אחרי אישור בדפדפן: אותן תוצאות כמו הפלט הצפוי ל-2024, 2025 ו-2026', { skip: skip3 }, () => {
+  const expected = expected3().documents;
+  const values = {};
+  for (const d of expected.filter(d => d.kind === 'form_106')) {
+    const per = form106Period(d.year), e = d.source_file === 7 ? MOE : d.source_file === 8 ? ORT : RG;
+    values[valueKey(e, per, 'f106_income')] = d.income;
+    values[valueKey(e, per, 'f106_income_tax')] = d.income_tax;
+    values[valueKey(e, per, 'f106_pension')] = d.pension_employee;
+  }
+  values[valueKey(MOE, '2026-10', 'ytd_pension')] = slip3(MOE).ytd.pension_employee;
+  values[valueKey(ORT, '2026-10', 'ytd_pension')] = slip3(ORT).ytd.pension_employee;
+  const got = run3(raw3(), values, EMPLOYERS3).r, want = run3(expected3(), {}, EMPLOYERS3).r;
+  assert.deepEqual(got.needs_input, []);
+  for (const yr of [2024, 2025]) {
+    near(years(got)[yr].refund_low, years(want)[yr].refund_low, 1);
+    near(years(got)[yr].refund_high, years(want)[yr].refund_high, 1);
+  }
+  near(get(got, 'R05').amount.low, get(want, 'R05').amount.low, 1);
+  near(get(got, 'R05').amount.high, get(want, 'R05').amount.high, 1);
+});
+
+// ── 4. השוואה של חילוץ חדש לערכים הצפויים: test/fixtures/live-run-N-extraction.json (N > 3, לא בגיט) ──
+const key106 = d => `106 ${d.year} ${d.deductions_file || d.employer}`;
+const keySlip = d => `תלוש ${d.month} ${d.deductions_file || d.employer}`;
+const FIELDS_106 = ['income', 'income_tax', 'pension_employee'];
+const FIELDS_SLIP = ['ni', 'health', 'pension_employee', 'ytd.taxable', 'ytd.income_tax', 'ytd.pension_employee'];
+const at = (o, f) => f.split('.').reduce((v, k) => v?.[k], o) ?? null;
+const diffs = (gotDocs, wantDocs) => {
+  const out = [];
+  const index = (docs, kind, key) => new Map(docs.filter(d => d.kind === kind).map(d => [key(d), d]));
+  for (const [kind, key, fields] of [['form_106', key106, FIELDS_106], ['payslip', keySlip, FIELDS_SLIP]]) {
+    const got = index(gotDocs, kind, key);
+    for (const [k, w] of index(wantDocs, kind, key)) {
+      const g = got.get(k);
+      if (!g) { out.push(`${k}: חסר`); continue; }
+      for (const f of fields) {
+        const gv = at(g, f), wv = at(w, f);
+        if (wv !== null && (gv === null || Math.abs(gv - wv) >= 1)) out.push(`${k} ${f}: ${gv} במקום ${wv}`);
+      }
+      if (kind === 'form_106') {
+        const pyd = d => (d.prior_year_diffs || []).map(x => `${x.year}:${x.income}`).sort().join(',');
+        if (pyd(g) !== pyd(w)) out.push(`${k} prior_year_diffs: [${pyd(g)}] במקום [${pyd(w)}]`);
+      }
+    }
+  }
+  return out;
+};
+const NEWER = fs.existsSync(FIXTURES) ? fs.readdirSync(FIXTURES).filter(f => /^live-run-(\d+)-extraction\.json$/.test(f) && Number(f.match(/\d+/)[0]) > 3) : [];
+for (const file of NEWER) {
+  test(`חילוץ חדש מול הצפוי: ${file}`, { skip: skip3 }, () => {
+    const got = JSON.parse(fs.readFileSync(path.join(FIXTURES, file), 'utf8'));
+    const d = diffs(got.documents || [], load3().documents);
+    assert.deepEqual(d, [], `שדות שונים מהצפוי:\n${d.join('\n')}`);
+  });
+}
+test('השוואת חילוץ: מוצאת שדה שונה ושורת הפרשים חסרה, ושותקת כשהכול תואם', { skip: skip3 }, () => {
+  const want = load3().documents;
+  assert.deepEqual(diffs(want, want), []);
+  const bad = want.map(d => d.kind === 'form_106' && d.year === 2022 && d.source_file === 9 ? { ...d, income: 9535 }
+    : d.kind === 'form_106' && d.year === 2023 && d.source_file === 7 ? { ...d, prior_year_diffs: [] } : d);
+  const out = diffs(bad, want);
+  assert.equal(out.length, 2, out.join('\n'));
+  assert.ok(out.some(x => /income: 9535 במקום 10484/.test(x)));
+  assert.ok(out.some(x => /prior_year_diffs: \[\] במקום \[2022:3512\]/.test(x)));
 });

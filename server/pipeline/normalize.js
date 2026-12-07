@@ -253,7 +253,14 @@ export function split(extraction, values = {}) {
       employer, year, doc: i, source_file: Number.isInteger(num(d.source_file)) ? num(d.source_file) : null,
       income: num(d.income), income_tax: num(d.income_tax), pension_employee: num(d.pension_employee),
       points: num(d.credit_points), months: d.months || null,
-      prior_year_diff: d.prior_year_diff && num(d.prior_year_diff.year) ? d.prior_year_diff : null,
+      // הפרשי 8(ג): כלולים בהכנסה ונשארים בשנה שבה שולמו (פריסה לשנים קודמות היא בקשה של הנישום). רק לתצוגה
+      prior_year_diffs: (Array.isArray(d.prior_year_diffs) ? d.prior_year_diffs : [])
+        .filter(x => x && Number.isInteger(num(x.year)) && num(x.income) !== null)
+        .map(x => ({ year: num(x.year), income: num(x.income), income_tax: num(x.income_tax), pension: num(x.pension) })),
+      // הפרשים לתיקון שומה: עוברים לשנה שלהם. אם המחלץ רשם כאן שורת 8(ג) שמופיעה גם ב-prior_year_diffs, מתעלמים ממנה
+      prior_year_diff: d.prior_year_diff && num(d.prior_year_diff.year)
+        && !(Array.isArray(d.prior_year_diffs) && d.prior_year_diffs.some(x => num(x?.year) === num(d.prior_year_diff.year) && num(x?.income) === num(d.prior_year_diff.income)))
+        ? d.prior_year_diff : null,
       severance_taxable: num(d.severance_taxable), severance_tax: num(d.severance_tax),
       low_conf: lowConfOf(d),
       suspect: {},
