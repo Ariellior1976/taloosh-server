@@ -164,6 +164,8 @@ function refundLetters(c, findings) {
       // אם באחד הטפסים יש תיאום, הטענה "כל אחד ניכה בנפרד" לא נכונה: כותבים שהתיאום לא התאים להכנסה בפועל
       const coord = rows.filter(r => r.coordinated);
       if (coord.length) reasons.push(sentence(`בשנה הזו עבדתי אצל ${countHe(rows.length)} מעסיקים. ${coord.map(r => `אצל ${r.employer} היה אישור תיאום, אבל שיעורי הניכוי בו לא התאימו להכנסה השנתית בפועל.`).join(' ')}`));
+      // שיעור מס קבוע ועגול (למשל 20%) בלי שדה תיאום: כנראה היה תיאום שלא נקרא. לא טוענים שלא חושב על ההכנסה המשותפת
+      else if (rows.some(flatRate)) reasons.push(sentence(`בשנה הזו עבדתי אצל ${countHe(rows.length)} מעסיקים, וכל מעסיק ניכה מס לפי ההכנסה אצלו בלבד.`));
       else reasons.push(sentence(`בשנה הזו עבדתי אצל ${countHe(rows.length)} מעסיקים, וכל אחד מהם ניכה ממני מס בנפרד, בלי לחשב את המס על ההכנסה השנתית המשותפת.`));
     }
     if (item.form_points !== null && item.form_points !== undefined && item.points > item.form_points + 0.01) {
@@ -189,6 +191,14 @@ function refundLetters(c, findings) {
       paragraphs, attachments,
       channel: `מגישים בקשה מקוונת להחזר מס (טופס 135) לשנת ${y} באתר רשות המסים, ומצרפים אליה את המכתב הזה ואת המסמכים שברשימה. כל שנה היא בקשה נפרדת.` });
   }).filter(Boolean);
+}
+
+// שיעור מס אפקטיבי קבוע ועגול בטופס 106 (מס חלקי הכנסה), כמו בתיאום או בניכוי במדרגה קבועה
+const FLAT_RATES = [0.10, 0.20, 0.31, 0.35, 0.47];
+export function flatRate(r) {
+  const inc = num(r.income), tax = num(r.income_tax);
+  if (!(inc > 0) || !(tax > 0)) return false;
+  return FLAT_RATES.some(x => Math.abs(tax / inc - x) <= 0.003);
 }
 
 // נקודת התואר בדיוק: כמה נקודות, איזה תואר ומתי הסתיים (מהפרופיל)

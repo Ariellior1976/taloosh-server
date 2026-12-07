@@ -52,6 +52,24 @@ const coveredBy = (field, confirmed) => confirmed.some(c => field === c || field
 // ניכוי עובד לפנסיה שנרשם בטעות בין הניכויים האחרים
 const PENSION_LINE = /פנסי|גמל|מקפת|מבטחים/;
 const NOT_PENSION = /השתלמות|חל["״']?ת/;
+// שורות בטבלת המצטבר של קופות הגמל: מה נכנס להפקדות העובד לפנסיה. "לא" נבדק קודם (למשל "גמל השתלמות")
+const PENSION_ROW_NO = /השתלמות|פיצוי|אובדן כושר|א\.?כ\.?ע|סה["״']?כ|סך הכל|סיכום|מעביד|מעסיק/;
+const PENSION_ROW_YES = /תגמול|קצבה|קיצבה|פנסי|45\s*א|גמל/;
+/** מחבר את שורות הפנסיה מטבלת המצטבר. unknown: שמות של שורות שלא סווגו (הערך מסומן "לא בטוח"). */
+export function pensionFromRows(rows) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+  let sum = 0, used = 0;
+  const unknown = [];
+  for (const r of rows) {
+    const name = clean(r?.type), v = num(r?.employee);
+    if (!name || v === null) continue;
+    if (PENSION_ROW_NO.test(name)) continue;
+    if (PENSION_ROW_YES.test(name)) { sum += v; used++; continue; }
+    unknown.push(name);
+  }
+  return { value: used ? Math.round(sum * 100) / 100 : null, unknown };
+}
+
 /** הפקדת עובד לפנסיה בתלוש של חודש אחד: מהשדה, או משורת ניכוי שהיא בבירור פנסיה. */
 export function monthlyPension(slip) {
   const v = num(slip?.pension_employee);
@@ -298,6 +316,13 @@ export function split(extraction, values = {}) {
     // ערכים שהמשתמש אישר או תיקן גוברים על מה שנקרא
     const lowConf = [...(Array.isArray(d.low_confidence_fields) ? d.low_confidence_fields : []),
       ...(Array.isArray(d.unclear_fields) ? d.unclear_fields : [])].map(String);
+    // הפקדות לפנסיה מתחילת השנה מטבלת שורות: הקוד מסווג ומחבר (המחלץ לא מחבר בעצמו)
+    const pr = pensionFromRows(d.ytd?.pension_rows);
+    if (pr && (pr.value !== null || pr.unknown.length)) {
+      s.ytd = { ...(s.ytd || {}), pension_employee: pr.value };
+      if (pr.unknown.length) { s.pension_rows_unknown = pr.unknown; lowConf.push('ytd.pension_employee'); }
+      else for (let i = lowConf.length - 1; i >= 0; i--) if (lowConf[i] === 'ytd.pension_employee') lowConf.splice(i, 1);
+    }
     s.suspect = {};
     const confirmed = [];
     for (const f of Object.keys(SLIP_FIELDS)) {
@@ -516,7 +541,8 @@ function reviewList(parts, employers = []) {
       ]) {
         if (!(s.ytd_low || []).includes(f)) continue;
         out.push({ key: valueKey(s.employer, s.month, extra), employer: s.employer, month: s.month, field: extra,
-          label: EXTRA_FIELDS[extra].label, value: num(s.ytd?.[f]), reason: 'low_confidence', hint });
+          label: EXTRA_FIELDS[extra].label, value: num(s.ytd?.[f]), reason: 'low_confidence',
+          hint: (s.pension_rows_unknown?.length ? `לא זיהינו את ${s.pension_rows_unknown.length > 1 ? "השורות" : "השורה"} "${s.pension_rows_unknown.join("\", \"")}" בטבלת המצטבר, ולכן ${s.pension_rows_unknown.length > 1 ? "הן לא נכנסו" : "היא לא נכנסה"} לסכום. ` : "") + hint });
       }
       if ((s.ytd_low || []).includes('pension_employee') || ytdPension(s, mine, employers.find(e => e.name === name)?.from).value !== null) continue;
       const est = estimatePension(s, mine);

@@ -1,0 +1,7 @@
+{
+  "_comment": "מחירי המודלים בדולר למיליון טוקנים. המקור: https://platform.claude.com/docs/en/about-claude/pricing (נבדק 2026-12-07). מודל חדש: להוסיף כאן, אחרת העלות שלו לא תחושב",
+  "models": {
+    "claude-sonnet-4-6": { "input": 3, "output": 15, "cache_write": 3.75, "cache_read": 0.3 },
+    "claude-haiku-4-5": { "input": 1, "output": 5, "cache_write": 1.25, "cache_read": 0.1 }
+  }
+}
