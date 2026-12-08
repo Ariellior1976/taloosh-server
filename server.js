@@ -123,6 +123,8 @@ const requireAdmin = makeRequireAdmin(db);
 // ── הגבלת קצב ומכסות ──
 // התחברות/הרשמה: לפי IP, נגד ניחוש סיסמאות וספאם רישום.
 const authLimiter = rateLimiter({ windowMs: 15 * 60 * 1000, max: 20, keyFn: req => req.ip, message: 'יותר מדי ניסיונות. כדאי לנסות שוב בעוד כמה דקות.' });
+// בנוסף ל-IP: הגבלה לפי אימייל, נגד התקפה מבוזרת ממספר כתובות על חשבון יחיד.
+const loginEmailLimiter = rateLimiter({ windowMs: 15 * 60 * 1000, max: 10, keyFn: req => { const e = req.body?.email; return (typeof e === 'string' && e) ? 'login:' + e.toLowerCase().trim() : null; }, message: 'יותר מדי ניסיונות לחשבון הזה. כדאי לנסות שוב בעוד כמה דקות.' });
 // קריאות ל-AI: הגבלת פרץ לפי משתמש, ומכסה יומית. חוסם ניצול של מפתח ה-API.
 const aiBurst = rateLimiter({ windowMs: 60 * 1000, max: 20, keyFn: req => req.user?.id || req.ip });
 const aiQuota = setupQuota(db);
@@ -166,7 +168,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
   } catch(e) { res.status(500).json({ error: 'שגיאה בהרשמה' }); }
 });
 
-app.post('/api/auth/login', authLimiter, async (req, res) => {
+app.post('/api/auth/login', authLimiter, loginEmailLimiter, async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) return res.status(400).json({ error: 'אימייל וסיסמה נדרשים' });
   try {

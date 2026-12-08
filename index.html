@@ -1797,7 +1797,7 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
 </section>
 
 <footer style="max-width: 1200px; margin: 0 auto; padding: 48px 32px 56px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; font-size: 14px; color: #6B7280; line-height: 1.7">
-<span>תלוש חכם · כלי עזר לעובדי הוראה<span class="th-tools"> · <a href="#" onclick="go('calc');return false">מחשבון שכר</a> · <a href="#" onclick="go('chat');return false">סוכן AI</a> · <a href="#" onclick="go('rights');return false">זכויות</a> · <a href="#" onclick="go('upd');return false">הסכמים</a></span></span>
+<span>תלוש חכם · כלי עזר לעובדי הוראה<span class="th-tools"> · <a href="#" onclick="go('calc');return false">מחשבון שכר</a> · <a href="#" onclick="go('chat');return false">סוכן AI</a> · <a href="#" onclick="go('rights');return false">זכויות</a> · <a href="#" onclick="go('upd');return false">הסכמים</a> · <a href="#" onclick="openPrivacy();return false">פרטיות</a></span></span>
 <span style="max-width: 560px">החישובים הם הערכה ואינם מחליפים ייעוץ מס או ייעוץ משפטי. את הסכום הסופי קובעים המעסיק ורשות המסים.</span>
 </footer>
 
@@ -4786,5 +4786,37 @@ async function ckCopyLetter(){
 
 
 
+<script>
+function openPrivacy(){ const m=document.getElementById('privacyModal'); if(m){ m.style.display='flex'; document.body.style.overflow='hidden'; } }
+function closePrivacy(){ const m=document.getElementById('privacyModal'); if(m){ m.style.display='none'; document.body.style.overflow=''; } }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closePrivacy(); });
+</script>
+<!-- מודאל פרטיות -->
+<div id="privacyModal" dir="rtl" onclick="if(event.target===this)closePrivacy()" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:16px;font-family:Rubik,system-ui,sans-serif">
+  <div style="background:#fff;color:#1f2937;max-width:560px;width:100%;max-height:85vh;overflow:auto;border-radius:16px;padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.3);line-height:1.75;font-size:15px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h2 style="margin:0;font-size:22px;font-weight:700">מדיניות פרטיות</h2>
+      <button type="button" onclick="closePrivacy()" aria-label="סגירה" style="border:none;background:none;font-size:26px;cursor:pointer;color:#6B7280;line-height:1">×</button>
+    </div>
+    <h3 style="font-size:16px;margin:18px 0 6px">מה נשמר ומה לא</h3>
+    <ul style="margin:0;padding-inline-start:20px">
+      <li>קבצי התלושים שאתה מעלה אינם נשמרים אצלנו. הם נשלחים לשירות הקריאה (Anthropic) רק כדי לחלץ את הנתונים, והתוצאה חוזרת לדפדפן שלך.</li>
+      <li>בחשבון נשמרים הפרופיל שהזנת, השיחות עם הסוכן, ותוצאות הבדיקות (ממצאים וסכומים), כדי להציג לך את ההיסטוריה.</li>
+      <li>הסיסמה נשמרת מוצפנת (bcrypt). אף אחד לא רואה אותה, גם לא אנחנו.</li>
+    </ul>
+    <h3 style="font-size:16px;margin:18px 0 6px">לאן המידע מגיע</h3>
+    <ul style="margin:0;padding-inline-start:20px">
+      <li>קריאת המסמכים נעשית דרך Anthropic API. לפי Anthropic, מידע שנשלח ב-API אינו משמש לאימון מודלים.</li>
+      <li>איננו מוכרים ואיננו משתפים את המידע שלך עם גורמים אחרים.</li>
+      <li>כל משתמש רואה רק את המידע של עצמו.</li>
+    </ul>
+    <h3 style="font-size:16px;margin:18px 0 6px">השליטה שלך</h3>
+    <ul style="margin:0;padding-inline-start:20px">
+      <li>אפשר לייצא את כל הנתונים שלך לקובץ, מתפריט המשתמש.</li>
+      <li>אפשר למחוק את החשבון וכל הנתונים לצמיתות, מתפריט המשתמש.</li>
+    </ul>
+    <p style="margin:18px 0 0;color:#6B7280;font-size:13px">הבדיקות והחישובים הם הערכה ואינם מחליפים ייעוץ מס או ייעוץ משפטי.</p>
+  </div>
+</div>
 </body>
 </html>
