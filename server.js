@@ -25,6 +25,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 // מאחורי ה-proxy של Railway: req.ip הוא כתובת הלקוח האמיתית (X-Forwarded-For), נדרש להגבלת קצב לפי IP.
 app.set('trust proxy', 1);
+// כותרות אבטחה בסיסיות: נגד clickjacking (X-Frame-Options), MIME sniffing, דליפת referrer, ולאכיפת HTTPS.
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('X-Frame-Options', 'DENY');
+  res.set('Referrer-Policy', 'no-referrer');
+  res.set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  res.set('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+  next();
+});
 const PORT = process.env.PORT || 3000;
 // בלי JWT_SECRET בסביבת פרודקשן השרת לא עולה: ברירת מחדל בקוד ציבורי מאפשרת לכל אחד לזייף התחברות.
 // בפיתוח מקומי: סוד אקראי לכל הפעלה (החיבורים מתבטלים כשהשרת עולה מחדש).
@@ -34,6 +43,8 @@ if (!process.env.JWT_SECRET && PRODUCTION) {
   process.exit(1);
 }
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
+// תוקף הטוקן. קצר יותר = חלון קטן יותר אם טוקן נגנב. ניתן להגדרה דרך JWT_TTL (למשל '7d').
+const JWT_TTL = process.env.JWT_TTL || '14d';
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY || '';
 
 // ── DATABASE ──
@@ -150,7 +161,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
     const id = uuidv4();
     db.prepare('INSERT INTO users (id,email,password_hash,name) VALUES (?,?,?,?)')
       .run(id, email, await bcrypt.hash(password, 10), name || '');
-    const token = jwt.sign({ id, email, name: name||'' }, JWT_SECRET, { expiresIn: '30d' });
+    const token = jwt.sign({ id, email, name: name||'' }, JWT_SECRET, { expiresIn: JWT_TTL });
     res.json({ token, user: { id, email, name: name||'', is_admin: isAdminEmail(email) } });
   } catch(e) { res.status(500).json({ error: 'שגיאה בהרשמה' }); }
 });
@@ -163,7 +174,7 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
     if (!user || !await bcrypt.compare(password, user.password_hash))
       return res.status(401).json({ error: 'אימייל או סיסמה שגויים' });
     db.prepare('UPDATE users SET last_login=unixepoch() WHERE id=?').run(user.id);
-    const token = jwt.sign({ id: user.id, email: user.email, name: user.name }, JWT_SECRET, { expiresIn: '30d' });
+    const token = jwt.sign({ id: user.id, email: user.email, name: user.name }, JWT_SECRET, { expiresIn: JWT_TTL });
     res.json({ token, user: { id: user.id, email: user.email, name: user.name, is_admin: isAdminEmail(user.email) } });
   } catch(e) { res.status(500).json({ error: 'שגיאה בהתחברות' }); }
 });
