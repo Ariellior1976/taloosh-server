@@ -2510,7 +2510,7 @@ function addBot(html,qrs){
     setTimeout(()=>{
       tw.remove();
       const d=document.createElement('div');d.className='msg b';
-      const qrHtml=qrs?.length?`<div class="qrs">${qrs.map(q=>`<button class="qr" onclick="qrClick(this,'${q.replace(/'/g,"\\'")}')">${q}</button>`).join('')}</div>`:'';
+      const qrHtml=qrs?.length?`<div class="qrs">${qrs.map(q=>`<button class="qr" data-qr="${ckEsc(q)}" onclick="qrClick(this,this.dataset.qr)">${esc(q)}</button>`).join('')}</div>`:'';
       d.innerHTML=`<div class="mav">ת</div><div class="mwrap"><div class="bub">${html}</div>${qrHtml}<div class="mmeta">${now()} · תלוש חכם AI</div></div>`;
       document.getElementById('msgs').appendChild(d);scroll_();res();
     },650+Math.random()*400);
@@ -2661,7 +2661,7 @@ ${ctxStr}
 }
 
 function md2html(t){
-  return t
+  return esc(String(t))
     .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
     .replace(/\*(.*?)\*/g,'<em>$1</em>')
     .replace(/`(.*?)`/g,'<code style="background:rgba(31,111,102,.1);padding:.1rem .28rem;border-radius:4px">$1</code>')
@@ -3375,7 +3375,7 @@ function renderConversations(convs){
     const d = document.createElement('div');
     d.className = 'conv-item' + (c.id===currentConvId?' active':'');
     d.dataset.id = c.id;
-    d.innerHTML = `<span class="conv-item-title">${c.title||'שיחה'}</span>
+    d.innerHTML = `<span class="conv-item-title">${esc(c.title||'שיחה')}</span>
       <button class="conv-item-del" onclick="event.stopPropagation();deleteConv('${c.id}')">✕</button>`;
     d.onclick = () => loadConversation(c.id);
     hist.appendChild(d);
@@ -4726,7 +4726,7 @@ async function ckCopyLetter(){
             <input class="auth-inp" id="regEmail" type="email" autocomplete="email">
           </div>
           <div class="auth-field">
-            <label for="regPass">סיסמה (לפחות 6 תווים)</label>
+            <label for="regPass">סיסמה (לפחות 8 תווים)</label>
             <input class="auth-inp" id="regPass" type="password" autocomplete="new-password">
           </div>
           <button type="submit" class="auth-btn" id="registerBtn">יצירת חשבון</button>
