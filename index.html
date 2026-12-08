@@ -1797,7 +1797,7 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
 </section>
 
 <footer style="max-width: 1200px; margin: 0 auto; padding: 48px 32px 56px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; font-size: 14px; color: #6B7280; line-height: 1.7">
-<span>תלוש חכם · כלי עזר לעובדי הוראה<span class="th-tools"> · <a href="#" onclick="go('calc');return false">מחשבון שכר</a> · <a href="#" onclick="go('chat');return false">סוכן AI</a> · <a href="#" onclick="go('rights');return false">זכויות</a> · <a href="#" onclick="go('upd');return false">הסכמים</a></span></span>
+<span>תלוש חכם · כלי עזר לעובדי הוראה<span class="th-tools"> · <a href="#" onclick="go('calc');return false">מחשבון שכר</a> · <a href="#" onclick="go('chat');return false">סוכן AI</a> · <a href="#" onclick="go('rights');return false">זכויות</a> · <a href="#" onclick="go('upd');return false">הסכמים</a> · <a href="#" onclick="openPrivacy();return false">פרטיות</a></span></span>
 <span style="max-width: 560px">החישובים הם הערכה ואינם מחליפים ייעוץ מס או ייעוץ משפטי. את הסכום הסופי קובעים המעסיק ורשות המסים.</span>
 </footer>
 
@@ -2510,7 +2510,7 @@ function addBot(html,qrs){
     setTimeout(()=>{
       tw.remove();
       const d=document.createElement('div');d.className='msg b';
-      const qrHtml=qrs?.length?`<div class="qrs">${qrs.map(q=>`<button class="qr" onclick="qrClick(this,'${q.replace(/'/g,"\\'")}')">${q}</button>`).join('')}</div>`:'';
+      const qrHtml=qrs?.length?`<div class="qrs">${qrs.map(q=>`<button class="qr" data-qr="${ckEsc(q)}" onclick="qrClick(this,this.dataset.qr)">${esc(q)}</button>`).join('')}</div>`:'';
       d.innerHTML=`<div class="mav">ת</div><div class="mwrap"><div class="bub">${html}</div>${qrHtml}<div class="mmeta">${now()} · תלוש חכם AI</div></div>`;
       document.getElementById('msgs').appendChild(d);scroll_();res();
     },650+Math.random()*400);
@@ -2661,7 +2661,7 @@ ${ctxStr}
 }
 
 function md2html(t){
-  return t
+  return esc(String(t))
     .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
     .replace(/\*(.*?)\*/g,'<em>$1</em>')
     .replace(/`(.*?)`/g,'<code style="background:rgba(31,111,102,.1);padding:.1rem .28rem;border-radius:4px">$1</code>')
@@ -3245,8 +3245,10 @@ function updateUserUI(){
         <div class="um-who">${u.name ? `<b>${ckEsc(u.name)}</b>` : ''}<span dir="ltr" title="${ckEsc(u.email)}">${ckEsc(u.email)}</span></div>
         <button type="button" role="menuitem" class="um-item" onclick="closeUserMenu();openPro()">${umSvg('user')}הפרופיל שלי</button>
         ${u.is_admin ? `<a role="menuitem" class="um-item" href="/admin/stats">${umSvg('stats')}סטטיסטיקה</a>` : ''}
+        <button type="button" role="menuitem" class="um-item" onclick="closeUserMenu();exportMyData()">${umSvg('user')}ייצוא הנתונים שלי</button>
         <hr class="um-sep">
         <button type="button" role="menuitem" class="um-item um-out" onclick="doLogout()">${umSvg('out')}התנתקות</button>
+        <button type="button" role="menuitem" class="um-item um-out" onclick="closeUserMenu();deleteMyAccount()">${umSvg('out')}מחיקת החשבון</button>
       </div>`;
   });
 }
@@ -3287,6 +3289,31 @@ async function apiDelete(path){
     method:'DELETE', headers:{'Authorization':'Bearer '+authToken}
   });
   return r.json();
+}
+
+// ייצוא כל הנתונים של המשתמש לקובץ JSON (ניידות נתונים)
+async function exportMyData(){
+  try{
+    const data = await apiGet('/api/account/export');
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'taloosh-my-data.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(a.href);
+    toast('הנתונים שלך הורדו ✓','tok');
+  }catch(e){ toast('לא ניתן לייצא כרגע','twarn'); }
+}
+
+// מחיקת חשבון וכל הנתונים לצמיתות, עם אישור כפול
+async function deleteMyAccount(){
+  if(!confirm('למחוק את החשבון וכל הנתונים לצמיתות? הפעולה אינה הפיכה.')) return;
+  if(!confirm('אישור אחרון: הפרופיל, השיחות והבדיקות יימחקו לגמרי. להמשיך?')) return;
+  try{
+    const r = await apiDelete('/api/account');
+    if(r && r.ok){ toast('החשבון נמחק','tok'); doLogout(); }
+    else toast('לא ניתן למחוק כרגע','twarn');
+  }catch(e){ toast('לא ניתן למחוק כרגע','twarn'); }
 }
 
 /* ════════════════════════════════════════
@@ -3375,7 +3402,7 @@ function renderConversations(convs){
     const d = document.createElement('div');
     d.className = 'conv-item' + (c.id===currentConvId?' active':'');
     d.dataset.id = c.id;
-    d.innerHTML = `<span class="conv-item-title">${c.title||'שיחה'}</span>
+    d.innerHTML = `<span class="conv-item-title">${esc(c.title||'שיחה')}</span>
       <button class="conv-item-del" onclick="event.stopPropagation();deleteConv('${c.id}')">✕</button>`;
     d.onclick = () => loadConversation(c.id);
     hist.appendChild(d);
@@ -4726,7 +4753,7 @@ async function ckCopyLetter(){
             <input class="auth-inp" id="regEmail" type="email" autocomplete="email">
           </div>
           <div class="auth-field">
-            <label for="regPass">סיסמה (לפחות 6 תווים)</label>
+            <label for="regPass">סיסמה (לפחות 8 תווים)</label>
             <input class="auth-inp" id="regPass" type="password" autocomplete="new-password">
           </div>
           <button type="submit" class="auth-btn" id="registerBtn">יצירת חשבון</button>
@@ -4759,5 +4786,37 @@ async function ckCopyLetter(){
 
 
 
+<script>
+function openPrivacy(){ const m=document.getElementById('privacyModal'); if(m){ m.style.display='flex'; document.body.style.overflow='hidden'; } }
+function closePrivacy(){ const m=document.getElementById('privacyModal'); if(m){ m.style.display='none'; document.body.style.overflow=''; } }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closePrivacy(); });
+</script>
+<!-- מודאל פרטיות -->
+<div id="privacyModal" dir="rtl" onclick="if(event.target===this)closePrivacy()" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:16px;font-family:Rubik,system-ui,sans-serif">
+  <div style="background:#fff;color:#1f2937;max-width:560px;width:100%;max-height:85vh;overflow:auto;border-radius:16px;padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.3);line-height:1.75;font-size:15px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h2 style="margin:0;font-size:22px;font-weight:700">מדיניות פרטיות</h2>
+      <button type="button" onclick="closePrivacy()" aria-label="סגירה" style="border:none;background:none;font-size:26px;cursor:pointer;color:#6B7280;line-height:1">×</button>
+    </div>
+    <h3 style="font-size:16px;margin:18px 0 6px">מה נשמר ומה לא</h3>
+    <ul style="margin:0;padding-inline-start:20px">
+      <li>קבצי התלושים שאתה מעלה אינם נשמרים אצלנו. הם נשלחים לשירות הקריאה (Anthropic) רק כדי לחלץ את הנתונים, והתוצאה חוזרת לדפדפן שלך.</li>
+      <li>בחשבון נשמרים הפרופיל שהזנת, השיחות עם הסוכן, ותוצאות הבדיקות (ממצאים וסכומים), כדי להציג לך את ההיסטוריה.</li>
+      <li>הסיסמה נשמרת מוצפנת (bcrypt). אף אחד לא רואה אותה, גם לא אנחנו.</li>
+    </ul>
+    <h3 style="font-size:16px;margin:18px 0 6px">לאן המידע מגיע</h3>
+    <ul style="margin:0;padding-inline-start:20px">
+      <li>קריאת המסמכים נעשית דרך Anthropic API. לפי Anthropic, מידע שנשלח ב-API אינו משמש לאימון מודלים.</li>
+      <li>איננו מוכרים ואיננו משתפים את המידע שלך עם גורמים אחרים.</li>
+      <li>כל משתמש רואה רק את המידע של עצמו.</li>
+    </ul>
+    <h3 style="font-size:16px;margin:18px 0 6px">השליטה שלך</h3>
+    <ul style="margin:0;padding-inline-start:20px">
+      <li>אפשר לייצא את כל הנתונים שלך לקובץ, מתפריט המשתמש.</li>
+      <li>אפשר למחוק את החשבון וכל הנתונים לצמיתות, מתפריט המשתמש.</li>
+    </ul>
+    <p style="margin:18px 0 0;color:#6B7280;font-size:13px">הבדיקות והחישובים הם הערכה ואינם מחליפים ייעוץ מס או ייעוץ משפטי.</p>
+  </div>
+</div>
 </body>
 </html>

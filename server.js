@@ -17,11 +17,23 @@ import { buildLetters } from './server/engine/letters.js';
 import { setupEvents, cleanProps, CLIENT_EVENTS, SESSION_RE } from './server/analytics.js';
 import { setupUsage, USER_MESSAGES } from './server/usage.js';
 import { makeRequireAdmin, statsSummary, isAdminEmail } from './server/stats.js';
+import { rateLimiter, setupQuota } from './server/limits.js';
 
 dotenv.config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+// מאחורי ה-proxy של Railway: req.ip הוא כתובת הלקוח האמיתית (X-Forwarded-For), נדרש להגבלת קצב לפי IP.
+app.set('trust proxy', 1);
+// כותרות אבטחה בסיסיות: נגד clickjacking (X-Frame-Options), MIME sniffing, דליפת referrer, ולאכיפת HTTPS.
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('X-Frame-Options', 'DENY');
+  res.set('Referrer-Policy', 'no-referrer');
+  res.set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  res.set('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+  next();
+});
 const PORT = process.env.PORT || 3000;
 // בלי JWT_SECRET בסביבת פרודקשן השרת לא עולה: ברירת מחדל בקוד ציבורי מאפשרת לכל אחד לזייף התחברות.
 // בפיתוח מקומי: סוד אקראי לכל הפעלה (החיבורים מתבטלים כשהשרת עולה מחדש).
@@ -31,6 +43,8 @@ if (!process.env.JWT_SECRET && PRODUCTION) {
   process.exit(1);
 }
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
+// תוקף הטוקן. קצר יותר = חלון קטן יותר אם טוקן נגנב. ניתן להגדרה דרך JWT_TTL (למשל '7d').
+const JWT_TTL = process.env.JWT_TTL || '14d';
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY || '';
 
 // ── DATABASE ──
@@ -97,11 +111,25 @@ const callerFor = (req, stage, { checkId = checkIdOf(req), files = null, round =
 // הודעת שגיאה למשתמש: תמיד בעברית, אף פעם לא השגיאה הגולמית
 const userError = (e, fallback) => (e instanceof PipelineError ? e.message : fallback);
 
-app.use(cors({ origin: '*' }));
+// CORS: רק האתר עצמו. הדפדפן מקבל את הדף מאותו שרת (same-origin), ולכן בלי origin חיצוני לא צריך כותרת CORS בכלל.
+// לקוח חיצoני לגיטימי: מגדירים ALLOWED_ORIGINS (רשומה מופרדת בפסיקים). origin:false = בלי שום דומיין חיצוני, same-origin עדיין עובד.
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+app.use(cors({ origin: ALLOWED_ORIGINS.length ? ALLOWED_ORIGINS : false, credentials: false }));
 app.use(express.json({ limit: '50mb' }));
 // רק index.html מוגש לדפדפן. בעבר express.static(__dirname) הגיש את כל התיקייה, כולל data/taloosh.db ו-server.js.
 
 const requireAdmin = makeRequireAdmin(db);
+
+// ── הגבלת קצב ומכסות ──
+// התחברות/הרשמה: לפי IP, נגד ניחוש סיסמאות וספאם רישום.
+const authLimiter = rateLimiter({ windowMs: 15 * 60 * 1000, max: 20, keyFn: req => req.ip, message: 'יותר מדי ניסיונות. כדאי לנסות שוב בעוד כמה דקות.' });
+// בנוסף ל-IP: הגבלה לפי אימייל, נגד התקפה מבוזרת ממספר כתובות על חשבון יחיד.
+const loginEmailLimiter = rateLimiter({ windowMs: 15 * 60 * 1000, max: 10, keyFn: req => { const e = req.body?.email; return (typeof e === 'string' && e) ? 'login:' + e.toLowerCase().trim() : null; }, message: 'יותר מדי ניסיונות לחשבון הזה. כדאי לנסות שוב בעוד כמה דקות.' });
+// קריאות ל-AI: הגבלת פרץ לפי משתמש, ומכסה יומית. חוסם ניצול של מפתח ה-API.
+const aiBurst = rateLimiter({ windowMs: 60 * 1000, max: 20, keyFn: req => req.user?.id || req.ip });
+const aiQuota = setupQuota(db);
+// endpoints ציבוריים (בלי התחברות): הגבלה נדיבה לפי IP נגד ספאם ל-DB ול-CPU.
+const publicLimiter = rateLimiter({ windowMs: 60 * 1000, max: 60, keyFn: req => req.ip });
 
 function auth(req, res, next) {
   const token = req.headers.authorization?.replace('Bearer ', '');
@@ -111,7 +139,7 @@ function auth(req, res, next) {
 }
 
 // ── CALCULATOR (מנוע החישוב בשרת; לא דורש התחברות) ──
-app.post('/api/calc', (req, res) => {
+app.post('/api/calc', publicLimiter, (req, res) => {
   const b = req.body || {};
   const years = Array.isArray(b.childrenBirthYears) ? b.childrenBirthYears.slice(0, 20) : [];
   try {
@@ -125,22 +153,22 @@ app.post('/api/calc', (req, res) => {
 app.get('/api/salary-tables', (req, res) => res.json(SALARY));
 
 // ── AUTH ──
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', authLimiter, async (req, res) => {
   const { email, password, name } = req.body;
   if (!email || !password) return res.status(400).json({ error: 'אימייל וסיסמה נדרשים' });
-  if (password.length < 6) return res.status(400).json({ error: 'סיסמה חייבת להיות לפחות 6 תווים' });
+  if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'סיסמה חייבת להיות לפחות 8 תווים' });
   try {
     if (db.prepare('SELECT id FROM users WHERE email=?').get(email))
       return res.status(409).json({ error: 'האימייל כבר רשום' });
     const id = uuidv4();
     db.prepare('INSERT INTO users (id,email,password_hash,name) VALUES (?,?,?,?)')
       .run(id, email, await bcrypt.hash(password, 10), name || '');
-    const token = jwt.sign({ id, email, name: name||'' }, JWT_SECRET, { expiresIn: '30d' });
+    const token = jwt.sign({ id, email, name: name||'' }, JWT_SECRET, { expiresIn: JWT_TTL });
     res.json({ token, user: { id, email, name: name||'', is_admin: isAdminEmail(email) } });
   } catch(e) { res.status(500).json({ error: 'שגיאה בהרשמה' }); }
 });
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authLimiter, loginEmailLimiter, async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) return res.status(400).json({ error: 'אימייל וסיסמה נדרשים' });
   try {
@@ -148,7 +176,7 @@ app.post('/api/auth/login', async (req, res) => {
     if (!user || !await bcrypt.compare(password, user.password_hash))
       return res.status(401).json({ error: 'אימייל או סיסמה שגויים' });
     db.prepare('UPDATE users SET last_login=unixepoch() WHERE id=?').run(user.id);
-    const token = jwt.sign({ id: user.id, email: user.email, name: user.name }, JWT_SECRET, { expiresIn: '30d' });
+    const token = jwt.sign({ id: user.id, email: user.email, name: user.name }, JWT_SECRET, { expiresIn: JWT_TTL });
     res.json({ token, user: { id: user.id, email: user.email, name: user.name, is_admin: isAdminEmail(user.email) } });
   } catch(e) { res.status(500).json({ error: 'שגיאה בהתחברות' }); }
 });
@@ -157,6 +185,37 @@ app.get('/api/auth/me', auth, (req, res) => {
   const user = db.prepare('SELECT id,email,name FROM users WHERE id=?').get(req.user.id);
   // is_admin רק מציג את הקישור לסטטיסטיקה. ההרשאה נבדקת בשרת בכל /api/admin/*
   res.json(user ? { ...user, is_admin: isAdminEmail(user.email) } : user);
+});
+
+// ── חשבון: ייצוא כל הנתונים ומחיקה מלאה (זכות המשתמש לקבל ולמחוק את המידע שלו) ──
+app.get('/api/account/export', auth, (req, res) => {
+  const uid = req.user.id;
+  const user = db.prepare('SELECT id,email,name,created_at,last_login FROM users WHERE id=?').get(uid);
+  const profile = db.prepare('SELECT * FROM profiles WHERE user_id=?').get(uid) || null;
+  const conversations = db.prepare('SELECT id,title,created_at,updated_at FROM conversations WHERE user_id=?').all(uid);
+  const messages = db.prepare('SELECT m.id,m.conversation_id,m.role,m.content,m.created_at FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.user_id=?').all(uid);
+  const reports = db.prepare('SELECT id,report_json,created_at FROM analysis_reports WHERE user_id=?').all(uid);
+  res.json({ exported_at: new Date().toISOString(), user, profile, conversations, messages, reports });
+});
+
+app.delete('/api/account', auth, (req, res) => {
+  const uid = req.user.id;
+  try {
+    const wipe = db.transaction(() => {
+      const convs = db.prepare('SELECT id FROM conversations WHERE user_id=?').all(uid).map(c => c.id);
+      const delMsgs = db.prepare('DELETE FROM messages WHERE conversation_id=?');
+      for (const cid of convs) delMsgs.run(cid);
+      db.prepare('DELETE FROM conversations WHERE user_id=?').run(uid);
+      db.prepare('DELETE FROM analysis_reports WHERE user_id=?').run(uid);
+      db.prepare('DELETE FROM profiles WHERE user_id=?').run(uid);
+      // ניתוק הקשר בין נתוני עלות/שגיאות למשתמש: שומר מספרים לחשבונאות, מסיר את הזיהוי
+      for (const t of ['api_usage', 'api_errors']) { try { db.prepare(`UPDATE ${t} SET user_id=NULL WHERE user_id=?`).run(uid); } catch { /* הטבלה אולי לא קיימת */ } }
+      for (const t of ['ai_quota', 'activity', 'checks']) { try { db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid); } catch { /* הטבלה אולי לא קיימת */ } }
+      db.prepare('DELETE FROM users WHERE id=?').run(uid);
+    });
+    wipe();
+    res.json({ ok: true });
+  } catch (e) { console.error('account delete failed:', e.message); res.status(500).json({ error: 'שגיאה במחיקת החשבון' }); }
 });
 
 // ── PROFILE ──
@@ -210,14 +269,17 @@ app.delete('/api/conversations/:id', auth, (req, res) => {
 });
 
 // ── AI CHAT ──
-app.post('/api/chat', auth, async (req, res) => {
+app.post('/api/chat', auth, aiBurst, aiQuota, async (req, res) => {
   console.log('chat called, user:', req.user?.id, 'key exists:', !!ANTHROPIC_KEY);
   if (!ANTHROPIC_KEY) return res.status(500).json({ error: 'API Key לא מוגדר בשרת' });
   const { messages, system, conversation_id, save } = req.body;
+  // תקרות על הקלט: מונעות שימוש ב-endpoint כ-proxy כללי ל-Claude וקריאות ענק שמנפחות עלות.
+  const msgs = (Array.isArray(messages) ? messages : []).slice(-16);
+  if (JSON.stringify(msgs).length > 40000) return res.status(413).json({ error: 'ההודעה ארוכה מדי.' });
   try {
     const langInst = req.body.lang_instruction || '';
-    const sysPrompt = (system || getSystem()) + (langInst ? '\n\nחשוב: ' + langInst : '');
-    const data = await callerFor(req, 'chat')({ model:'claude-haiku-4-5-20251001', max_tokens:2000, system:sysPrompt, messages:(messages||[]).slice(-16) });
+    const sysPrompt = ((typeof system === 'string' ? system : '') || getSystem()).slice(0, 8000) + (langInst ? '\n\nחשוב: ' + String(langInst).slice(0, 300) : '');
+    const data = await callerFor(req, 'chat')({ model:'claude-haiku-4-5-20251001', max_tokens:2000, system:sysPrompt, messages:msgs });
 
     if (save && conversation_id && messages?.length) {
       const conv = db.prepare('SELECT id FROM conversations WHERE id=? AND user_id=?').get(conversation_id, req.user.id);
@@ -238,7 +300,7 @@ app.post('/api/chat', auth, async (req, res) => {
 
 // ── בדיקת תלוש ──
 // שלב 1: המודל מחלץ שדות מהמסמכים (בלי לחשב). השרת מחזיר את החילוץ ומה שאפשר למלא מראש בשלב האישור.
-app.post('/api/extract', auth, async (req, res) => {
+app.post('/api/extract', auth, aiBurst, aiQuota, async (req, res) => {
   const hasFiles = Array.isArray(req.body?.files) && req.body.files.length > 0;
   if (hasFiles && !ANTHROPIC_KEY) return res.status(500).json({ error: 'API Key לא מוגדר בשרת' });
   try {
@@ -260,7 +322,7 @@ app.post('/api/extract', auth, async (req, res) => {
 });
 
 // שלב 2+3: הכללים R01–R11 רצים בקוד על החילוץ + מה שהמשתמש אישר; המודל רק מסביר את הממצאים.
-app.post('/api/check', auth, async (req, res) => {
+app.post('/api/check', auth, aiBurst, aiQuota, async (req, res) => {
   const { extraction, confirmations, lang_instruction, resolving } = req.body || {};
   if (!extraction || !Array.isArray(extraction.documents) || extraction.documents.length > 300)
     return res.status(400).json({ error: 'חסרים נתוני מסמכים לבדיקה' });
@@ -287,7 +349,7 @@ app.post('/api/check', auth, async (req, res) => {
 });
 
 // ── אירועים מהדפדפן: רק שלבי הבדיקה ו"אין לי את זה". בלי תוכן, ועם מזהה ביקור אקראי ──
-app.post('/api/events', (req, res) => {
+app.post('/api/events', publicLimiter, (req, res) => {
   const { name, props, session_id } = req.body || {};
   if (!CLIENT_EVENTS.includes(name) || !SESSION_RE.test(String(session_id || ''))) return res.status(400).json({ error: 'אירוע לא מוכר' });
   let userId = null;
@@ -323,7 +385,7 @@ app.post('/api/letters', auth, (req, res) => {
 });
 
 // ── LETTER ──
-app.post('/api/letter', auth, async (req, res) => {
+app.post('/api/letter', auth, aiBurst, aiQuota, async (req, res) => {
   if (!ANTHROPIC_KEY) return res.status(500).json({ error: 'API Key לא מוגדר' });
   const { letterType, issues } = req.body;
   const user = db.prepare('SELECT name FROM users WHERE id=?').get(req.user.id);
