@@ -3245,8 +3245,10 @@ function updateUserUI(){
         <div class="um-who">${u.name ? `<b>${ckEsc(u.name)}</b>` : ''}<span dir="ltr" title="${ckEsc(u.email)}">${ckEsc(u.email)}</span></div>
         <button type="button" role="menuitem" class="um-item" onclick="closeUserMenu();openPro()">${umSvg('user')}הפרופיל שלי</button>
         ${u.is_admin ? `<a role="menuitem" class="um-item" href="/admin/stats">${umSvg('stats')}סטטיסטיקה</a>` : ''}
+        <button type="button" role="menuitem" class="um-item" onclick="closeUserMenu();exportMyData()">${umSvg('user')}ייצוא הנתונים שלי</button>
         <hr class="um-sep">
         <button type="button" role="menuitem" class="um-item um-out" onclick="doLogout()">${umSvg('out')}התנתקות</button>
+        <button type="button" role="menuitem" class="um-item um-out" onclick="closeUserMenu();deleteMyAccount()">${umSvg('out')}מחיקת החשבון</button>
       </div>`;
   });
 }
@@ -3287,6 +3289,31 @@ async function apiDelete(path){
     method:'DELETE', headers:{'Authorization':'Bearer '+authToken}
   });
   return r.json();
+}
+
+// ייצוא כל הנתונים של המשתמש לקובץ JSON (ניידות נתונים)
+async function exportMyData(){
+  try{
+    const data = await apiGet('/api/account/export');
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'taloosh-my-data.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(a.href);
+    toast('הנתונים שלך הורדו ✓','tok');
+  }catch(e){ toast('לא ניתן לייצא כרגע','twarn'); }
+}
+
+// מחיקת חשבון וכל הנתונים לצמיתות, עם אישור כפול
+async function deleteMyAccount(){
+  if(!confirm('למחוק את החשבון וכל הנתונים לצמיתות? הפעולה אינה הפיכה.')) return;
+  if(!confirm('אישור אחרון: הפרופיל, השיחות והבדיקות יימחקו לגמרי. להמשיך?')) return;
+  try{
+    const r = await apiDelete('/api/account');
+    if(r && r.ok){ toast('החשבון נמחק','tok'); doLogout(); }
+    else toast('לא ניתן למחוק כרגע','twarn');
+  }catch(e){ toast('לא ניתן למחוק כרגע','twarn'); }
 }
 
 /* ════════════════════════════════════════

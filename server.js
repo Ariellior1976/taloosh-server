@@ -185,6 +185,37 @@ app.get('/api/auth/me', auth, (req, res) => {
   res.json(user ? { ...user, is_admin: isAdminEmail(user.email) } : user);
 });
 
+// ── חשבון: ייצוא כל הנתונים ומחיקה מלאה (זכות המשתמש לקבל ולמחוק את המידע שלו) ──
+app.get('/api/account/export', auth, (req, res) => {
+  const uid = req.user.id;
+  const user = db.prepare('SELECT id,email,name,created_at,last_login FROM users WHERE id=?').get(uid);
+  const profile = db.prepare('SELECT * FROM profiles WHERE user_id=?').get(uid) || null;
+  const conversations = db.prepare('SELECT id,title,created_at,updated_at FROM conversations WHERE user_id=?').all(uid);
+  const messages = db.prepare('SELECT m.id,m.conversation_id,m.role,m.content,m.created_at FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.user_id=?').all(uid);
+  const reports = db.prepare('SELECT id,report_json,created_at FROM analysis_reports WHERE user_id=?').all(uid);
+  res.json({ exported_at: new Date().toISOString(), user, profile, conversations, messages, reports });
+});
+
+app.delete('/api/account', auth, (req, res) => {
+  const uid = req.user.id;
+  try {
+    const wipe = db.transaction(() => {
+      const convs = db.prepare('SELECT id FROM conversations WHERE user_id=?').all(uid).map(c => c.id);
+      const delMsgs = db.prepare('DELETE FROM messages WHERE conversation_id=?');
+      for (const cid of convs) delMsgs.run(cid);
+      db.prepare('DELETE FROM conversations WHERE user_id=?').run(uid);
+      db.prepare('DELETE FROM analysis_reports WHERE user_id=?').run(uid);
+      db.prepare('DELETE FROM profiles WHERE user_id=?').run(uid);
+      // ניתוק הקשר בין נתוני עלות/שגיאות למשתמש: שומר מספרים לחשבונאות, מסיר את הזיהוי
+      for (const t of ['api_usage', 'api_errors']) { try { db.prepare(`UPDATE ${t} SET user_id=NULL WHERE user_id=?`).run(uid); } catch { /* הטבלה אולי לא קיימת */ } }
+      for (const t of ['ai_quota', 'activity', 'checks']) { try { db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid); } catch { /* הטבלה אולי לא קיימת */ } }
+      db.prepare('DELETE FROM users WHERE id=?').run(uid);
+    });
+    wipe();
+    res.json({ ok: true });
+  } catch (e) { console.error('account delete failed:', e.message); res.status(500).json({ error: 'שגיאה במחיקת החשבון' }); }
+});
+
 // ── PROFILE ──
 app.get('/api/profile', auth, (req, res) => {
   res.json(db.prepare('SELECT * FROM profiles WHERE user_id=?').get(req.user.id) || {});
