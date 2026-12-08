@@ -49,7 +49,10 @@ export function setupSchema(db) {
   }
 }
 
-/** מוחק את המשתמש וכל שורה שמקושרת אליו. userHash: המזהה המוצפן שלו בטבלת events. מחזיר כמה שורות נמחקו בכל טבלה. */
+// נתוני עלות ותקלות נשארים לחשבונאות, בלי הקישור למשתמש (user_id=NULL). כל השאר נמחק.
+export const ANONYMIZE = ['api_usage', 'api_errors'];
+
+/** מוחק את המשתמש וכל שורה שמקושרת אליו. userHash: המזהה המוצפן שלו בטבלת events. מחזיר כמה שורות נמחקו (או נותקו) בכל טבלה. */
 export function deleteAccount(db, userId, userHash = null) {
   if (!userId) throw new Error('חסר מזהה משתמש');
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => r.name);
@@ -62,7 +65,9 @@ export function deleteAccount(db, userId, userHash = null) {
     for (const t of tables) {
       if (t === 'users') continue;
       const c = cols(t);
-      if (c.includes('user_id')) removed[t] = (removed[t] || 0) + db.prepare(`DELETE FROM "${t}" WHERE user_id = ?`).run(userId).changes;
+      if (c.includes('user_id')) removed[t] = (removed[t] || 0) + db.prepare(ANONYMIZE.includes(t)
+        ? `UPDATE "${t}" SET user_id = NULL WHERE user_id = ?`
+        : `DELETE FROM "${t}" WHERE user_id = ?`).run(userId).changes;
       if (userHash && c.includes('user_hash')) removed[t] = (removed[t] || 0) + db.prepare(`DELETE FROM "${t}" WHERE user_hash = ?`).run(userHash).changes;
     }
     removed.users = db.prepare('DELETE FROM users WHERE id = ?').run(userId).changes;

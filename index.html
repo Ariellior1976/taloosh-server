@@ -2527,7 +2527,7 @@ function addBot(html,qrs){
     setTimeout(()=>{
       tw.remove();
       const d=document.createElement('div');d.className='msg b';
-      const qrHtml=qrs?.length?`<div class="qrs">${qrs.map(q=>`<button class="qr" onclick="qrClick(this,'${q.replace(/'/g,"\\'")}')">${q}</button>`).join('')}</div>`:'';
+      const qrHtml=qrs?.length?`<div class="qrs">${qrs.map(q=>`<button class="qr" data-qr="${ckEsc(q)}" onclick="qrClick(this,this.dataset.qr)">${esc(q)}</button>`).join('')}</div>`:'';
       d.innerHTML=`<div class="mav">ת</div><div class="mwrap"><div class="bub">${html}</div>${qrHtml}<div class="mmeta">${now()} · תלוש חכם AI</div></div>`;
       document.getElementById('msgs').appendChild(d);scroll_();res();
     },650+Math.random()*400);
@@ -2678,7 +2678,7 @@ ${ctxStr}
 }
 
 function md2html(t){
-  return t
+  return esc(String(t))
     .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
     .replace(/\*(.*?)\*/g,'<em>$1</em>')
     .replace(/`(.*?)`/g,'<code style="background:rgba(31,111,102,.1);padding:.1rem .28rem;border-radius:4px">$1</code>')
@@ -3245,7 +3245,8 @@ const UM_IC = {
   user:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0"/>',
   stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   out:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>',
-  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+  download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'
 };
 const umSvg = k => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UM_IC[k]}</svg>`;
 function umInitials(u){
@@ -3262,6 +3263,7 @@ function updateUserUI(){
       <div class="um-menu" id="${id}" role="menu" hidden>
         <div class="um-who">${u.name ? `<b>${ckEsc(u.name)}</b>` : ''}<span dir="ltr" title="${ckEsc(u.email)}">${ckEsc(u.email)}</span></div>
         <button type="button" role="menuitem" class="um-item" onclick="closeUserMenu();openPro()">${umSvg('user')}הפרופיל שלי</button>
+        <button type="button" role="menuitem" class="um-item" onclick="closeUserMenu();exportMyData()">${umSvg('download')}ייצוא הנתונים שלי</button>
         <button type="button" role="menuitem" class="um-item um-out" onclick="closeUserMenu();openDeleteAccount()">${umSvg('trash')}מחיקת חשבון</button>
         ${u.is_admin ? `<a role="menuitem" class="um-item" href="/admin/stats">${umSvg('stats')}סטטיסטיקה</a>` : ''}
         <hr class="um-sep">
@@ -3335,6 +3337,20 @@ async function apiDelete(path){
     method:'DELETE', headers:{'Authorization':'Bearer '+authToken}
   });
   return r.json();
+}
+
+// ייצוא כל הנתונים של המשתמש לקובץ JSON (ניידות נתונים)
+async function exportMyData(){
+  try{
+    const data = await apiGet('/api/account/export');
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'taloosh-my-data.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(a.href);
+    toast('הנתונים שלך הורדו ✓','tok');
+  }catch(e){ toast('לא ניתן לייצא כרגע','twarn'); }
 }
 
 /* ════════════════════════════════════════
@@ -3423,7 +3439,7 @@ function renderConversations(convs){
     const d = document.createElement('div');
     d.className = 'conv-item' + (c.id===currentConvId?' active':'');
     d.dataset.id = c.id;
-    d.innerHTML = `<span class="conv-item-title">${c.title||'שיחה'}</span>
+    d.innerHTML = `<span class="conv-item-title">${esc(c.title||'שיחה')}</span>
       <button class="conv-item-del" onclick="event.stopPropagation();deleteConv('${c.id}')">✕</button>`;
     d.onclick = () => loadConversation(c.id);
     hist.appendChild(d);
@@ -4774,7 +4790,7 @@ async function ckCopyLetter(){
             <input class="auth-inp" id="regEmail" type="email" autocomplete="email">
           </div>
           <div class="auth-field">
-            <label for="regPass">סיסמה (לפחות 6 תווים)</label>
+            <label for="regPass">סיסמה (לפחות 8 תווים)</label>
             <input class="auth-inp" id="regPass" type="password" autocomplete="new-password">
           </div>
           <button type="submit" class="auth-btn" id="registerBtn">יצירת חשבון</button>
@@ -4810,7 +4826,7 @@ async function ckCopyLetter(){
 <div class="del-acc" id="delAcc" hidden role="dialog" aria-modal="true" aria-labelledby="delAccH" onclick="if(event.target===this)closeDeleteAccount()">
   <div class="del-acc-box">
     <h2 id="delAccH">למחוק את החשבון?</h2>
-    <p>החשבון <b dir="ltr" id="delAccEmail"></b> יימחק לצמיתות, יחד עם הפרופיל, השיחות עם הסוכן, הדוחות של הבדיקות ורישומי השימוש. אי אפשר לשחזר אותו.</p>
+    <p>החשבון <b dir="ltr" id="delAccEmail"></b> יימחק לצמיתות, יחד עם הפרופיל, השיחות עם הסוכן, הדוחות של הבדיקות ורישומי השימוש. אי אפשר לשחזר אותו. אפשר להוריד קודם את הנתונים מ"ייצוא הנתונים שלי".</p>
     <p class="del-acc-sub">גם הפרופיל ופרטי המכתבים שנשמרו בדפדפן הזה יימחקו.</p>
     <p class="del-acc-err" id="delAccErr" role="alert" hidden></p>
     <div class="del-acc-row">

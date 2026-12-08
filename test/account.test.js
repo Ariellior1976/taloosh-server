@@ -48,6 +48,9 @@ test('מחיקת חשבון מוחקת כל שורה שמקושרת למשתמש
     if (k) kept[t] = k;
   }
   assert.deepEqual(left, {});
+  // נתוני עלות ותקלות נשארים לחשבונאות, בלי קישור למשתמש
+  for (const t of ['api_usage', 'api_errors'])
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE user_id IS NULL`).get().n, 1, `${t}: השורה של המשתמש שנמחק צריכה להישאר בלי user_id`);
   // הטוקן שלו נדחה: auth בודק שהמשתמש קיים לפני שנרשם עליו משהו
   assert.equal(userExists(db, 'u-del'), false);
   assert.equal(userExists(db, 'u-keep'), true);
