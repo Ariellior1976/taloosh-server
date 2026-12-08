@@ -1108,6 +1108,23 @@ body.home-mode #pg-az{padding-top:0}
 .um-out:hover,.um-out:focus-visible{background:#FBEDE6;color:#9A3412}
 .um-out:hover svg,.um-out:focus-visible svg{color:#9A3412}
 .um-sep{border:0;border-top:1px solid #ECE8E0;margin:4px 0}
+/* אישור מחיקת חשבון */
+.del-acc{position:fixed;inset:0;z-index:2000;background:rgba(29,35,48,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl}
+.del-acc[hidden]{display:none}
+.del-acc-box{background:#FFFFFF;border-radius:22px;max-width:440px;width:100%;padding:28px;box-sizing:border-box;
+  box-shadow:0 40px 80px -40px rgba(29,35,48,.6);animation:umIn .25s cubic-bezier(.2,.7,.2,1) both;font-family:var(--font);color:#1D2330}
+.del-acc-box h2{margin:0;font-family:'Rubik',sans-serif;font-weight:600;font-size:24px}
+.del-acc-box p{margin:12px 0 0;font-size:16px;line-height:1.7;color:#4A5160}
+.del-acc-box p b{color:#1D2330;font-weight:500;overflow-wrap:anywhere}
+.del-acc-sub{font-size:14px!important;color:#6B7280!important}
+.del-acc-err{color:#9A3412!important;background:#FBEDE6;border-radius:12px;padding:10px 12px}
+.del-acc-row{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.del-acc-go{flex:1 1 180px;min-height:48px;border:0;border-radius:14px;background:#9A3412;color:#FFFFFF;font-family:var(--font);font-size:16px;font-weight:500;cursor:pointer}
+.del-acc-go:hover{background:#7C2D12}
+.del-acc-go:disabled{opacity:.6;cursor:wait}
+.del-acc-cancel{flex:1 1 120px;min-height:48px;border:1px solid #E0DBD0;border-radius:14px;background:#FFFFFF;color:#1D2330;font-family:var(--font);font-size:16px;cursor:pointer}
+.del-acc-cancel:hover{background:#F5F2EC}
 @media (max-width:640px){.um-login{padding:8px 14px;font-size:14px}.um-btn{width:40px;height:40px;font-size:14px}}
 @media (prefers-reduced-motion:reduce){.um-menu,.um-btn,.um-login{animation:none;transition:none}}
 
@@ -1791,13 +1808,13 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
 <div style="max-width: 880px; margin: 0 auto; text-align: center">
 <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1F6F66" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
 <h2 style="margin: 24px 0 0; font-family: Rubik, sans-serif; font-weight: 600; font-size: 40px; letter-spacing: -0.02em">התלוש שלכם נשאר שלכם</h2>
-<p style="margin: 20px auto 0; font-size: 18px; line-height: 1.75; color: #4A5160; max-width: 640px">המסמכים נמחקים מהשרת מיד אחרי הבדיקה, אלא אם בחרתם לשמור אותם. אנחנו לא מעבירים מידע לאף גורם, ואפשר למחוק את החשבון בלחיצה אחת.</p>
+<p style="margin: 20px auto 0; font-size: 18px; line-height: 1.75; color: #4A5160; max-width: 640px">הקבצים נקראים ונמחקים, ולא נשמרים בשרת. נשמרים רק הנתונים שאישרתם והדוח של הבדיקה. המסמכים נקראים אוטומטית באמצעות שירות AI של Anthropic, ולא נמסרים לאף גורם אחר. אפשר למחוק את החשבון וכל מה שנשמר בו מתפריט המשתמש. <a href="/privacy" style="color: #1F6F66; font-weight: 500">מה נשמר ולכמה זמן</a></p>
 <a class="btn" href="#" onclick="go('az');return false" style="margin-top: 48px; display: inline-flex; align-items: center; gap: 10px; background: #1F6F66; color: #FFFFFF; text-decoration: none; font-size: 18px; font-weight: 500; padding: 18px 32px; border-radius: 16px">לבדוק תלוש עכשיו</a>
 </div>
 </section>
 
 <footer style="max-width: 1200px; margin: 0 auto; padding: 48px 32px 56px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; font-size: 14px; color: #6B7280; line-height: 1.7">
-<span>תלוש חכם · כלי עזר לעובדי הוראה<span class="th-tools"> · <a href="#" onclick="go('calc');return false">מחשבון שכר</a> · <a href="#" onclick="go('chat');return false">סוכן AI</a> · <a href="#" onclick="go('rights');return false">זכויות</a> · <a href="#" onclick="go('upd');return false">הסכמים</a> · <a href="#" onclick="openPrivacy();return false">פרטיות</a></span></span>
+<span>תלוש חכם · כלי עזר לעובדי הוראה<span class="th-tools"> · <a href="#" onclick="go('calc');return false">מחשבון שכר</a> · <a href="#" onclick="go('chat');return false">סוכן AI</a> · <a href="#" onclick="go('rights');return false">זכויות</a> · <a href="#" onclick="go('upd');return false">הסכמים</a></span> · <a href="/privacy">פרטיות</a></span>
 <span style="max-width: 560px">החישובים הם הערכה ואינם מחליפים ייעוץ מס או ייעוץ משפטי. את הסכום הסופי קובעים המעסיק ורשות המסים.</span>
 </footer>
 
@@ -1872,7 +1889,7 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6F66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
 </a>
 </div>
-<p style="margin: 32px 0 0; font-size: 13px; line-height: 1.7; color: #6B7280">המסמכים נמחקים אחרי הבדיקה. החישובים הם הערכה ואינם מחליפים ייעוץ מס.</p>
+<p style="margin: 32px 0 0; font-size: 13px; line-height: 1.7; color: #6B7280">הקבצים נקראים ונמחקים. נשמרים רק הנתונים שאישרתם והדוח. המסמכים נקראים אוטומטית באמצעות שירות AI של Anthropic, ולא נמסרים לאף גורם אחר. <a href="/privacy" style="color: #1F6F66">פרטיות</a>. החישובים הם הערכה ואינם מחליפים ייעוץ מס.</p>
 </section>
 </div>
 </div>
@@ -2020,7 +2037,7 @@ nav#nav.sh{box-shadow:0 12px 30px -26px rgba(29,35,48,.5)}
           </button>
           <p class="ck-note">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:3px"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-            הקבצים נשלחים בחיבור מאובטח, ונשמרים בחשבון שלכם יחד עם הבדיקה.
+            <span>הקבצים נשלחים בחיבור מאובטח, נקראים ונמחקים. בחשבון נשמרים רק הנתונים שאישרתם והדוח. המסמכים נקראים אוטומטית באמצעות שירות AI של Anthropic, ולא נמסרים לאף גורם אחר. <a href="/privacy" target="_blank" rel="noopener" style="color:#1F6F66;font-weight:500">מה נשמר ולכמה זמן</a></span>
           </p>
         </aside>
       </div>
@@ -3205,7 +3222,7 @@ function onLoginSuccess(data){
   if(pending) profileReady.finally(pending);
 }
 
-function doLogout(){
+function doLogout(silent){
   authToken = '';
   currentUser = null;
   currentConvId = null;
@@ -3219,7 +3236,7 @@ function doLogout(){
   ckRenderFiles();
   if(document.getElementById('pg-az').classList.contains('on')) go('home');
   closeUserMenu();
-  toast('התנתקת בהצלחה', 'tok');
+  if(!silent) toast('התנתקת בהצלחה', 'tok');
 }
 
 /* תפריט המשתמש: אותה תבנית בכל סרגל עליון (דף הבית, בדיקת התלוש ושאר הדפים).
@@ -3227,7 +3244,9 @@ function doLogout(){
 const UM_IC = {
   user:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0"/>',
   stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
-  out:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>'
+  out:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+  download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'
 };
 const umSvg = k => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UM_IC[k]}</svg>`;
 function umInitials(u){
@@ -3244,11 +3263,11 @@ function updateUserUI(){
       <div class="um-menu" id="${id}" role="menu" hidden>
         <div class="um-who">${u.name ? `<b>${ckEsc(u.name)}</b>` : ''}<span dir="ltr" title="${ckEsc(u.email)}">${ckEsc(u.email)}</span></div>
         <button type="button" role="menuitem" class="um-item" onclick="closeUserMenu();openPro()">${umSvg('user')}הפרופיל שלי</button>
+        <button type="button" role="menuitem" class="um-item" onclick="closeUserMenu();exportMyData()">${umSvg('download')}ייצוא הנתונים שלי</button>
+        <button type="button" role="menuitem" class="um-item um-out" onclick="closeUserMenu();openDeleteAccount()">${umSvg('trash')}מחיקת חשבון</button>
         ${u.is_admin ? `<a role="menuitem" class="um-item" href="/admin/stats">${umSvg('stats')}סטטיסטיקה</a>` : ''}
-        <button type="button" role="menuitem" class="um-item" onclick="closeUserMenu();exportMyData()">${umSvg('user')}ייצוא הנתונים שלי</button>
         <hr class="um-sep">
         <button type="button" role="menuitem" class="um-item um-out" onclick="doLogout()">${umSvg('out')}התנתקות</button>
-        <button type="button" role="menuitem" class="um-item um-out" onclick="closeUserMenu();deleteMyAccount()">${umSvg('out')}מחיקת החשבון</button>
       </div>`;
   });
 }
@@ -3264,6 +3283,35 @@ function closeUserMenu(){
 document.addEventListener('click', e => { if(!e.target.closest('.um')) closeUserMenu(); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeUserMenu(); });
 updateUserUI();
+
+/* מחיקת חשבון: אישור לפני, ואז מוחקים בשרת את המשתמש וכל מה שמקושר אליו, וגם את מה שנשמר בדפדפן הזה */
+function openDeleteAccount(){
+  if(!currentUser) return;
+  const d = document.getElementById('delAcc');
+  document.getElementById('delAccEmail').textContent = currentUser.email;
+  document.getElementById('delAccErr').hidden = true;
+  document.getElementById('delAccGo').disabled = false;
+  d.hidden = false;
+  document.getElementById('delAccCancel').focus();
+}
+function closeDeleteAccount(){ document.getElementById('delAcc').hidden = true; }
+async function confirmDeleteAccount(){
+  const btn = document.getElementById('delAccGo'), err = document.getElementById('delAccErr');
+  btn.disabled = true; err.hidden = true;
+  try{
+    const r = await fetch('/api/account', { method:'DELETE', headers:{ Authorization:'Bearer ' + authToken } });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(d.error || 'לא הצלחנו למחוק את החשבון. אפשר לנסות שוב.');
+    for(const k of ['tcp', CK_ID_KEY]) { try{ localStorage.removeItem(k); }catch(e){} }
+    profile = {};
+    closeDeleteAccount();
+    doLogout(true);
+    toast('החשבון נמחק, עם כל מה שנשמר בו', 'tok');
+  }catch(e){
+    err.textContent = e.message; err.hidden = false; btn.disabled = false;
+  }
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !document.getElementById('delAcc')?.hidden) closeDeleteAccount(); });
 
 /* ════════════════════════════════════════
    SERVER API HELPERS
@@ -3303,17 +3351,6 @@ async function exportMyData(){
     URL.revokeObjectURL(a.href);
     toast('הנתונים שלך הורדו ✓','tok');
   }catch(e){ toast('לא ניתן לייצא כרגע','twarn'); }
-}
-
-// מחיקת חשבון וכל הנתונים לצמיתות, עם אישור כפול
-async function deleteMyAccount(){
-  if(!confirm('למחוק את החשבון וכל הנתונים לצמיתות? הפעולה אינה הפיכה.')) return;
-  if(!confirm('אישור אחרון: הפרופיל, השיחות והבדיקות יימחקו לגמרי. להמשיך?')) return;
-  try{
-    const r = await apiDelete('/api/account');
-    if(r && r.ok){ toast('החשבון נמחק','tok'); doLogout(); }
-    else toast('לא ניתן למחוק כרגע','twarn');
-  }catch(e){ toast('לא ניתן למחוק כרגע','twarn'); }
 }
 
 /* ════════════════════════════════════════
@@ -4759,7 +4796,7 @@ async function ckCopyLetter(){
           <button type="submit" class="auth-btn" id="registerBtn">יצירת חשבון</button>
         </form>
 
-        <p class="auth-note">בלי פרסומות ובלי העברת מידע לאף גורם. אפשר למחוק את החשבון בכל רגע.</p>
+        <p class="auth-note">בלי פרסומות. המסמכים נקראים אוטומטית באמצעות שירות AI של Anthropic, ולא נמסרים לאף גורם אחר. אפשר למחוק את החשבון בכל רגע. <a href="/privacy" target="_blank" rel="noopener" style="color:#1F6F66">פרטיות</a></p>
       </div>
     </section>
 
@@ -4775,7 +4812,7 @@ async function ckCopyLetter(){
             <div class="auth-card-row"><i style="background:#C2410C"></i>תיאום מס לא מתאים</div>
             <div class="auth-card-row"><i style="background:#C2410C"></i>ותק לא עודכן</div>
             <div class="auth-card-row"><i style="background:#D99A3E"></i>החזרי מס לשנים קודמות</div>
-            <div class="auth-card-sum"><span>כל הבדיקות נשמרות</span><b>באזור האישי</b></div>
+            <div class="auth-card-sum"><span>הדוח של כל בדיקה</span><b>נשמר בחשבון</b></div>
           </div>
           <div class="auth-chip auth-fl">מכתב מוכן לכל גוף</div>
         </div>
@@ -4786,36 +4823,16 @@ async function ckCopyLetter(){
 
 
 
-<script>
-function openPrivacy(){ const m=document.getElementById('privacyModal'); if(m){ m.style.display='flex'; document.body.style.overflow='hidden'; } }
-function closePrivacy(){ const m=document.getElementById('privacyModal'); if(m){ m.style.display='none'; document.body.style.overflow=''; } }
-document.addEventListener('keydown', e=>{ if(e.key==='Escape') closePrivacy(); });
-</script>
-<!-- מודאל פרטיות -->
-<div id="privacyModal" dir="rtl" onclick="if(event.target===this)closePrivacy()" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:16px;font-family:Rubik,system-ui,sans-serif">
-  <div style="background:#fff;color:#1f2937;max-width:560px;width:100%;max-height:85vh;overflow:auto;border-radius:16px;padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.3);line-height:1.75;font-size:15px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <h2 style="margin:0;font-size:22px;font-weight:700">מדיניות פרטיות</h2>
-      <button type="button" onclick="closePrivacy()" aria-label="סגירה" style="border:none;background:none;font-size:26px;cursor:pointer;color:#6B7280;line-height:1">×</button>
+<div class="del-acc" id="delAcc" hidden role="dialog" aria-modal="true" aria-labelledby="delAccH" onclick="if(event.target===this)closeDeleteAccount()">
+  <div class="del-acc-box">
+    <h2 id="delAccH">למחוק את החשבון?</h2>
+    <p>החשבון <b dir="ltr" id="delAccEmail"></b> יימחק לצמיתות, יחד עם הפרופיל, השיחות עם הסוכן, הדוחות של הבדיקות ורישומי השימוש. אי אפשר לשחזר אותו. אפשר להוריד קודם את הנתונים מ"ייצוא הנתונים שלי".</p>
+    <p class="del-acc-sub">גם הפרופיל ופרטי המכתבים שנשמרו בדפדפן הזה יימחקו.</p>
+    <p class="del-acc-err" id="delAccErr" role="alert" hidden></p>
+    <div class="del-acc-row">
+      <button type="button" class="del-acc-go" id="delAccGo" onclick="confirmDeleteAccount()">למחוק את החשבון</button>
+      <button type="button" class="del-acc-cancel" id="delAccCancel" onclick="closeDeleteAccount()">ביטול</button>
     </div>
-    <h3 style="font-size:16px;margin:18px 0 6px">מה נשמר ומה לא</h3>
-    <ul style="margin:0;padding-inline-start:20px">
-      <li>קבצי התלושים שאתה מעלה אינם נשמרים אצלנו. הם נשלחים לשירות הקריאה (Anthropic) רק כדי לחלץ את הנתונים, והתוצאה חוזרת לדפדפן שלך.</li>
-      <li>בחשבון נשמרים הפרופיל שהזנת, השיחות עם הסוכן, ותוצאות הבדיקות (ממצאים וסכומים), כדי להציג לך את ההיסטוריה.</li>
-      <li>הסיסמה נשמרת מוצפנת (bcrypt). אף אחד לא רואה אותה, גם לא אנחנו.</li>
-    </ul>
-    <h3 style="font-size:16px;margin:18px 0 6px">לאן המידע מגיע</h3>
-    <ul style="margin:0;padding-inline-start:20px">
-      <li>קריאת המסמכים נעשית דרך Anthropic API. לפי Anthropic, מידע שנשלח ב-API אינו משמש לאימון מודלים.</li>
-      <li>איננו מוכרים ואיננו משתפים את המידע שלך עם גורמים אחרים.</li>
-      <li>כל משתמש רואה רק את המידע של עצמו.</li>
-    </ul>
-    <h3 style="font-size:16px;margin:18px 0 6px">השליטה שלך</h3>
-    <ul style="margin:0;padding-inline-start:20px">
-      <li>אפשר לייצא את כל הנתונים שלך לקובץ, מתפריט המשתמש.</li>
-      <li>אפשר למחוק את החשבון וכל הנתונים לצמיתות, מתפריט המשתמש.</li>
-    </ul>
-    <p style="margin:18px 0 0;color:#6B7280;font-size:13px">הבדיקות והחישובים הם הערכה ואינם מחליפים ייעוץ מס או ייעוץ משפטי.</p>
   </div>
 </div>
 </body>
