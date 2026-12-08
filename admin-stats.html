@@ -22,6 +22,8 @@ h1{font-family:var(--head);font-weight:700;font-size:1.65rem;letter-spacing:-.01
 h1 span{color:var(--teal)}
 .stamp{color:var(--muted);font-size:.85rem}
 .stamp a{color:var(--teal);font-weight:500;text-decoration:none;margin-inline-start:.75rem}
+.me{display:inline-flex;align-items:center;gap:.45rem;margin-inline-start:.9rem;color:var(--ink2);cursor:pointer;min-height:32px}
+.me input{width:18px;height:18px;accent-color:var(--teal);cursor:pointer}
 h2{font-family:var(--head);font-weight:600;font-size:1.1rem;margin:2rem 0 .8rem}
 .banner{display:none;background:var(--red-soft);border:1px solid rgba(180,35,24,.25);border-inline-start:5px solid var(--red);
   color:var(--red);border-radius:14px;padding:1rem 1.2rem;margin-bottom:1.25rem;font-weight:500;line-height:1.6}
@@ -91,7 +93,8 @@ function render(d){
        <div class="axis"><span>${esc(c.per_day[0].day)}</span><span>${esc(c.per_day[c.per_day.length - 1].day)}</span></div>`
     : '<div class="empty">אין עדיין קריאות</div>';
   document.getElementById('app').innerHTML = `
-  <header><h1>תלוש חכם · <span>נתונים</span></h1><div class="stamp">עודכן ${when(d.generated_at.replace('T', ' ').slice(0, 19))}<a href="#" onclick="load();return false">רענון</a></div></header>
+  <header><h1>תלוש חכם · <span>נתונים</span></h1><div class="stamp">עודכן ${when(d.generated_at.replace('T', ' ').slice(0, 19))}<label class="me" title="חשבון המנהל נספר בפעילות, בבדיקות, במשפך ובעלות"><input type="checkbox" ${d.include_me ? 'checked' : ''} onchange="setIncludeMe(this.checked)">כולל אותי</label><a href="#" onclick="load();return false">רענון</a></div></header>
+  <div class="note" style="margin:-.9rem 0 1.1rem">${d.include_me ? 'הנתונים כוללים את חשבון המנהל.' : d.excluded_admin ? 'הנתונים בלי חשבון המנהל. ביקורים בלי התחברות (למשל מסך הבית) נספרים תמיד.' : ''}</div>
   ${banner}
   <h2>שימוש</h2>
   <div class="grid">
@@ -139,11 +142,13 @@ function render(d){
   </div>`;
 }
 
+function setIncludeMe(on){ localStorage.setItem('stats_include_me', on ? '1' : ''); load(); }
+
 async function load(){
   const token = localStorage.getItem('tc_token');
   if(!token) return state('צריך להתחבר', 'הדף הזה למנהל האתר. אפשר להתחבר באתר ולחזור לכאן.', 'לאתר');
   try{
-    const r = await fetch('/api/admin/stats', { headers: { Authorization: 'Bearer ' + token } });
+    const r = await fetch('/api/admin/stats' + (localStorage.getItem('stats_include_me') ? '?include_me=1' : ''), { headers: { Authorization: 'Bearer ' + token } });
     if(r.status === 401) return state('צריך להתחבר מחדש', 'החיבור פג. אפשר להתחבר באתר ולחזור לכאן.', 'לאתר');
     if(r.status === 403) return state('אין הרשאה', 'הדף הזה פתוח רק למנהל האתר.', 'לאתר');
     if(!r.ok) throw new Error(r.status);

@@ -16,7 +16,7 @@ import { runRules } from './server/engine/rules.js';
 import { buildLetters } from './server/engine/letters.js';
 import { setupEvents, cleanProps, CLIENT_EVENTS, SESSION_RE } from './server/analytics.js';
 import { setupUsage, USER_MESSAGES } from './server/usage.js';
-import { makeRequireAdmin, statsSummary, isAdminEmail } from './server/stats.js';
+import { makeRequireAdmin, statsSummary, isAdminEmail, adminExclusions } from './server/stats.js';
 import { setupSchema, deleteAccount, userExists } from './server/account.js';
 import { rateLimiter, setupQuota } from './server/limits.js';
 
@@ -320,7 +320,9 @@ app.get('/api/admin/needs-input', auth, requireAdmin, (req, res) => res.json(nee
 app.get('/api/admin/documents', auth, requireAdmin, (req, res) => res.json(documentsSummary()));
 
 // ── /admin/stats: שימוש, משפך, עלות ותקלות ──
-app.get('/api/admin/stats', auth, requireAdmin, (req, res) => res.json(statsSummary(db)));
+// ברירת מחדל: בלי חשבון המנהל. ?include_me=1 מוסיף אותו חזרה
+app.get('/api/admin/stats', auth, requireAdmin, (req, res) =>
+  res.json({ ...statsSummary(db, adminExclusions(db, userHash, req.query.include_me === '1')), include_me: req.query.include_me === '1' }));
 app.get('/admin/stats', (req, res) => res.sendFile(path.join(__dirname, 'admin-stats.html')));
 app.get('/privacy', (req, res) => res.sendFile(path.join(__dirname, 'privacy.html')));
 
